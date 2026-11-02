@@ -1,0 +1,6 @@
+{
+  "name": "M2 Intelligence AI",
+  "description": "M2 Intelligence AI production foundation architecture with Phase 23 Final Release Readiness verification, 22 operational engines, zero-blocker release gate, and comprehensive multi-platform audit.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>M2 Intelligence AI</title>
+    <meta name="description" content="M2 Intelligence AI production foundation architecture with Phase 23 Final Release Readiness verification, 22 operational engines, zero-blocker release gate, and comprehensive multi-platform audit." />
+    <meta property="og:title" content="M2 Intelligence AI" />
+    <meta property="og:description" content="M2 Intelligence AI production foundation architecture with Phase 23 Final Release Readiness verification, 22 operational engines, zero-blocker release gate, and comprehensive multi-platform audit." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function() {
+        // 1. Safeguard window.performance.measure from DataCloneError
+        if (window.performance && typeof window.performance.measure === 'function') {
+          var origMeasure = window.performance.measure.bind(window.performance);
+          window.performance.measure = function(name, startOrOpts, end) {
+            try {
+              return origMeasure(name, startOrOpts, end);
+            } catch (e) {
+              try {
+                if (typeof startOrOpts === 'object' && startOrOpts !== null) {
+                  var safe = Object.assign({}, startOrOpts);
+                  delete safe.detail;
+                  return origMeasure(name, safe);
+                }
+                return origMeasure(name);
+              } catch (ignored) {
+                return undefined;
+              }
+            }
+          };
+        }
+
+        // 2. Safeguard window.performance.mark
+        if (window.performance && typeof window.performance.mark === 'function') {
+          var origMark = window.performance.mark.bind(window.performance);
+          window.performance.mark = function(name, opts) {
+            try {
+              return origMark(name, opts);
+            } catch (e) {
+              try {
+                if (typeof opts === 'object' && opts !== null) {
+                  var safeMark = Object.assign({}, opts);
+                  delete safeMark.detail;
+                  return origMark(name, safeMark);
+                }
+                return origMark(name);
+              } catch (ignored) {
+                return undefined;
+              }
+            }
+          };
+        }
+
+        // 3. Intercept non-fatal extension & performance errors (e.g. MetaMask in sandboxed iframe)
+        var IGNORED = [
+          'Failed to connect to MetaMask',
+          'MetaMask',
+          'metamask',
+          'ethereum',
+          "Failed to execute 'measure' on 'Performance'",
+          'Data cannot be cloned',
+          'DataCloneError',
+          'chrome-extension://',
+          'moz-extension://'
+        ];
+
+        function isIgnored(msg) {
+          if (!msg) return false;
+          var text = typeof msg === 'string' ? msg : (msg.message || String(msg));
+          var lower = text.toLowerCase();
+          for (var i = 0; i < IGNORED.length; i++) {
+            if (lower.indexOf(IGNORED[i].toLowerCase()) !== -1) return true;
+          }
+          return false;
+        }
+
+        window.addEventListener('error', function(ev) {
+          if (isIgnored(ev.message) || isIgnored(ev.error)) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+
+        window.addEventListener('unhandledrejection', function(ev) {
+          if (isIgnored(ev.reason)) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

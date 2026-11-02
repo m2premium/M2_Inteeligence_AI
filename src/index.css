@@ -1,0 +1,278 @@
+@import "tailwindcss";
+
+@keyframes m2FloatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1deg);
+  }
+}
+
+@keyframes m2PulseGlow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes m2Orbit {
+  0% {
+    transform: rotate(0deg) translateX(12px) rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg) translateX(12px) rotate(-360deg);
+  }
+}
+
+@keyframes m2Shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-m2-float {
+  animation: m2FloatSlow 4s ease-in-out infinite;
+}
+
+.animate-m2-float-delayed {
+  animation: m2FloatSlow 5s ease-in-out 1.5s infinite;
+}
+
+.animate-m2-pulse-glow {
+  animation: m2PulseGlow 3s ease-in-out infinite;
+}
+
+.animate-m2-orbit {
+  animation: m2Orbit 12s linear infinite;
+}
+
+/* M2 Intelligent Automatic Text Readability System */
+:root {
+  --theme-font-scale: 1.04;
+  --theme-line-height-body: 1.62;
+}
+
+[data-auto-text="true"] {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+[data-readability-mode="high_contrast"] {
+  --theme-text: #ffffff !important;
+  --theme-text-secondary: #f8fafc !important;
+  --theme-text-muted: #e2e8f0 !important;
+  --theme-border: rgba(255, 255, 255, 0.28) !important;
+}
+
+[data-readability-mode="large_print"] {
+  font-size: 104%;
+  line-height: var(--theme-line-height-body, 1.75);
+}
+
+/* Responsive touch-safe scrolling */
+.touch-scroll-smooth {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* ==========================================================================
+   J.A.R.V.I.S. STARK HUD CORE ANIMATIONS & HOLOGRAPHIC BODY STYLES
+   ========================================================================== */
+
+@keyframes jarvisSpinClockwise {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes jarvisSpinCounterClockwise {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes jarvisArcPulse {
+  0%, 100% {
+    opacity: 0.75;
+    filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.6));
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 24px rgba(0, 240, 255, 0.95)) drop-shadow(0 0 45px rgba(14, 165, 233, 0.5));
+    transform: scale(1.025);
+  }
+}
+
+@keyframes jarvisWaveformBar {
+  0%, 100% {
+    height: 15%;
+    opacity: 0.5;
+  }
+  50% {
+    height: 95%;
+    opacity: 1;
+  }
+}
+
+@keyframes jarvisRadarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes jarvisScanlineMove {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 0 100%;
+  }
+}
+
+.animate-jarvis-spin {
+  animation: jarvisSpinClockwise 32s linear infinite;
+}
+
+.animate-jarvis-spin-reverse {
+  animation: jarvisSpinCounterClockwise 24s linear infinite;
+}
+
+.animate-jarvis-spin-fast {
+  animation: jarvisSpinClockwise 12s linear infinite;
+}
+
+.animate-jarvis-arc-pulse {
+  animation: jarvisArcPulse 3.5s ease-in-out infinite;
+}
+
+.animate-jarvis-sweep {
+  animation: jarvisRadarSweep 8s linear infinite;
+}
+
+/* Holographic HUD Grid Background for whole body */
+.jarvis-hud-grid {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+}
+
+/* Holographic Fine Scanlines Overlay */
+.jarvis-scanlines {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 240, 255, 0.018) 3px,
+    transparent 4px
+  );
+}
+
+/* Tactical HUD Corner Brackets */
+.jarvis-bracket-tl::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #00f0ff;
+  border-left: 2px solid #00f0ff;
+  pointer-events: none;
+}
+
+.jarvis-bracket-tr::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #00f0ff;
+  border-right: 2px solid #00f0ff;
+  pointer-events: none;
+}
+
+.jarvis-bracket-bl::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-bottom: 2px solid #00f0ff;
+  border-left: 2px solid #00f0ff;
+  pointer-events: none;
+}
+
+.jarvis-bracket-br::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border-bottom: 2px solid #00f0ff;
+  border-right: 2px solid #00f0ff;
+  pointer-events: none;
+}
+
+/* J.A.R.V.I.S. Theme Global Enhancements */
+.theme-jarvis {
+  color-scheme: dark;
+}
+
+.theme-jarvis ::selection {
+  background-color: rgba(0, 240, 255, 0.3);
+  color: #e0f7fa;
+}
+
+.theme-jarvis ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.theme-jarvis ::-webkit-scrollbar-track {
+  background: rgba(2, 7, 19, 0.95);
+}
+
+.theme-jarvis ::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.3);
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 240, 255, 0.2);
+}
+
+.theme-jarvis ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 240, 255, 0.6);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+}
+
+.theme-jarvis .jarvis-glow-text {
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.65), 0 0 20px rgba(14, 165, 233, 0.4);
+}
+
+.theme-jarvis .jarvis-glow-box {
+  box-shadow: 0 0 25px rgba(0, 240, 255, 0.18), inset 0 0 15px rgba(0, 240, 255, 0.05);
+}
+
+
+

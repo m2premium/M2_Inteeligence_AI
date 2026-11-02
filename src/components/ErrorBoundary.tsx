@@ -1,0 +1,94 @@
+import React, { type ReactNode } from 'react';
+import { AlertTriangle, RotateCcw } from 'lucide-react';
+
+interface Props {
+  children: ReactNode;
+}
+
+interface State {
+  hasError: boolean;
+  error: Error | null;
+}
+
+export class ErrorBoundary extends React.Component {
+  // @ts-expect-error Custom component typing
+  public override props: Props;
+  // @ts-expect-error Custom component typing
+  public override state: State;
+  // @ts-expect-error Custom component typing
+  public override setState: (state: Partial<State>) => void;
+
+  constructor(props: Props) {
+    super(props as unknown as Record<string, unknown>);
+    this.props = props;
+    this.state = {
+      hasError: false,
+      error: null,
+    };
+  }
+
+  public static getDerivedStateFromError(error: Error): State {
+    const msg = error?.message || String(error);
+    if (
+      msg.includes('MetaMask') ||
+      msg.includes('metamask') ||
+      msg.includes("Failed to execute 'measure' on 'Performance'") ||
+      msg.includes('Data cannot be cloned') ||
+      msg.includes('DataCloneError')
+    ) {
+      return { hasError: false, error: null };
+    }
+    return { hasError: true, error };
+  }
+
+  public componentDidCatch(error: Error) {
+    const msg = error?.message || String(error);
+    if (
+      msg.includes('MetaMask') ||
+      msg.includes('metamask') ||
+      msg.includes("Failed to execute 'measure' on 'Performance'") ||
+      msg.includes('Data cannot be cloned') ||
+      msg.includes('DataCloneError')
+    ) {
+      return;
+    }
+    console.error('ErrorBoundary caught error:', error);
+  }
+
+  private handleReset = () => {
+    this.setState({ hasError: false, error: null });
+    window.location.reload();
+  };
+
+  public render(): ReactNode {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen w-full flex items-center justify-center bg-stone-50 dark:bg-stone-950 p-4 text-stone-900 dark:text-stone-100">
+          <div className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 shadow-lg text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold">Something went wrong</h2>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                {this.state.error?.message || 'An unexpected error occurred in the workspace.'}
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-2 pt-2">
+              <button
+                type="button"
+                onClick={this.handleReset}
+                className="px-4 py-2 text-xs font-semibold rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer flex items-center space-x-1.5 shadow-xs"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reload Workspace</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}

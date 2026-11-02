@@ -1,0 +1,1227 @@
+/**
+ * Layer 06: Tool & Execution Studio (Phase 6)
+ *
+ * Interactive cockpit providing complete visibility and execution governance:
+ * 1. Universal Tool Registry Explorer (Capabilities, Parameter Schemas, Risk Levels, Online Mode)
+ * 2. Intelligent Core Flow Pipeline (Request -> Understanding -> Neural -> Plan -> Selection -> Permission -> Execute -> Verify -> Result)
+ * 3. Direct Adapter Runner & Invariant Verification Playground
+ * 4. Background Task Queue & Gated Operator Approval Gate for High/Critical Actions
+ * 5. Cryptographic Audit Trail Inspector with Tamper Detection
+ * 6. Offline/Online Connectivity Simulator
+ */
+
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Wrench,
+  Play,
+  ShieldCheck,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Search,
+  Filter,
+  Layers,
+  Terminal,
+  RefreshCw,
+  Lock,
+  Unlock,
+  Wifi,
+  WifiOff,
+  Cpu,
+  FileCode,
+  Globe,
+  Database,
+  Box,
+  Rocket,
+  Send,
+  Zap,
+  Check,
+  Eye,
+  AlertCircle,
+  Menu,
+  Car,
+} from 'lucide-react';
+import type {
+  IToolEngine,
+  IToolAdapter,
+  ToolMetadata,
+  ToolCategory,
+  ToolRiskLevel,
+  ToolExecutionRecord,
+  IntelligentExecutionReport,
+  ToolExecutionStatus,
+} from '../core/contracts/tools.js';
+
+interface ToolStudioProps {
+  toolEngine: IToolEngine;
+  onOpenNav?: () => void;
+}
+
+type StudioTab = 'core_flow' | 'registry' | 'direct_runner' | 'tasks' | 'audit';
+
+export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav }) => {
+  const [activeTab, setActiveTab] = useState<StudioTab>('core_flow');
+  const [adapters, setAdapters] = useState<readonly IToolAdapter[]>([]);
+  const [tasks, setTasks] = useState<readonly ToolExecutionRecord[]>([]);
+  const [isOnline, setIsOnline] = useState<boolean>(true);
+  const [auditStats, setAuditStats] = useState<{ valid: boolean; count: number; checksum: string }>({
+    valid: true,
+    count: 0,
+    checksum: '',
+  });
+
+  // Intelligent Core Flow State
+  const [userPrompt, setUserPrompt] = useState<string>('Please calculate 14 * 18 + 52');
+  const [isExecutingFlow, setIsExecutingFlow] = useState<boolean>(false);
+  const [intelligentReport, setIntelligentReport] = useState<IntelligentExecutionReport | null>(null);
+  const [flowError, setFlowError] = useState<string | null>(null);
+
+  // Direct Runner State
+  const [selectedToolId, setSelectedToolId] = useState<string>('calculate');
+  const [paramInputs, setParamInputs] = useState<Record<string, string>>({ expression: '25 * 4 + 10' });
+  const [runnerResult, setRunnerResult] = useState<ToolExecutionRecord | null>(null);
+  const [isDirectRunning, setIsDirectRunning] = useState<boolean>(false);
+
+  // Registry Filter State
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedRisk, setSelectedRisk] = useState<string>('all');
+  const [selectedAdapterDetail, setSelectedAdapterDetail] = useState<IToolAdapter | null>(null);
+
+  // Load initial engine state
+  useEffect(() => {
+    refreshEngineState();
+    const interval = setInterval(refreshEngineState, 2500);
+    return () => clearInterval(interval);
+  }, [toolEngine]);
+
+  const refreshEngineState = () => {
+    try {
+      const reg = toolEngine.getRegistry();
+      const list = reg.listAdapters();
+      setAdapters(list);
+
+      const bg = toolEngine.getBackgroundManager();
+      setTasks([...bg.listTasks()].reverse());
+
+      const audit = toolEngine.getAuditLogger();
+      setAuditStats(audit.verifyIntegrity());
+
+      setIsOnline(toolEngine.isOnline());
+    } catch (err) {
+      console.error('Failed to sync tool engine state:', err);
+    }
+  };
+
+  // Toggle online/offline mode
+  const handleToggleOnline = () => {
+    const nextState = !isOnline;
+    toolEngine.setOnline(nextState);
+    setIsOnline(nextState);
+  };
+
+  // Preset intelligent prompts
+  const samplePrompts = [
+    { label: 'Calculate Arithmetic', prompt: 'Calculate (125 / 5) * 4 + 12' },
+    { label: 'System Diagnostics', prompt: 'Run system health check and inspect device RAM' },
+    { label: 'Read Sandbox File', prompt: 'Read file /workspace/readme.md' },
+    { label: 'Write Sandbox Output', prompt: 'Write system status report to /workspace/output.txt' },
+    { label: 'Verify Code Syntax', prompt: 'Validate syntax for TypeScript function calculateMetrics()' },
+    { label: 'Canary Deployment (Critical)', prompt: 'Deploy green container with 35% traffic canary shift' },
+    { label: 'Dispatch Webhook (High Risk)', prompt: 'Dispatch webhook notification to external API' },
+    { label: 'Query Relational Table', prompt: 'Select all active users from users table' },
+  ];
+
+  // Execute Intelligent Core Flow
+  const handleExecuteIntelligent = async (promptToRun?: string) => {
+    const prompt = promptToRun || userPrompt;
+    if (!prompt.trim()) return;
+
+    setIsExecutingFlow(true);
+    setFlowError(null);
+    try {
+      const report = await toolEngine.executeIntelligent({
+        userRequest: prompt,
+        callerId: 'operator_ui_console',
+      });
+      setIntelligentReport(report);
+      refreshEngineState();
+    } catch (err) {
+      setFlowError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsExecutingFlow(false);
+    }
+  };
+
+  // Direct tool execution
+  const handleExecuteDirect = async () => {
+    if (!selectedToolId) return;
+    setIsDirectRunning(true);
+    try {
+      const adapter = adapters.find((a) => a.metadata.id === selectedToolId);
+      if (!adapter) throw new Error('Adapter not found');
+
+      // Convert param inputs into typed parameters
+      const parsedParams: Record<string, unknown> = {};
+      for (const p of adapter.metadata.parameters) {
+        const rawVal = paramInputs[p.name];
+        if (rawVal !== undefined && rawVal !== '') {
+          if (p.type === 'number') {
+            parsedParams[p.name] = Number(rawVal);
+          } else if (p.type === 'boolean') {
+            parsedParams[p.name] = rawVal === 'true';
+          } else if (p.type === 'array' || p.type === 'object') {
+            try {
+              parsedParams[p.name] = JSON.parse(rawVal);
+            } catch {
+              parsedParams[p.name] = rawVal;
+            }
+          } else {
+            parsedParams[p.name] = rawVal;
+          }
+        }
+      }
+
+      const record = await toolEngine.executeAdapter(selectedToolId, parsedParams, 'direct_runner_ui');
+      setRunnerResult(record);
+      refreshEngineState();
+    } catch (err) {
+      alert(`Execution Failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setIsDirectRunning(false);
+    }
+  };
+
+  // Operator approval of gated task
+  const handleApproveTask = async (taskId: string) => {
+    try {
+      const bg = toolEngine.getBackgroundManager();
+      const approved = await bg.approveGatedTask(taskId, 'operator_console_admin');
+      refreshEngineState();
+      if (intelligentReport && intelligentReport.executionRecord?.executionId === taskId) {
+        setIntelligentReport({
+          ...intelligentReport,
+          executionRecord: approved,
+          finalStatus: approved.status === 'completed' && approved.verification?.verified ? 'completed' : 'failed',
+          output: approved.verifiedOutput || approved.rawOutput,
+          verified: approved.verification?.verified ?? false,
+        });
+      }
+    } catch (err) {
+      alert(`Approval error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  // Task cancellation
+  const handleCancelTask = async (taskId: string) => {
+    try {
+      const bg = toolEngine.getBackgroundManager();
+      await bg.cancelTask(taskId, 'Operator requested task cancellation via Studio UI');
+      refreshEngineState();
+    } catch (err) {
+      alert(`Cancellation error: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  // Filtered adapters for registry explorer
+  const filteredAdapters = useMemo(() => {
+    return adapters.filter((a) => {
+      const m = a.metadata;
+      const matchesSearch =
+        m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        m.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        m.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        m.capabilities.some((c) => c.toLowerCase().includes(searchQuery.toLowerCase()));
+
+      const matchesCat = selectedCategory === 'all' || m.category === selectedCategory;
+      const matchesRisk = selectedRisk === 'all' || m.riskLevel === selectedRisk;
+
+      return matchesSearch && matchesCat && matchesRisk;
+    });
+  }, [adapters, searchQuery, selectedCategory, selectedRisk]);
+
+  const getRiskBadgeColor = (risk: ToolRiskLevel) => {
+    switch (risk) {
+      case 'read_only':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      case 'low':
+        return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'moderate':
+        return 'bg-amber-50 text-amber-700 border-amber-200';
+      case 'high':
+        return 'bg-orange-50 text-orange-700 border-orange-200';
+      case 'critical':
+        return 'bg-rose-50 text-rose-700 border-rose-200';
+      default:
+        return 'bg-stone-50 text-stone-700 border-stone-200';
+    }
+  };
+
+  const getCategoryIcon = (cat: ToolCategory) => {
+    switch (cat) {
+      case 'filesystem':
+        return <FileCode className="w-3.5 h-3.5 text-amber-600" />;
+      case 'web_search':
+        return <Globe className="w-3.5 h-3.5 text-sky-600" />;
+      case 'database':
+        return <Database className="w-3.5 h-3.5 text-emerald-600" />;
+      case 'code_dev':
+        return <Terminal className="w-3.5 h-3.5 text-indigo-600" />;
+      case 'build_package':
+        return <Box className="w-3.5 h-3.5 text-purple-600" />;
+      case 'deployment':
+        return <Rocket className="w-3.5 h-3.5 text-rose-600" />;
+      case 'communication':
+        return <Send className="w-3.5 h-3.5 text-teal-600" />;
+      case 'automation':
+        return <Zap className="w-3.5 h-3.5 text-blue-600" />;
+      case 'device':
+        return <Cpu className="w-3.5 h-3.5 text-stone-600" />;
+      default:
+        return <Wrench className="w-3.5 h-3.5 text-stone-500" />;
+    }
+  };
+
+  const selectedAdapter = adapters.find((a) => a.metadata.id === selectedToolId) || adapters[0];
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner & Governance Status */}
+      <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3">
+            {onOpenNav && (
+              <button
+                id="toolstudio-navbar-trigger-btn"
+                type="button"
+                onClick={onOpenNav}
+                title="Open Navigation Bar"
+                className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-stone-900 text-white hover:bg-stone-800 transition text-xs font-semibold cursor-pointer shadow-xs shrink-0"
+              >
+                <Menu className="w-3.5 h-3.5" />
+                <span>Nav bar</span>
+              </button>
+            )}
+            <div className="w-10 h-10 rounded-lg bg-stone-900 text-white flex items-center justify-center font-bold shadow-sm">
+              <Wrench className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h2 className="text-base font-semibold text-stone-900">Tool & Execution Engine</h2>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-mono border border-stone-200">
+                  SemVer 1.0.0 · Core Flow Active
+                </span>
+              </div>
+              <p className="text-xs text-stone-500">
+                Universal modular tool adapter layer with sandboxing, independent invariant verification, and gated operator controls.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Online/Offline Toggle */}
+            <button
+              onClick={handleToggleOnline}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                isOnline
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+              }`}
+              title="Toggle network connectivity mode to test offline/online tool behavior"
+            >
+              {isOnline ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+              <span>{isOnline ? 'Online Mode' : 'Offline Sandbox'}</span>
+            </button>
+
+            {/* Audit Status Badge */}
+            <div
+              className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-mono border ${
+                auditStats.valid
+                  ? 'bg-stone-50 text-stone-700 border-stone-200'
+                  : 'bg-rose-50 text-rose-700 border-rose-200'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-stone-600" />
+              <span>Audit: {auditStats.count} records</span>
+            </div>
+
+            <button
+              onClick={refreshEngineState}
+              className="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition-colors"
+              title="Refresh engine state"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Sub-Navigation Tabs */}
+        <div className="flex border-b border-stone-200 mt-5 space-x-6">
+          <button
+            onClick={() => setActiveTab('core_flow')}
+            className={`pb-2.5 text-xs font-medium flex items-center space-x-1.5 transition-colors border-b-2 -mb-px ${
+              activeTab === 'core_flow'
+                ? 'border-stone-900 text-stone-900 font-semibold'
+                : 'border-transparent text-stone-500 hover:text-stone-800'
+            }`}
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>Intelligent Core Flow</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('registry')}
+            className={`pb-2.5 text-xs font-medium flex items-center space-x-1.5 transition-colors border-b-2 -mb-px ${
+              activeTab === 'registry'
+                ? 'border-stone-900 text-stone-900 font-semibold'
+                : 'border-transparent text-stone-500 hover:text-stone-800'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Universal Tool Registry ({adapters.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('direct_runner')}
+            className={`pb-2.5 text-xs font-medium flex items-center space-x-1.5 transition-colors border-b-2 -mb-px ${
+              activeTab === 'direct_runner'
+                ? 'border-stone-900 text-stone-900 font-semibold'
+                : 'border-transparent text-stone-500 hover:text-stone-800'
+            }`}
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            <span>Direct Tool Invoker</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('tasks')}
+            className={`pb-2.5 text-xs font-medium flex items-center space-x-1.5 transition-colors border-b-2 -mb-px ${
+              activeTab === 'tasks'
+                ? 'border-stone-900 text-stone-900 font-semibold'
+                : 'border-transparent text-stone-500 hover:text-stone-800'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>
+              Background Execution Queue ({tasks.filter((t) => t.status === 'awaiting_permission' || t.status === 'executing').length})
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('audit')}
+            className={`pb-2.5 text-xs font-medium flex items-center space-x-1.5 transition-colors border-b-2 -mb-px ${
+              activeTab === 'audit'
+                ? 'border-stone-900 text-stone-900 font-semibold'
+                : 'border-transparent text-stone-500 hover:text-stone-800'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Cryptographic Audit Trail</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ==================================================================== */}
+      {/* TAB 1: INTELLIGENT CORE FLOW */}
+      {/* ==================================================================== */}
+      {activeTab === 'core_flow' && (
+        <div className="space-y-5">
+          {/* User Request Bar */}
+          <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
+                <span>Autonomous 9-Step Execution Pipeline</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-mono border border-stone-200">
+                  USER → UNDERSTANDING → NEURAL → PLAN → TOOL → PERMISSION → EXECUTE → VERIFY → RESULT
+                </span>
+              </h3>
+              <p className="text-xs text-stone-500 mt-1">
+                Enter any natural language task. The pipeline analyzes intent, queries neural scoring for tool match, evaluates permissions, executes through an isolated adapter, and enforces independent post-verification.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={userPrompt}
+                onChange={(e) => setUserPrompt(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleExecuteIntelligent()}
+                placeholder="e.g. Calculate (125 * 4) + 50, or Read /workspace/readme.md, or Check code syntax..."
+                className="flex-1 px-3 py-2 text-xs border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900"
+              />
+              <button
+                onClick={() => handleExecuteIntelligent()}
+                disabled={isExecutingFlow || !userPrompt.trim()}
+                className="flex items-center justify-center space-x-2 px-5 py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 disabled:opacity-50 transition-colors shrink-0"
+              >
+                {isExecutingFlow ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Orchestrating...</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Run Core Flow</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Prompt presets */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-[11px] text-stone-400 font-medium mr-1">Presets:</span>
+              {samplePrompts.map((p, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    setUserPrompt(p.prompt);
+                    handleExecuteIntelligent(p.prompt);
+                  }}
+                  className="px-2.5 py-1 text-[11px] rounded-md bg-stone-100 text-stone-600 hover:bg-stone-200 border border-stone-200 transition-colors"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            {flowError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{flowError}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Interactive 9-Step Flow Visualizer */}
+          {intelligentReport && (
+            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs font-bold text-stone-700">Execution Report:</span>
+                  <span className="font-mono text-xs text-stone-500">{intelligentReport.requestId}</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[11px] text-stone-400">Duration: {intelligentReport.totalDurationMs}ms</span>
+                  <span
+                    className={`text-[11px] px-2.5 py-0.5 rounded-full font-semibold border ${
+                      intelligentReport.finalStatus === 'completed'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : intelligentReport.finalStatus === 'awaiting_approval'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                    }`}
+                  >
+                    STATUS: {intelligentReport.finalStatus.toUpperCase()}
+                  </span>
+                </div>
+              </div>
+
+              {/* Step Sequence Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                {/* Step 1 & 2: Understanding & Neural */}
+                <div className="bg-stone-50 border border-stone-200 rounded-lg p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-stone-800 flex items-center space-x-1.5">
+                      <span className="w-5 h-5 rounded-full bg-stone-900 text-white flex items-center justify-center text-[10px]">1-2</span>
+                      <span>Understanding & Neural</span>
+                    </span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 bg-white border border-stone-200 rounded text-stone-600">
+                      Score: {Math.round(intelligentReport.neuralAnalysis.confidence * 100)}%
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-stone-600 leading-relaxed italic bg-white p-2 rounded border border-stone-200">
+                    "{intelligentReport.understanding}"
+                  </p>
+                  <div className="text-[11px] space-y-1">
+                    <div className="text-stone-500">
+                      Recommended: <strong className="text-stone-800">{intelligentReport.neuralAnalysis.recommendedTool}</strong>
+                    </div>
+                    {intelligentReport.neuralAnalysis.alternativeTools.length > 0 && (
+                      <div className="text-[10px] text-stone-400">
+                        Alternatives: {intelligentReport.neuralAnalysis.alternativeTools.join(', ')}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Step 3 & 4: Plan & Tool Selection */}
+                <div className="bg-stone-50 border border-stone-200 rounded-lg p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-stone-800 flex items-center space-x-1.5">
+                      <span className="w-5 h-5 rounded-full bg-stone-900 text-white flex items-center justify-center text-[10px]">3-4</span>
+                      <span>Plan & Selection</span>
+                    </span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${getRiskBadgeColor(intelligentReport.plan.riskAssessment)}`}>
+                      {intelligentReport.plan.riskAssessment.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="bg-white p-2 rounded border border-stone-200 text-[11px] space-y-1">
+                    <div>Tool: <strong className="font-mono text-stone-800">{intelligentReport.plan.selectedToolId}</strong></div>
+                    <div>Category: <span className="text-stone-600">{intelligentReport.plan.toolCategory}</span></div>
+                    <div className="text-[10px] text-stone-500">{intelligentReport.plan.rationale}</div>
+                  </div>
+                  <div className="text-[10px] font-mono text-stone-500 overflow-x-auto">
+                    Params: {JSON.stringify(intelligentReport.plan.parameters)}
+                  </div>
+                </div>
+
+                {/* Step 5: Permission & Policy Check */}
+                <div className="bg-stone-50 border border-stone-200 rounded-lg p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-stone-800 flex items-center space-x-1.5">
+                      <span className="w-5 h-5 rounded-full bg-stone-900 text-white flex items-center justify-center text-[10px]">5</span>
+                      <span>Permission Evaluation</span>
+                    </span>
+                    {intelligentReport.permissionEvaluation.permitted ? (
+                      <span className="text-[10px] text-emerald-700 flex items-center space-x-1 font-medium">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>PERMITTED</span>
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-rose-700 flex items-center space-x-1 font-medium">
+                        <XCircle className="w-3 h-3" />
+                        <span>DENIED</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="bg-white p-2 rounded border border-stone-200 text-[11px] space-y-1">
+                    <div className="text-stone-600">{intelligentReport.permissionEvaluation.reason}</div>
+                    {intelligentReport.permissionEvaluation.requiredUserApproval && (
+                      <div className="text-amber-700 font-medium flex items-center space-x-1 text-[10px] bg-amber-50 p-1 rounded border border-amber-200">
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                        <span>Gated: Explicit operator approval required for high/critical execution.</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Operator Approval Action Banner (if awaiting approval) */}
+              {intelligentReport.finalStatus === 'awaiting_approval' && intelligentReport.executionRecord && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="flex items-start space-x-3">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+                    <div>
+                      <h4 className="text-xs font-semibold text-amber-900">
+                        High/Critical Risk Tool Awaiting Authorization
+                      </h4>
+                      <p className="text-[11px] text-amber-700">
+                        Tool "{intelligentReport.plan.selectedToolId}" is classified as{' '}
+                        <strong>{intelligentReport.plan.riskAssessment}</strong>. System policy prevents execution until explicit operator approval is granted.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2 shrink-0">
+                    <button
+                      onClick={() => handleApproveTask(intelligentReport.executionRecord!.executionId)}
+                      className="px-3 py-1.5 bg-amber-600 text-white rounded-lg text-xs font-semibold hover:bg-amber-700 transition-colors flex items-center space-x-1.5"
+                    >
+                      <Unlock className="w-3.5 h-3.5" />
+                      <span>Approve Execution</span>
+                    </button>
+                    <button
+                      onClick={() => handleCancelTask(intelligentReport.executionRecord!.executionId)}
+                      className="px-3 py-1.5 bg-stone-200 text-stone-700 rounded-lg text-xs font-semibold hover:bg-stone-300 transition-colors"
+                    >
+                      Reject & Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 7 & 8: Verification & Output Result */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Independent Verification Invariant */}
+                <div className="bg-stone-50 border border-stone-200 rounded-lg p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-semibold text-stone-800 flex items-center space-x-1.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                      <span>Independent Post-Verification Invariants</span>
+                    </h4>
+                    <span
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold border ${
+                        intelligentReport.verified
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}
+                    >
+                      {intelligentReport.verified ? 'INVARIANTS CONFIRMED' : 'UNVERIFIED'}
+                    </span>
+                  </div>
+                  <ul className="space-y-1.5">
+                    {intelligentReport.verificationDetails.map((detail, idx) => (
+                      <li key={idx} className="text-[11px] text-stone-600 flex items-start space-x-1.5">
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Final Result Payload */}
+                <div className="bg-stone-50 border border-stone-200 rounded-lg p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-semibold text-stone-800 flex items-center space-x-1.5">
+                      <Terminal className="w-4 h-4 text-stone-600" />
+                      <span>Verified Result Payload</span>
+                    </h4>
+                    <span className="text-[10px] font-mono text-stone-400">
+                      {new Date(intelligentReport.executionTimestamp).toLocaleTimeString()}
+                    </span>
+                  </div>
+                  <pre className="p-2.5 bg-stone-900 text-stone-100 rounded text-[11px] font-mono overflow-x-auto max-h-44 leading-relaxed">
+                    {JSON.stringify(intelligentReport.output, null, 2)}
+                  </pre>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB 2: UNIVERSAL TOOL REGISTRY */}
+      {/* ==================================================================== */}
+      {activeTab === 'registry' && (
+        <div className="space-y-5">
+          {/* Filter Bar */}
+          <div className="bg-white border border-stone-200 rounded-xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+            <div className="flex items-center space-x-2 w-full md:w-80">
+              <Search className="w-4 h-4 text-stone-400" />
+              <input
+                type="text"
+                placeholder="Search tools, capabilities, descriptions..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full text-xs bg-transparent border-none focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700"
+              >
+                <option value="all">All Domains (10)</option>
+                <option value="filesystem">Filesystem</option>
+                <option value="web_search">Web & Search</option>
+                <option value="database">Database & Storage</option>
+                <option value="code_dev">Code & Dev</option>
+                <option value="build_package">Build & Package</option>
+                <option value="deployment">Deployment</option>
+                <option value="communication">Communication</option>
+                <option value="automation">Automation</option>
+                <option value="device">Device</option>
+                <option value="utility">Utility</option>
+              </select>
+
+              <select
+                value={selectedRisk}
+                onChange={(e) => setSelectedRisk(e.target.value)}
+                className="text-xs px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700"
+              >
+                <option value="all">All Risk Levels</option>
+                <option value="read_only">Read Only</option>
+                <option value="low">Low Risk</option>
+                <option value="moderate">Moderate</option>
+                <option value="high">High Risk</option>
+                <option value="critical">Critical (Gated)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Adapters Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredAdapters.map((adapter) => {
+              const meta = adapter.metadata;
+              const isVehicle = meta.id.includes('vehicle') || meta.id.includes('car') || meta.name.toLowerCase().includes('vehicle') || meta.name.toLowerCase().includes('car');
+              return (
+                <div
+                  key={meta.id}
+                  id={isVehicle ? 'vehicle-car-device-control-card-tool' : `tool-card-${meta.id}`}
+                  onClick={() => setSelectedAdapterDetail(adapter)}
+                  className={`bg-white border rounded-xl p-4 shadow-sm cursor-pointer transition-all duration-300 ease-out transform flex flex-col justify-between ${
+                    isVehicle
+                      ? 'hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-[0_0_32px_rgba(6,182,212,0.35)] hover:border-cyan-400 dark:hover:border-cyan-400 hover:ring-2 hover:ring-cyan-400/30 ring-1 ring-cyan-500/20 border-cyan-200'
+                      : 'border-stone-200 hover:border-stone-400'
+                  }`}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center space-x-2">
+                        <div className={`p-1.5 rounded-lg ${isVehicle ? 'bg-cyan-50 text-cyan-600' : 'bg-stone-100'}`}>
+                          {isVehicle ? <Car className="w-3.5 h-3.5 text-cyan-600" /> : getCategoryIcon(meta.category)}
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-semibold text-stone-900">{meta.name}</h4>
+                          <span className="font-mono text-[10px] text-stone-400">{meta.id}</span>
+                        </div>
+                      </div>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium border ${getRiskBadgeColor(meta.riskLevel)}`}>
+                        {meta.riskLevel.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <p className="text-[11px] text-stone-600 line-clamp-2 leading-relaxed">
+                      {meta.description}
+                    </p>
+
+                    {/* Capabilities Tags */}
+                    <div className="flex flex-wrap gap-1">
+                      {meta.capabilities.slice(0, 3).map((c, i) => (
+                        <span key={i} className="text-[9px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 font-mono">
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 mt-3 border-t border-stone-100 flex items-center justify-between text-[10px] text-stone-400 font-mono">
+                    <span>v{meta.version}</span>
+                    <span>{meta.onlineRequirement}</span>
+                    <span>{meta.timeoutMs}ms</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Adapter Details Modal */}
+          {selectedAdapterDetail && (
+            <div className="fixed inset-0 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+              <div className="bg-white border border-stone-200 rounded-2xl p-6 max-w-lg w-full shadow-lg space-y-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center space-x-2">
+                    <div className="p-2 bg-stone-100 rounded-lg">
+                      {getCategoryIcon(selectedAdapterDetail.metadata.category)}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-stone-900">{selectedAdapterDetail.metadata.name}</h3>
+                      <p className="text-xs font-mono text-stone-400">{selectedAdapterDetail.metadata.id}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSelectedAdapterDetail(null)}
+                    className="text-stone-400 hover:text-stone-700 text-lg leading-none"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  {selectedAdapterDetail.metadata.description}
+                </p>
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2 bg-stone-50 rounded border border-stone-200">
+                    <span className="text-stone-400 block text-[10px]">Risk Level</span>
+                    <strong className="text-stone-800">{selectedAdapterDetail.metadata.riskLevel.toUpperCase()}</strong>
+                  </div>
+                  <div className="p-2 bg-stone-50 rounded border border-stone-200">
+                    <span className="text-stone-400 block text-[10px]">Category</span>
+                    <strong className="text-stone-800">{selectedAdapterDetail.metadata.category}</strong>
+                  </div>
+                  <div className="p-2 bg-stone-50 rounded border border-stone-200">
+                    <span className="text-stone-400 block text-[10px]">Connectivity</span>
+                    <strong className="text-stone-800">{selectedAdapterDetail.metadata.onlineRequirement}</strong>
+                  </div>
+                  <div className="p-2 bg-stone-50 rounded border border-stone-200">
+                    <span className="text-stone-400 block text-[10px]">Timeout</span>
+                    <strong className="text-stone-800">{selectedAdapterDetail.metadata.timeoutMs}ms</strong>
+                  </div>
+                </div>
+
+                {/* Parameter Schema */}
+                <div className="space-y-1.5">
+                  <h4 className="text-xs font-semibold text-stone-800">Parameter Schema:</h4>
+                  <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
+                    {selectedAdapterDetail.metadata.parameters.map((param, i) => (
+                      <div key={i} className="p-2 bg-stone-50 rounded border border-stone-200 text-[11px]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-medium text-stone-900">{param.name}</span>
+                          <span className="text-[10px] text-stone-500 font-mono">
+                            {param.type} {param.required ? '(required)' : '(optional)'}
+                          </span>
+                        </div>
+                        <div className="text-stone-600 text-[10px] mt-0.5">{param.description}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end space-x-2 pt-2 border-t border-stone-100">
+                  <button
+                    onClick={() => {
+                      setSelectedToolId(selectedAdapterDetail.metadata.id);
+                      setActiveTab('direct_runner');
+                      setSelectedAdapterDetail(null);
+                    }}
+                    className="px-4 py-1.5 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 transition-colors"
+                  >
+                    Open in Invoker
+                  </button>
+                  <button
+                    onClick={() => setSelectedAdapterDetail(null)}
+                    className="px-4 py-1.5 bg-stone-100 text-stone-700 rounded-lg text-xs font-medium hover:bg-stone-200 transition-colors"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB 3: DIRECT TOOL INVOKER */}
+      {/* ==================================================================== */}
+      {activeTab === 'direct_runner' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Tool Selector & Input Parameters Form */}
+          <div className="lg:col-span-1 bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-stone-900">Tool Invocation Console</h3>
+              <p className="text-xs text-stone-500">Configure parameters and execute any registered domain adapter.</p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Select Adapter:</label>
+              <select
+                value={selectedToolId}
+                onChange={(e) => {
+                  setSelectedToolId(e.target.value);
+                  setParamInputs({});
+                  setRunnerResult(null);
+                }}
+                className="w-full text-xs px-3 py-2 border border-stone-300 rounded-lg bg-white"
+              >
+                {adapters.map((a) => (
+                  <option key={a.metadata.id} value={a.metadata.id}>
+                    {a.metadata.name} ({a.metadata.category})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Adapter Specs */}
+            {selectedAdapter && (
+              <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 text-xs space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[11px] text-stone-500">{selectedAdapter.metadata.id}</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded border ${getRiskBadgeColor(selectedAdapter.metadata.riskLevel)}`}>
+                    {selectedAdapter.metadata.riskLevel.toUpperCase()}
+                  </span>
+                </div>
+                <p className="text-[11px] text-stone-600">{selectedAdapter.metadata.description}</p>
+              </div>
+            )}
+
+            {/* Dynamic Parameter Fields */}
+            {selectedAdapter && (
+              <div className="space-y-3">
+                <h4 className="text-xs font-semibold text-stone-800">Parameters:</h4>
+                {selectedAdapter.metadata.parameters.length === 0 ? (
+                  <p className="text-xs text-stone-400 italic">This tool takes no parameters.</p>
+                ) : (
+                  selectedAdapter.metadata.parameters.map((p) => (
+                    <div key={p.name} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <label className="font-medium text-stone-700">
+                          {p.name} {p.required && <span className="text-rose-600">*</span>}
+                        </label>
+                        <span className="text-[10px] font-mono text-stone-400">{p.type}</span>
+                      </div>
+                      <input
+                        type="text"
+                        value={paramInputs[p.name] ?? (p.default !== undefined ? String(p.default) : '')}
+                        onChange={(e) => setParamInputs({ ...paramInputs, [p.name]: e.target.value })}
+                        placeholder={p.description}
+                        className="w-full px-3 py-1.5 text-xs border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900 font-mono"
+                      />
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            <button
+              onClick={handleExecuteDirect}
+              disabled={isDirectRunning}
+              className="w-full py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 disabled:opacity-50 transition-colors flex items-center justify-center space-x-1.5"
+            >
+              {isDirectRunning ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Executing...</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5" />
+                  <span>Execute Tool Adapter</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Execution Output & Verification Panel */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4 min-h-[360px]">
+              <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+                <h3 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
+                  <Terminal className="w-4 h-4 text-stone-600" />
+                  <span>Execution Outcome & Post-Verification Invariants</span>
+                </h3>
+                {runnerResult && (
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
+                      runnerResult.status === 'completed'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : runnerResult.status === 'awaiting_permission'
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                    }`}
+                  >
+                    {runnerResult.status.toUpperCase()}
+                  </span>
+                )}
+              </div>
+
+              {!runnerResult ? (
+                <div className="py-16 text-center text-xs text-stone-400">
+                  Select a tool adapter on the left and click "Execute Tool Adapter" to run.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Task Metadata Bar */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+                    <div className="p-2 bg-stone-50 rounded border border-stone-200">
+                      <span className="text-[10px] text-stone-400 block">Execution ID</span>
+                      <span className="text-stone-800 truncate block">{runnerResult.executionId}</span>
+                    </div>
+                    <div className="p-2 bg-stone-50 rounded border border-stone-200">
+                      <span className="text-[10px] text-stone-400 block">Duration</span>
+                      <span className="text-stone-800">{runnerResult.durationMs ?? 0}ms</span>
+                    </div>
+                    <div className="p-2 bg-stone-50 rounded border border-stone-200">
+                      <span className="text-[10px] text-stone-400 block">Retries</span>
+                      <span className="text-stone-800">{runnerResult.retryCount}</span>
+                    </div>
+                    <div className="p-2 bg-stone-50 rounded border border-stone-200">
+                      <span className="text-[10px] text-stone-400 block">Verified</span>
+                      <span className={runnerResult.verification?.verified ? 'text-emerald-700' : 'text-amber-700'}>
+                        {runnerResult.verification?.verified ? 'YES (100%)' : 'NO'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* If gated awaiting approval */}
+                  {runnerResult.status === 'awaiting_permission' && (
+                    <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between">
+                      <div className="text-xs text-amber-800">
+                        <strong>Action Gated:</strong> This action is classified as critical and requires explicit operator approval.
+                      </div>
+                      <button
+                        onClick={() => handleApproveTask(runnerResult.executionId)}
+                        className="px-3 py-1.5 bg-amber-600 text-white rounded text-xs font-medium hover:bg-amber-700"
+                      >
+                        Authorize Task
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Verification Check Details */}
+                  {runnerResult.verification && (
+                    <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 space-y-1.5">
+                      <div className="text-xs font-semibold text-stone-800 flex items-center space-x-1.5">
+                        <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                        <span>Invariant Verification Result</span>
+                      </div>
+                      <ul className="space-y-1">
+                        {runnerResult.verification.checkDetails.map((chk, i) => (
+                          <li key={i} className="text-[11px] text-stone-600 flex items-start space-x-1.5">
+                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                            <span>{chk}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Raw and Verified Output */}
+                  <div className="space-y-1">
+                    <span className="text-xs font-medium text-stone-700">Verified Output Data:</span>
+                    <pre className="p-3 bg-stone-900 text-stone-100 rounded-lg text-xs font-mono overflow-x-auto max-h-56 leading-relaxed">
+                      {JSON.stringify(runnerResult.verifiedOutput || runnerResult.rawOutput, null, 2)}
+                    </pre>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB 4: BACKGROUND TASK QUEUE */}
+      {/* ==================================================================== */}
+      {activeTab === 'tasks' && (
+        <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+            <div>
+              <h3 className="text-sm font-semibold text-stone-900">Background Task State Machine</h3>
+              <p className="text-xs text-stone-500">
+                Monitors running tasks, timeouts, retry backoff, and gated actions awaiting operator confirmation.
+              </p>
+            </div>
+            <span className="text-xs font-mono text-stone-500">{tasks.length} tasks registered</span>
+          </div>
+
+          {tasks.length === 0 ? (
+            <div className="py-12 text-center text-xs text-stone-400">
+              No tasks have been enqueued yet. Run tools via Intelligent Core Flow or Direct Runner.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {tasks.map((task) => (
+                <div
+                  key={task.executionId}
+                  className="p-3.5 bg-stone-50 border border-stone-200 rounded-lg space-y-2.5"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center space-x-2">
+                      <span className="font-mono text-xs font-semibold text-stone-900">{task.toolName}</span>
+                      <span className="text-[10px] font-mono text-stone-400">{task.executionId}</span>
+                      <span className={`text-[9px] px-1.5 py-0.2 rounded border ${getRiskBadgeColor(task.riskLevel)}`}>
+                        {task.riskLevel.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <span
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
+                          task.status === 'completed'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : task.status === 'awaiting_permission'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : task.status === 'executing'
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                        }`}
+                      >
+                        {task.status.toUpperCase()}
+                      </span>
+
+                      {task.status === 'awaiting_permission' && (
+                        <button
+                          onClick={() => handleApproveTask(task.executionId)}
+                          className="px-2.5 py-1 bg-amber-600 text-white rounded text-xs font-semibold hover:bg-amber-700"
+                        >
+                          Approve
+                        </button>
+                      )}
+
+                      {(task.status === 'executing' || task.status === 'awaiting_permission') && (
+                        <button
+                          onClick={() => handleCancelTask(task.executionId)}
+                          className="px-2.5 py-1 bg-stone-200 text-stone-700 rounded text-xs font-semibold hover:bg-stone-300"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="w-full bg-stone-200 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        task.status === 'completed' ? 'bg-emerald-600' : 'bg-stone-900'
+                      }`}
+                      style={{ width: `${task.progressPct}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px] text-stone-500 font-mono">
+                    <span>{task.progressMessage || 'Idle'}</span>
+                    <span>
+                      {task.durationMs !== undefined ? `${task.durationMs}ms` : ''} · {new Date(task.startTime).toLocaleTimeString()}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB 5: CRYPTOGRAPHIC AUDIT TRAIL */}
+      {/* ==================================================================== */}
+      {activeTab === 'audit' && (
+        <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+            <div>
+              <h3 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>Immutable Execution Audit Trail</span>
+              </h3>
+              <p className="text-xs text-stone-500">
+                Tamper-evident log with sanitized arguments, post-execution verification proofs, and SHA-256 state checksums.
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-xs font-mono font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">
+                INTEGRITY: {auditStats.valid ? 'VALID (MATCHED)' : 'COMPROMISED'}
+              </span>
+              <div className="text-[10px] font-mono text-stone-400 mt-1">
+                Checksum: {auditStats.checksum.substring(0, 24)}...
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {toolEngine.getAuditLogger().listLogs({ limit: 15 }).map((log) => (
+              <div key={log.executionId} className="p-3 bg-stone-50 border border-stone-200 rounded-lg text-xs space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <span className="font-semibold text-stone-900 font-mono">{log.toolName}</span>
+                    <span className="text-[10px] text-stone-400 font-mono">{log.executionId}</span>
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded border ${getRiskBadgeColor(log.riskLevel)}`}>
+                      {log.riskLevel.toUpperCase()}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-stone-400">
+                    {new Date(log.startTime).toISOString()}
+                  </span>
+                </div>
+
+                <div className="text-[11px] text-stone-600 flex items-center space-x-2">
+                  <span>Status: <strong className="text-stone-800">{log.status}</strong></span>
+                  <span>·</span>
+                  <span>Duration: <strong className="text-stone-800">{log.durationMs ?? 0}ms</strong></span>
+                  <span>·</span>
+                  <span>
+                    Verified:{' '}
+                    <strong className={log.verification?.verified ? 'text-emerald-700' : 'text-stone-500'}>
+                      {log.verification?.verified ? 'TRUE' : 'FALSE'}
+                    </strong>
+                  </span>
+                </div>
+
+                {log.auditTrail.length > 0 && (
+                  <div className="text-[10px] text-stone-500 font-mono bg-white p-1.5 rounded border border-stone-200">
+                    {log.auditTrail[log.auditTrail.length - 1]}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
