@@ -44,6 +44,7 @@ import {
   RotateCcw,
   BarChart3,
   ArrowLeft,
+  Mail,
 } from 'lucide-react';
 import type { ChatMessage, IChatUIEngine } from '../core/contracts/layers.js';
 import type {
@@ -57,9 +58,10 @@ import { ImageUnderstandingService } from '../core/multimodal/ImageUnderstanding
 import { PackageArchiveInspector } from '../core/multimodal/PackageArchiveInspector.js';
 import { ConversationStore, type SavedConversation } from '../core/chat/ConversationStore.js';
 import { NavigationDrawer } from './NavigationDrawer.js';
-import { BackgroundActivityBar } from './BackgroundActivityBar.js';
 import { VisualizationViewerModal } from './VisualizationViewerModal.js';
 import { MessageRenderer } from './MessageRenderer.js';
+import { AccountModal } from './AccountModal.js';
+import { AccountManager } from '../core/auth/AccountManager.js';
 import type { ActiveTab } from './Header.js';
 
 interface ChatInterfaceProps {
@@ -92,6 +94,16 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   // Navigation Drawer state
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Account / Identity Modal state (Public Access)
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [accountModalMode, setAccountModalMode] = useState<'overview' | 'email' | 'guest'>('overview');
+  const [userProfile, setUserProfile] = useState(() => AccountManager.getInstance().getProfile());
+
+  useEffect(() => {
+    const unsub = AccountManager.getInstance().subscribe(setUserProfile);
+    return () => unsub();
+  }, []);
 
   // Staged attachments prior to sending
   const [stagedAttachments, setStagedAttachments] = useState<MultimodalAttachment[]>([]);
@@ -392,100 +404,110 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 w-full max-w-5xl mx-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-sm transition-colors relative">
-      {/* Top Header Bar */}
-      <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 bg-stone-50 dark:bg-stone-850 border-b border-stone-200 dark:border-stone-800">
-        <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
-          {/* Back Button to Analysis & Charts Workspace */}
-          {onTabChange && (
-            <button
-              onClick={() => onTabChange('visualization')}
-              id="btn-back-to-charts"
-              aria-label="Back to Analysis and Charts Workspace"
-              className="px-2.5 py-1.5 text-stone-700 dark:text-stone-200 hover:text-stone-900 dark:hover:text-white rounded-lg bg-stone-200/60 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition cursor-pointer flex items-center space-x-1.5 border border-stone-200/80 dark:border-stone-700 shadow-xs shrink-0 font-medium text-xs group"
-              title="Back to Analysis & Charts Workspace"
-            >
-              <ArrowLeft className="w-4 h-4 shrink-0 transition-transform group-hover:-translate-x-0.5 text-cyan-600 dark:text-cyan-400" />
-              <span className="text-xs font-semibold tracking-tight hidden sm:inline">Back to Charts</span>
-              <span className="text-xs font-semibold tracking-tight sm:hidden">Back</span>
-            </button>
-          )}
-
-          {/* Nav Bar Button */}
-          <button
-            onClick={() => {
-              if (onOpenNav) {
-                onOpenNav();
-              } else {
-                setIsDrawerOpen(true);
-              }
-            }}
-            id="btn-open-navigation-drawer"
-            aria-label="Open Navigation Drawer"
-            className="px-2.5 py-1.5 text-stone-700 dark:text-stone-200 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-stone-200/60 dark:hover:bg-stone-700 transition cursor-pointer flex items-center space-x-1.5 border border-stone-200/80 dark:border-stone-700 shadow-xs shrink-0"
-            title="Open Navigation Bar / Drawer"
-          >
-            <Menu className="w-4 h-4 shrink-0" />
-            <span className="text-xs font-semibold tracking-tight">Nav bar</span>
-          </button>
-
-          <div className="min-w-0 truncate">
-            <h2 className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100 tracking-tight truncate">
-              {activeConv.title || 'M2 Intelligence AI'}
-            </h2>
-            <p className="text-[10px] text-stone-500 dark:text-stone-400 font-mono truncate hidden sm:block">
-              {messages.length} messages • Active Session
-            </p>
-          </div>
+      {/* Slim Conversation Breadcrumb (shows only when in active conversation to maximize screen space) */}
+      {messages.length > 0 && activeConv.title && (
+        <div className="px-3.5 py-1.5 bg-stone-50/80 dark:bg-stone-850/80 border-b border-stone-200/50 dark:border-stone-800/50 flex items-center justify-between text-[11px] text-stone-500 shrink-0">
+          <span className="font-medium truncate text-stone-700 dark:text-stone-300">
+            {activeConv.title}
+          </span>
+          <span className="font-mono text-[10px] text-stone-400 shrink-0">
+            {messages.length} messages
+          </span>
         </div>
-
-        {/* Quick Actions in Chat Header */}
-        <div className="flex items-center space-x-1.5 shrink-0">
-          <button
-            onClick={handleNewChat}
-            id="btn-new-chat-top"
-            className="px-2.5 py-1 text-xs font-medium text-stone-700 dark:text-stone-200 bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-750 transition cursor-pointer flex items-center space-x-1 shadow-2xs"
-            title="Start New Chat"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">New Chat</span>
-          </button>
-          {messages.length > 0 && (
-            <button
-              onClick={handleClear}
-              id="btn-clear-chat-top"
-              className="px-2 py-1 text-xs font-medium text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 border border-transparent hover:border-stone-200 dark:hover:border-stone-700 rounded-lg transition cursor-pointer flex items-center space-x-1"
-              title="Clear current conversation"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Clear</span>
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Message List */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-stone-50/30 dark:bg-stone-950/40">
         {messages.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-center p-6 text-stone-500 dark:text-stone-400 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-lg shadow-sm">
+          <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-6 text-stone-500 dark:text-stone-400 space-y-4 max-w-xl mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-xl shadow-md">
               M2
             </div>
-            <div className="space-y-1">
-              <h2 className="text-base font-semibold text-stone-800 dark:text-stone-100">
+
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Free Public AI Access</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
                 M2 Intelligence AI
               </h2>
-              <p className="text-xs max-w-md leading-relaxed text-stone-500 dark:text-stone-400">
-                Type messages, speak aloud, attach datasets or images, or generate live visualizations and charts.
+              <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+                Experience high-performance conversational intelligence, reasoning, coding, and logical analysis. Completely free to use.
               </p>
             </div>
 
+            {/* Entry Options (Phase 3) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full pt-1">
+              {/* Option A: Continue as Guest */}
+              <button
+                type="button"
+                onClick={() => {
+                  AccountManager.getInstance().continueAsGuest();
+                }}
+                className={`p-3.5 text-left rounded-2xl border transition cursor-pointer flex flex-col justify-between shadow-2xs group ${
+                  userProfile.provider === 'guest'
+                    ? 'border-emerald-500/50 bg-emerald-50/30 dark:bg-emerald-950/20'
+                    : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-850 hover:border-stone-300 dark:hover:border-stone-700'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="font-semibold text-xs text-stone-900 dark:text-stone-100">
+                      Continue as Guest
+                    </span>
+                  </div>
+                  {userProfile.provider === 'guest' && (
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 font-semibold">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">
+                  Immediate AI Core access. No login or password required. Temporary session.
+                </p>
+              </button>
+
+              {/* Option B: Continue with Email */}
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountModalMode('email');
+                  setIsAccountModalOpen(true);
+                }}
+                className={`p-3.5 text-left rounded-2xl border transition cursor-pointer flex flex-col justify-between shadow-2xs group ${
+                  userProfile.provider === 'email'
+                    ? 'border-cyan-500/50 bg-cyan-50/30 dark:bg-cyan-950/20'
+                    : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-850 hover:border-stone-300 dark:hover:border-stone-700'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                    <span className="font-semibold text-xs text-stone-900 dark:text-stone-100">
+                      Continue with Email
+                    </span>
+                  </div>
+                  {userProfile.provider === 'email' && (
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-100 dark:bg-cyan-900/60 text-cyan-700 dark:text-cyan-300 font-semibold">
+                      Linked
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-snug">
+                  Optional passwordless email identity. Link your session & history with 6-digit OTP.
+                </p>
+              </button>
+            </div>
+
             {/* Prompt Suggestion Chips */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg pt-2 text-left">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full pt-1 text-left">
               {[
-                { label: 'Generate Financial Revenue Bar Chart', text: 'Generate a quarterly revenue and operating profit chart for 2024 with visual comparison.' },
-                { label: 'Explore 22 Foundation Layers', text: 'Explain the 22 foundation layers of the M2 architecture and how each layer operates.' },
-                { label: 'Analyze System Latency & Performance', text: 'Analyze system latency, memory cache hits, and performance optimization techniques.' },
-                { label: 'Open Visualization & Charts Studio', text: 'Can you show me the chart screen to analyze and customize datasets?' }
+                { label: 'Deep Reasoning & Logic', text: 'Walk through a step-by-step breakdown of how to solve complex distributed consensus problems.' },
+                { label: 'Explore Foundation Capabilities', text: 'Explain the core capabilities of the M2 architecture and how each layer operates.' },
+                { label: 'System Optimization & Latency', text: 'Analyze system latency, memory cache hits, and performance optimization techniques.' },
+                { label: 'Code Architecture & Design Patterns', text: 'Review best practices for scalable TypeScript service architecture and robust error recovery.' }
               ].map((item, idx) => (
                 <button
                   key={idx}
@@ -645,18 +667,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                         </span>
                       )}
 
-                      {/* Direct jump to Visualization Studio if chart synthesized */}
-                      {onTabChange && (msg.content.includes('📊') || msg.content.includes('Visualization') || msg.content.includes('Chart')) && (
-                        <button
-                          type="button"
-                          onClick={() => onTabChange('visualization')}
-                          className="flex items-center space-x-1 px-2 py-0.5 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-900/90 hover:text-cyan-200 transition-all text-[10px] font-mono shadow-[0_0_10px_rgba(0,240,255,0.15)] cursor-pointer"
-                          title="Open dynamic vector charts in Visualization Studio"
-                        >
-                          <BarChart3 className="w-3 h-3 text-cyan-400" />
-                          <span>View in Studio</span>
-                        </button>
-                      )}
+                      {/* End of metadata badges */}
                     </div>
 
                     {/* Text to Speech Button */}
@@ -827,7 +838,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           </button>
         </div>
 
-        <p className="mt-2 text-[11px] text-stone-400 dark:text-stone-500 text-center">
+        {/* Hidden to maximize screen space per user specification */}
+        <p className="hidden text-[11px] text-stone-400 dark:text-stone-500 text-center">
           M2 Intelligence AI • Autonomous Multimodal Reasoning, Verification, and Provenance Invariants.
         </p>
       </form>
@@ -923,6 +935,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           </div>
         </div>
       )}
+
+      {/* Optional Passwordless Email & Public Access Identity Modal */}
+      <AccountModal
+        isOpen={isAccountModalOpen}
+        onClose={() => setIsAccountModalOpen(false)}
+        initialMode={accountModalMode}
+      />
     </div>
   );
 };

@@ -436,12 +436,12 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                   {userProfile.name}
                 </div>
                 <div className="text-[10px] text-stone-400 font-mono truncate">
-                  {userProfile.email || (userProfile.syncStatus === 'synced' ? 'Synced' : 'Local Guest')}
+                  {userProfile.email || (userProfile.provider === 'guest' ? 'Public Guest' : 'Verified')}
                 </div>
               </div>
             </div>
             <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded shrink-0">
-              {userProfile.syncStatus === 'synced' ? 'Synced' : userProfile.tier}
+              {userProfile.tier || 'Free'}
             </span>
           </button>
 

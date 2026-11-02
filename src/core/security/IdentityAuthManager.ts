@@ -20,6 +20,7 @@ interface StoredUserRecord {
 }
 
 export class IdentityAuthManager {
+  private static instance: IdentityAuthManager | null = null;
   private readonly users: Map<string, StoredUserRecord> = new Map();
   private readonly sessions: Map<string, DeviceSession> = new Map();
   private readonly failedAttempts: Map<string, { count: number; lockedUntil: number }> = new Map();
@@ -27,6 +28,13 @@ export class IdentityAuthManager {
 
   constructor() {
     this.seedDefaultUsers();
+  }
+
+  public static getInstance(): IdentityAuthManager {
+    if (!IdentityAuthManager.instance) {
+      IdentityAuthManager.instance = new IdentityAuthManager();
+    }
+    return IdentityAuthManager.instance;
   }
 
   /**
@@ -265,6 +273,63 @@ export class IdentityAuthManager {
     if (!session) return null;
     for (const record of this.users.values()) {
       if (record.identity.id === session.userId) {
+        return record.identity;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Registers or updates an authenticated identity and binds an active DeviceSession.
+   * Ensures authenticated session identity reaches the Orchestrator and Permissions Engine.
+   */
+  public registerOrUpdateUserSession(
+    identity: UserIdentity,
+    durationMs: number = 86400000
+  ): { session: DeviceSession; token: string } {
+    this.users.set(identity.id, { identity });
+    if (identity.username) this.users.set(identity.username.toLowerCase(), { identity });
+    if (identity.email) this.users.set(identity.email.toLowerCase(), { identity });
+
+    const sessionId = IdentityAuthManager.generateSessionId();
+    const session: DeviceSession = {
+      sessionId,
+      userId: identity.id,
+      deviceName: 'M2 Authenticated Client',
+      ipAddress: '127.0.0.1 (Verified)',
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'M2SecurityClient/1.0',
+      createdAt: Date.now(),
+      lastActiveAt: Date.now(),
+      expiresAt: Date.now() + durationMs,
+      active: true,
+    };
+
+    this.sessions.set(sessionId, session);
+    this.currentSessionId = sessionId;
+
+    return {
+      session,
+      token: `m2token-${sessionId}-${ExecutionProvenanceTracker.computeHash(sessionId + identity.id).slice(0, 16)}`,
+    };
+  }
+
+  /**
+   * Force expires the current session for testing or security timeouts.
+   */
+  public expireCurrentSession(): void {
+    if (this.currentSessionId) {
+      const session = this.sessions.get(this.currentSessionId);
+      if (session) {
+        session.active = false;
+        (session as any).expiresAt = Date.now() - 1000;
+      }
+      this.currentSessionId = null;
+    }
+  }
+
+  public getUserById(userId: string): UserIdentity | null {
+    for (const record of this.users.values()) {
+      if (record.identity.id === userId) {
         return record.identity;
       }
     }

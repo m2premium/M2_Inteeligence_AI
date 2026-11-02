@@ -46,6 +46,7 @@ export interface OrchestrationRequest {
   readonly attachments?: readonly MultimodalAttachment[];
   readonly sessionId?: string;
   readonly callerRole?: string;
+  readonly userId?: string;
   readonly priority?: 'low' | 'normal' | 'high' | 'critical';
   readonly offlinePermitted?: boolean;
   readonly skipMemoryCommit?: boolean;

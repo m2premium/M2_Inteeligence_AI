@@ -16,6 +16,8 @@ import type {
   MultimodalAttachment,
   MultimodalProcessingProgress,
 } from '../contracts/layers.js';
+import { AccountManager } from '../auth/AccountManager.js';
+import { IdentityAuthManager } from '../security/IdentityAuthManager.js';
 
 export class ChatUIEngine implements IChatUIEngine {
   public readonly metadata: EngineMetadata = {
@@ -207,6 +209,78 @@ export class ChatUIEngine implements IChatUIEngine {
     this.notifySubscribers();
   }
 
+  private readonly requestTimestamps: number[] = [];
+
+  private checkPublicRateLimit(): { allowed: boolean; retryAfterSec?: number } {
+    const now = Date.now();
+    const windowStart = now - 60000;
+    while (this.requestTimestamps.length > 0 && this.requestTimestamps[0] < windowStart) {
+      this.requestTimestamps.shift();
+    }
+    if (this.requestTimestamps.length >= 30) {
+      const oldest = this.requestTimestamps[0];
+      const retryAfterSec = Math.ceil((oldest + 60000 - now) / 1000);
+      return { allowed: false, retryAfterSec };
+    }
+    this.requestTimestamps.push(now);
+    return { allowed: true };
+  }
+
+  /**
+   * UI Cleaner: Hides internal orchestration messages, layer numbers, stack traces
+   * and raw technical diagnostics from ordinary user-facing chat, while keeping
+   * full diagnostics available to administrators.
+   */
+  public static cleanUserFacingMessage(
+    raw: string,
+    role: string = 'user'
+  ): { userMessage: string; diagnosticDetails?: string } {
+    const isAdmin = role === 'admin' || role === 'operator';
+    if (isAdmin) {
+      return { userMessage: raw, diagnosticDetails: raw };
+    }
+
+    const lower = raw.toLowerCase();
+
+    // 1. Permission / Guest unauthenticated rejection
+    if (
+      lower.includes('guest unauthenticated role cannot perform') ||
+      lower.includes('[permissions & policy rejection]') ||
+      (lower.includes('insufficient') && lower.includes('ai_core'))
+    ) {
+      return {
+        userMessage:
+          'Authentication Required: Access to M2 Intelligence AI Core conversational features requires an authenticated session. Please continue with Email or Google in the account menu to start chatting.',
+        diagnosticDetails: raw,
+      };
+    }
+
+    // 2. Orchestration Interceptions & Internal Notices
+    if (raw.includes('[M2 Orchestrator Intercepted Notice]') || raw.includes('[Self-Healing Alert]')) {
+      if (lower.includes('unauthenticated') || lower.includes('insufficient') || lower.includes('cannot perform')) {
+        return {
+          userMessage:
+            'Authentication Required: Please sign in or verify your account to access M2 Intelligence AI Core capabilities.',
+          diagnosticDetails: raw,
+        };
+      }
+      return {
+        userMessage:
+          'Service Notice: An internal subsystem condition was intercepted and safely contained. Please verify your query or retry.',
+        diagnosticDetails: raw,
+      };
+    }
+
+    // 3. Strip layer annotations like "(Layer 21)", "Layer 11: ...", and internal stack lines
+    let cleaned = raw
+      .replace(/\(Layer\s*\d+\)/gi, '')
+      .replace(/Layer\s*\d+:\s*[^,\n\.]+/gi, '')
+      .replace(/^\s*at\s+.*$/gm, '')
+      .trim();
+
+    return { userMessage: cleaned || raw, diagnosticDetails: raw };
+  }
+
   public async postUserMessage(
     content: string,
     attachments?: readonly MultimodalAttachment[],
@@ -230,6 +304,22 @@ export class ChatUIEngine implements IChatUIEngine {
       timestamp: Date.now(),
     });
 
+    const profile = AccountManager.getInstance().getProfile();
+    const identityUser = IdentityAuthManager.getInstance().getCurrentUser();
+    const effectiveRole = profile.role || identityUser?.role || (profile.provider === 'guest' ? 'guest' : 'user');
+    const effectiveUserId = identityUser?.id || profile.id;
+
+    if (effectiveRole === 'guest') {
+      const rateCheck = this.checkPublicRateLimit();
+      if (!rateCheck.allowed) {
+        await this.postAssistantMessage(
+          `Notice: Public session rate limit reached (30 requests/minute). Please wait ${rateCheck.retryAfterSec} seconds before sending another message to ensure fair shared access.`,
+          { engineSource: 'M2 Intelligence AI' }
+        );
+        return userMsg;
+      }
+    }
+
     // Phase 18: Unified Core Orchestration Pipeline (Layer 21)
     const orchestrator = this.context?.getEngine<ICoreOrchestrationEngine>('core_orchestrator');
     if (orchestrator) {
@@ -237,32 +327,35 @@ export class ChatUIEngine implements IChatUIEngine {
         const orchResult = await orchestrator.orchestrate({
           prompt: content,
           attachments,
-          sessionId: 'chat-active-session',
+          sessionId: `chat-${effectiveUserId}`,
+          callerRole: effectiveRole,
+          userId: effectiveUserId,
           priority: 'normal',
         });
 
-        // The orchestrator's finalOutput already cleanly encapsulates self-healing or interception.
-        // Do NOT concatenate duplicate alert notices.
-        const reply = orchResult.finalOutput;
+        const rawReply = orchResult.finalOutput;
+        const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(rawReply, effectiveRole);
 
-        await this.postAssistantMessage(reply, {
-          engineSource: `${orchResult.primaryEngine} (Orchestrated by Layer 21)`,
+        await this.postAssistantMessage(userMessage, {
+          engineSource: 'M2 Intelligence AI',
           latencyMs: orchResult.totalDurationMs,
           tokenUsage: orchResult.tokenUsage,
-          pipelineStages: orchResult.stagesExecuted.map((s) => s.stage),
+          pipelineStages: effectiveRole === 'admin' ? orchResult.stagesExecuted.map((s) => s.stage) : undefined,
           orchestrationVerdict: orchResult.verificationVerdict,
           verified: orchResult.verified,
-          participatingEngines: orchResult.participatingEngines,
+          participatingEngines: effectiveRole === 'admin' ? orchResult.participatingEngines : undefined,
+          diagnosticDetails: effectiveRole === 'admin' ? diagnosticDetails : undefined,
         });
 
         return userMsg;
       } catch (orchErr) {
-        console.warn('[ChatUIEngine] Core Orchestrator error, posting containment notice:', orchErr);
-        // Post EXACTLY ONE containment message and return - NEVER fall through and post duplicate messages!
-        await this.postAssistantMessage(
-          `[M2 Orchestrator Intercepted Notice]: ${orchErr instanceof Error ? orchErr.message : String(orchErr)}\n\n🛡️ [Self-Healing Alert]: Automated ErrorRecoveryEngine engaged: RECOVERED. Strategy: isolated fault containment.`,
-          { engineSource: 'core_orchestrator_containment' }
-        );
+        console.warn('[ChatUIEngine] Core Orchestrator error, posting cleaned notice:', orchErr);
+        const errMsg = orchErr instanceof Error ? orchErr.message : String(orchErr);
+        const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(errMsg, effectiveRole);
+        await this.postAssistantMessage(userMessage, {
+          engineSource: 'M2 Intelligence AI',
+          diagnosticDetails: effectiveRole === 'admin' ? diagnosticDetails : undefined,
+        });
         return userMsg;
       }
     }

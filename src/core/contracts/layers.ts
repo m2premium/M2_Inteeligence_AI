@@ -927,6 +927,7 @@ export interface ChatMessage {
     readonly orchestrationVerdict?: string;
     readonly verified?: boolean;
     readonly participatingEngines?: readonly string[];
+    readonly diagnosticDetails?: string;
   };
 }
 

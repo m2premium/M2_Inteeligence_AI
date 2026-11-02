@@ -64,7 +64,7 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
   private readonly securityValidationRunner: SecurityValidationRunner;
 
   constructor() {
-    this.identityManager = new IdentityAuthManager();
+    this.identityManager = IdentityAuthManager.getInstance();
     this.secretsVault = new SecretsVault();
     this.auditLog = new TamperResistantAuditLog(this.secretsVault);
     this.fileSecurityGuard = new FileSecurityGuard();
@@ -96,13 +96,6 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
       effect: 'permit',
     });
 
-    this.registerPolicy({
-      id: 'rule-permit-general-inference',
-      action: 'ai:inference',
-      resource: '*',
-      effect: 'permit',
-    });
-
     // 2. Seed Phase 19 Hardened Zero-Trust Rules
     this.seedHardenedPolicies();
 
@@ -131,15 +124,48 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
         description: 'Allows reading general reference documentation and public knowledge.',
       },
       {
+        id: 'rule-exec-ai-core',
+        name: 'AI Core Execution',
+        permission: 'EXECUTE',
+        resource: 'ai_core',
+        effect: 'permit',
+        minRole: 'user',
+        riskLevel: 'LOW',
+        requiresExplicitApproval: false,
+        description: 'Allows authorized authenticated users to execute AI core conversational inference.',
+      },
+      {
+        id: 'rule-exec-orchestrated',
+        name: 'Orchestrated Chat Execution',
+        permission: 'EXECUTE',
+        resource: 'execute_orchestrated_task',
+        effect: 'permit',
+        minRole: 'user',
+        riskLevel: 'LOW',
+        requiresExplicitApproval: false,
+        description: 'Allows authorized authenticated users to execute orchestrated chat requests.',
+      },
+      {
+        id: 'rule-exec-chat-ui',
+        name: 'Chat Interface Execution',
+        permission: 'EXECUTE',
+        resource: 'chat_ui_interface',
+        effect: 'permit',
+        minRole: 'user',
+        riskLevel: 'LOW',
+        requiresExplicitApproval: false,
+        description: 'Allows authorized authenticated users to dispatch messages in chat.',
+      },
+      {
         id: 'rule-exec-safe-tools',
         name: 'Safe Tool Execution',
         permission: 'EXECUTE',
         resource: 'safe_tools',
         effect: 'permit',
-        minRole: 'user',
+        minRole: 'guest',
         riskLevel: 'LOW',
         requiresExplicitApproval: false,
-        description: 'Permits authenticated users to invoke calculation and clock tools.',
+        description: 'Permits public and authenticated users to invoke calculation and clock tools.',
       },
       {
         id: 'rule-modify-workspace',
@@ -284,13 +310,33 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
     this.rules.set(rule.id, rule);
   }
 
+  public normalizeRole(role?: string): UserRole {
+    if (!role) return 'guest';
+    const r = role.toLowerCase().trim();
+    if (r === 'admin' || r === 'root' || r === 'system') return 'admin';
+    if (r === 'operator') return 'operator';
+    if (r === 'developer' || r === 'dev' || r === 'engineer') return 'developer';
+    if (
+      r === 'user' ||
+      r === 'authenticated' ||
+      r === 'authenticated_user' ||
+      r === 'member' ||
+      r === 'standard'
+    ) {
+      return 'user';
+    }
+    return 'guest';
+  }
+
   public evaluate(
     action: string,
     resource: string,
     context?: Record<string, unknown>
   ): AuthorizationEvaluation {
     const currentUser = this.identityManager.getCurrentUser();
-    const userRole: UserRole = (context?.role as UserRole) || currentUser?.role || 'user';
+    const rawRole = (context?.role as string) || currentUser?.role || 'guest';
+    const userRole: UserRole = this.normalizeRole(rawRole);
+    const userId = (context?.userId as string) || currentUser?.id || 'anonymous';
 
     // 1. Check explicit deny rules first
     for (const rule of this.rules.values()) {
@@ -300,7 +346,7 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
           (rule.resource === '*' || rule.resource === resource)
         ) {
           this.auditLog.logSecurityEvent(
-            { userId: currentUser?.id || 'anonymous', role: userRole },
+            { userId, role: userRole },
             action,
             resource,
             'deny',
@@ -332,21 +378,13 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
       }
     }
 
-    // 3. Fallback to hardened check if standard permission mapped
-    const permissionMapped = this.mapActionToPermission(action);
-    if (permissionMapped) {
-      const hardenedEval = this.evaluateHardened(permissionMapped, resource, userRole, context);
-      return {
-        permitted: hardenedEval.permitted,
-        reason: hardenedEval.reason,
-        matchedRuleId: hardenedEval.matchedRuleId,
-      };
-    }
-
-    // Baseline fallback permit for development
+    // 3. Fallback to hardened zero-trust check
+    const permissionMapped = this.mapActionToPermission(action) || 'EXECUTE';
+    const hardenedEval = this.evaluateHardened(permissionMapped, resource, userRole, context);
     return {
-      permitted: true,
-      reason: 'Implicit permit in development sandbox baseline.',
+      permitted: hardenedEval.permitted,
+      reason: hardenedEval.reason,
+      matchedRuleId: hardenedEval.matchedRuleId,
     };
   }
 
@@ -399,9 +437,13 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
         // Permit rule: verify role hierarchy
         const minWeight = this.getRoleWeight(rule.minRole);
         if (roleWeight < minWeight) {
+          const reasonMsg =
+            role === 'guest'
+              ? `Guest unauthenticated role cannot perform '${permission}' on '${resource}'.`
+              : `Role '${role}' insufficient for '${permission}'. Minimum role '${rule.minRole}' required.`;
           return {
             permitted: false,
-            reason: `Role '${role}' insufficient for '${permission}'. Minimum role '${rule.minRole}' required.`,
+            reason: reasonMsg,
             riskLevel: rule.riskLevel,
             requiresApproval: rule.requiresExplicitApproval,
             matchedRuleId: rule.id,
@@ -450,6 +492,17 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
         riskLevel: 'CRITICAL',
         requiresApproval: true,
         deniedByDefault: true,
+      };
+    }
+
+    // Safe tools or public data permitted for guest
+    if (resource === 'safe_tools' || resource === 'public_data') {
+      return {
+        permitted: true,
+        reason: `Safe public resource '${resource}' accessible for role '${role}'.`,
+        riskLevel: 'LOW',
+        requiresApproval: false,
+        deniedByDefault: false,
       };
     }
 

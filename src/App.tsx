@@ -44,20 +44,21 @@ import { BuildStudio } from './components/BuildStudio.js';
 import { DeploymentStudio } from './components/DeploymentStudio.js';
 import { ErrorRecoveryStudio } from './components/ErrorRecoveryStudio.js';
 import { BackupRestoreStudio } from './components/BackupRestoreStudio.js';
-import { VisualizationStudio } from './components/VisualizationStudio.js';
 import { ApiStudio } from './components/ApiStudio.js';
 import { NavigationDrawer } from './components/NavigationDrawer.js';
+import { AccountModal } from './components/AccountModal.js';
 import { JarvisHUDOverlay } from './components/JarvisHUDOverlay.js';
 import { ConversationStore } from './core/chat/ConversationStore.js';
 import { Loader2, AlertCircle, Menu, ArrowLeft } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('visualization');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
   const [isBootstrapped, setIsBootstrapped] = useState(false);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [engines, setEngines] = useState<readonly IEngine[]>([]);
   const [isFooterVisible, setIsFooterVisible] = useState(false);
   const [isNavDrawerOpen, setIsNavDrawerOpen] = useState(false);
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [currentConvId, setCurrentConvId] = useState<string>(() => {
     return ConversationStore.getInstance().getActiveConversation().id;
   });
@@ -174,7 +175,7 @@ export default function App() {
         />
       )}
 
-      {/* Universal Foundation Header */}
+      {/* Universal Foundation Header - Unified Top Controls */}
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -184,33 +185,31 @@ export default function App() {
         isFooterVisible={isFooterVisible}
         onToggleFooter={() => setIsFooterVisible((prev) => !prev)}
         onOpenNav={() => setIsNavDrawerOpen(true)}
+        onNewChat={() => {
+          const convStore = ConversationStore.getInstance();
+          convStore.createConversation('New Conversation');
+          chatEngine?.clearConversation();
+          setActiveTab('chat');
+        }}
+        onClearChat={async () => {
+          if (chatEngine && typeof (chatEngine as any).clearConversation === 'function') {
+            await (chatEngine as any).clearConversation();
+          }
+          ConversationStore.getInstance().updateActiveMessages([]);
+        }}
+        onOpenAccount={() => {
+          setIsAccountModalOpen(true);
+        }}
       />
 
       {/* Main Content Area: Independent Sibling Views */}
       <main
         className={`flex-1 w-full min-h-0 relative z-10 pointer-events-auto flex flex-col ${
-          activeTab === 'visualization'
+          activeTab === 'chat'
             ? 'h-full overflow-hidden p-0'
-            : 'max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 overflow-y-auto'
+            : 'max-w-7xl mx-auto p-3 sm:p-5 lg:p-6 overflow-y-auto'
         }`}
       >
-        {/* Workspace Back Button Banner for all Secondary Studios */}
-        {activeTab !== 'visualization' && activeTab !== 'chat' && (
-          <div className="mb-4 flex items-center justify-between bg-white dark:bg-stone-900 px-3.5 py-2.5 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-xs">
-            <button
-              onClick={() => setActiveTab('visualization')}
-              id="btn-workspace-back-to-charts"
-              className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 transition text-xs font-semibold cursor-pointer shadow-xs group"
-              title="Return to Analysis and Charts Workspace"
-            >
-              <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-              <span>Back to Analysis & Charts Workspace</span>
-            </button>
-            <span className="text-xs font-mono text-stone-500 dark:text-stone-400 capitalize">
-              {activeTab.replace(/_/g, ' ')} Studio
-            </span>
-          </div>
-        )}
 
         {activeTab === 'chat' && chatEngine && (
           <ChatInterface
@@ -227,12 +226,6 @@ export default function App() {
 
         {activeTab === 'optimization' && (
           <OptimizationStudio optimizationEngine={optimizationEngine} />
-        )}
-
-        {activeTab === 'visualization' && visEngine && (
-          <VisualizationStudio
-            visualizationEngine={visEngine}
-          />
         )}
 
         {activeTab === 'api_engine' && universalApiEngine && (
@@ -367,6 +360,12 @@ export default function App() {
           setActiveTab(tab);
           setIsNavDrawerOpen(false);
         }}
+      />
+
+      {/* Unified Public Access / Account Identity Modal */}
+      <AccountModal
+        isOpen={isAccountModalOpen}
+        onClose={() => setIsAccountModalOpen(false)}
       />
     </div>
   );

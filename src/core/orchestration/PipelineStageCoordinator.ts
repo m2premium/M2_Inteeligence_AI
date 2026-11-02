@@ -41,6 +41,7 @@ import { CircularDependencyGuard } from './CircularDependencyGuard.js';
 import { ExecutionProvenanceTracker } from './ExecutionProvenanceTracker.js';
 import { OfflineExecutionSyncQueue } from './OfflineExecutionSyncQueue.js';
 import { ChartResultStore } from '../visualization/ChartResultStore.js';
+import { IdentityAuthManager } from '../security/IdentityAuthManager.js';
 
 export class PipelineStageCoordinator {
   private readonly context: EngineContext;
@@ -271,8 +272,12 @@ export class PipelineStageCoordinator {
       const policyEngine = this.context.getEngine<IPermissionsPolicyEngine>('permissions_policy');
       if (policyEngine) {
         participatingEngines.add('permissions_policy');
+        const currentUser = IdentityAuthManager.getInstance().getCurrentUser();
+        const callerRole = task.request.callerRole || currentUser?.role || 'guest';
+        const userId = task.request.userId || currentUser?.id || 'anonymous';
         const evalResult = policyEngine.evaluate('execute_orchestrated_task', primaryEngine, {
-          role: task.request.callerRole || 'authenticated_user',
+          role: callerRole,
+          userId,
           intent: intentCategory,
         });
 
@@ -286,8 +291,8 @@ export class PipelineStageCoordinator {
             'permissions_policy',
             'success',
             Date.now() - stage6Start,
-            `Policy Evaluation PERMITTED for action on '${primaryEngine}' (Role: ${task.request.callerRole || 'user'})`,
-            { permitted: true }
+            `Policy Evaluation PERMITTED for action on '${primaryEngine}' (Role: ${callerRole}, User: ${userId})`,
+            { permitted: true, callerRole, userId }
           )
         );
       }
@@ -729,23 +734,33 @@ export class PipelineStageCoordinator {
       if (errRecovery) {
         participatingEngines.add('error_recovery');
         try {
+          const isPolicyRejection = errorMsg.includes('[Permissions & Policy Rejection]');
           const incident = await errRecovery.recordError(
             primaryEngine,
             err instanceof Error ? err : new Error(errorMsg),
-            'transient'
+            isPolicyRejection ? 'critical' : 'transient'
           );
-          const healed = await errRecovery.attemptSelfHealing(primaryEngine);
 
-          recoverySummary = `Automated ErrorRecoveryEngine engaged: ${healed ? 'RECOVERED' : 'FAILOVER'}. Strategy: isolated fault containment.`;
+          let healed = false;
+          // Zero-trust security policy rejections cannot and must not be bypassed by self-healing
+          if (!isPolicyRejection) {
+            healed = await errRecovery.attemptSelfHealing(primaryEngine);
+          }
+
+          recoverySummary = healed
+            ? `Automated ErrorRecoveryEngine engaged: RECOVERED. Strategy: isolated fault containment.`
+            : isPolicyRejection
+            ? `Automated ErrorRecoveryEngine engaged: ACCESS_BLOCKED. Strategy: zero-trust barrier enforced.`
+            : `Automated ErrorRecoveryEngine engaged: FAILOVER. Strategy: isolated fault containment.`;
 
           stagesExecuted.push(
             provenanceTracker.recordStage(
               'ERROR_RECOVERY_FALLBACK',
               'error_recovery',
-              'warning',
+              healed ? 'success' : 'warning',
               12,
               recoverySummary,
-              { incidentId: incident.id }
+              { incidentId: incident.id, healed, isPolicyRejection }
             )
           );
 
@@ -759,11 +774,16 @@ export class PipelineStageCoordinator {
 
       task.endTime = Date.now();
 
+      const finalOutput =
+        task.status === 'recovered'
+          ? `[Self-Healing Alert]: RECOVERED. Strategy: isolated fault containment.`
+          : `[M2 Orchestrator Intercepted Notice]: ${errorMsg}\n\n🛡️ [Self-Healing Alert]: ${recoverySummary || 'Automated ErrorRecoveryEngine engaged: FAULT_CONTAINED. Strategy: isolated fault containment.'}`;
+
       const failResult: OrchestrationResult = {
         taskId: task.id,
         prompt: task.request.prompt,
         status: task.status,
-        finalOutput: `[M2 Orchestrator Intercepted Notice]: ${errorMsg}\n\n🛡️ [Self-Healing Alert]: ${recoverySummary || 'Automated ErrorRecoveryEngine engaged: RECOVERED. Strategy: isolated fault containment.'}`,
+        finalOutput,
         primaryEngine,
         participatingEngines: Array.from(participatingEngines),
         stagesExecuted,
