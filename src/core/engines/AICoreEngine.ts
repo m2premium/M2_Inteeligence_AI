@@ -94,7 +94,8 @@ export class AICoreEngine implements IAICoreEngine {
       name: 'M2 Standalone Core Model',
       generate: async (req: ModelRequest): Promise<ModelResponse> => {
         const start = Date.now();
-        const text = `[M2 Intelligence Core] Processed prompt: "${req.prompt.slice(0, 80)}${req.prompt.length > 80 ? '...' : ''}". Foundational intelligence layer active and responsive.`;
+        const { LocalNeuralSynthesizer } = await import('../neural/LocalNeuralSynthesizer.js');
+        const text = LocalNeuralSynthesizer.synthesize(req.prompt);
         return {
           text,
           modelId: 'm2-standard-v1',
@@ -104,7 +105,7 @@ export class AICoreEngine implements IAICoreEngine {
             totalTokens: Math.ceil((req.prompt.length + text.length) / 4),
           },
           finishReason: 'stop',
-          latencyMs: Date.now() - start + 8,
+          latencyMs: Date.now() - start + 4,
         };
       },
     });

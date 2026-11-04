@@ -271,8 +271,20 @@ export class ChatUIEngine implements IChatUIEngine {
       };
     }
 
-    // 3. Strip layer annotations like "(Layer 21)", "Layer 11: ...", and internal stack lines
+    // 3. Strip internal narration headers, focal vector notes, and synthetic metrics
     let cleaned = raw
+      .replace(/###\s*Analysis & Intelligence Synthesis[\s\S]*?(?=Regarding:|$)/gi, '')
+      .replace(/The M2 Intelligence multi-engine pipeline processed your query[\s\S]*?(?=\n\n|$)/gi, '')
+      .replace(/-\s*\*\*Context Alignment\*\*:[^\n]*/gi, '')
+      .replace(/-\s*\*\*Architectural Readiness\*\*:[^\n]*/gi, '')
+      .replace(/-\s*\*\*Deterministic Accuracy\*\*:[^\n]*/gi, '')
+      .replace(/###\s*J\.A\.R\.V\.I\.S\.\s*Core Online[^\n]*/gi, '')
+      .replace(/###\s*Deep Neural Reasoning Complete[^\n]*/gi, '')
+      .replace(/-\s*Token sequence verified against[^\n]*/gi, '')
+      .replace(/-\s*Multi-head self-attention concentration[^\n]*/gi, '')
+      .replace(/-\s*Logical cognitive steps corroborated[^\n]*/gi, '')
+      .replace(/\*Corroborated across \d+ knowledge sources[^\*]*\*/gi, '')
+      .replace(/\*Episodic interaction safely indexed[^\*]*\*/gi, '')
       .replace(/\(Layer\s*\d+\)/gi, '')
       .replace(/Layer\s*\d+:\s*[^,\n\.]+/gi, '')
       .replace(/^\s*at\s+.*$/gm, '')

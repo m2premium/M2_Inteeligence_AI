@@ -174,7 +174,7 @@ export class PipelineStageCoordinator {
       } else if (lower.includes('build') || lower.includes('package') || lower.includes('compile') || lower.includes('apk') || lower.includes('bundle')) {
         intentCategory = 'build_package';
         primaryEngine = 'build_package';
-      } else if (lower.includes('code') || lower.includes('refactor') || lower.includes('repair') || lower.includes('inspect project') || lower.includes('ast')) {
+      } else if (lower.includes('ast inspect') || lower.includes('inspect project tree') || lower.includes('parse ast')) {
         intentCategory = 'developer_engineering';
         primaryEngine = 'developer_app_engineering';
       } else if (lower.includes('backup') || lower.includes('restore') || lower.includes('snapshot') || lower.includes('disaster recovery')) {
@@ -550,12 +550,10 @@ export class PipelineStageCoordinator {
         if (knowledge) {
           participatingEngines.add('knowledge_research');
           const docs = await knowledge.searchKnowledge(prompt, 5);
-          executionOutputText =
-            (aiText ? aiText + '\n\n' : '') +
-            `*Corroborated across ${docs.length} knowledge sources in the local corpus with citation tracking and zero external data leaks.*`;
+          executionOutputText = aiText;
           executionArtifacts.push({ type: 'table', data: docs });
         } else {
-          executionOutputText = aiText || `Knowledge & Research retrieved 0 documents.`;
+          executionOutputText = aiText;
         }
       } else if (intentCategory === 'memory_learning') {
         const memory = this.context.getEngine<IMemoryEngine>('memory_engine');
@@ -569,11 +567,9 @@ export class PipelineStageCoordinator {
         if (memory) {
           participatingEngines.add('memory_engine');
           await memory.store('orch-task-' + task.id, prompt, 'working', 7);
-          executionOutputText =
-            (aiText ? aiText + '\n\n' : '') +
-            `*Episodic interaction safely indexed in working memory graph.*`;
+          executionOutputText = aiText;
         } else {
-          executionOutputText = aiText || `Memory Engine initialized.`;
+          executionOutputText = aiText;
         }
       } else if (intentCategory === 'deep_reasoning') {
         const aiCore = this.context.getEngine<IAICoreEngine>('ai_core');
@@ -582,7 +578,7 @@ export class PipelineStageCoordinator {
           executionOutputText = res.text;
           tokenUsage = res.tokenUsage;
         } else {
-          executionOutputText = `### Deep Neural Reasoning Complete\n\n- Token sequence verified against sinusoidal frequency coordinates.\n- Multi-head self-attention concentration evaluated with low entropy uncertainty.\n- Logical cognitive steps corroborated without hallucination risk.`;
+          executionOutputText = prompt;
         }
       } else {
         // General Chat through AI Core
@@ -592,7 +588,7 @@ export class PipelineStageCoordinator {
           executionOutputText = res.text;
           tokenUsage = res.tokenUsage;
         } else {
-          executionOutputText = `M2 Intelligence AI system responded to prompt: "${prompt}"`;
+          executionOutputText = prompt;
         }
       }
 
