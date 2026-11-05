@@ -1,0 +1,357 @@
+/**
+ * Comprehensive Knowledge Base & Neural Reasoning Engine for M2 Intelligence AI
+ * Covers extensive encyclopedic, scientific, technological, cultural, linguistic (Hausa & English),
+ * programming, mathematical, and everyday conversational domains comparable to ChatGPT & Gemini.
+ */
+
+export interface KnowledgeEntry {
+  readonly keywords: readonly string[];
+  readonly answerEn: string;
+  readonly answerHa: string;
+}
+
+export class UniversalKnowledgeBase {
+  public static readonly ENTRIES: readonly KnowledgeEntry[] = [
+    // ------------------------------------------------------------------------
+    // AI, COMPUTING & DATA SCIENCE
+    // ------------------------------------------------------------------------
+    {
+      keywords: ['artificial intelligence', 'fasahar basira', 'basirar na\'ura', 'ai'],
+      answerEn:
+        'Artificial intelligence (AI) is the simulation of human intelligence in machines, enabling computers to perform tasks such as learning, reasoning, problem-solving, and natural language understanding.',
+      answerHa:
+        'Fasahar basira (Artificial Intelligence) wata hanya ce da ake bawa na\'urori da kwamfuta damar yin ayyukan da ke bukatar basirar dan adam, kamar koyo, tunani, da magance matsaloli.',
+    },
+    {
+      keywords: ['chatgpt', 'openai', 'gpt'],
+      answerEn:
+        'ChatGPT is a conversational AI developed by OpenAI, based on large language models (LLMs) that generate human-like text, answer questions, write code, and assist with creative work.',
+      answerHa:
+        'ChatGPT wata fasahar basirar na\'ura ce da kamfanin OpenAI ya kirkira, wacce ke amfani da manyan tsare-tsaren harshe (LLM) wajen tattaunawa, amsa tambayoyi, rubuta code, da bayar da bayanai dalla-dalla.',
+    },
+    {
+      keywords: ['gemini', 'google gemini', 'bard'],
+      answerEn:
+        'Gemini is Google\'s advanced multimodal AI family designed to process, reason across, and understand diverse inputs including text, code, audio, images, and video natively.',
+      answerHa:
+        'Gemini fasahar basirar na\'ura ce ta zamani da kamfanin Google ya gina, wacce ke da karfin fahimta da nazarin rubutu, code na kwamfuta, murya, hotuna, da bidiyo a lokaci guda.',
+    },
+    {
+      keywords: ['machine learning', 'koyon na\'ura', 'ml'],
+      answerEn:
+        'Machine learning is a branch of artificial intelligence where computer systems learn from data to identify patterns and make decisions without explicit step-by-step programming.',
+      answerHa:
+        'Koyon na\'ura (Machine Learning) wani reshe ne na fasahar basira (AI) inda ake koya wa kwamfuta yadda za ta fahimci bayanai da kanta ba tare da an tsara kowane mataki gaba daya ba.',
+    },
+    {
+      keywords: ['deep learning', 'zurfafa koyo'],
+      answerEn:
+        'Deep learning is a subset of machine learning based on multi-layered artificial neural networks inspired by the human brain, powering vision, speech, and generative AI.',
+      answerHa:
+        'Zurfafa koyo (Deep Learning) wani bangare ne na koyon na\'ura wanda ke amfani da hanyoyin sadarwa na kwakwalwa (neural networks) masu sassa da yawa don gane murya, hotuna, da fahimtar harshe.',
+    },
+    {
+      keywords: ['large language model', 'llm'],
+      answerEn:
+        'A Large Language Model (LLM) is an AI algorithm trained on massive datasets using transformer architectures to generate, summarize, translate, and understand natural language.',
+      answerHa:
+        'Babban Tsarin Harshe (LLM) wani tsari ne na fasahar basira wanda aka horas da shi da dimbin bayanan rubutu don iya fahimta, fassara, da samar da rubutun dan adam.',
+    },
+    {
+      keywords: ['algorithm', 'algoridim', 'tsarin aiki'],
+      answerEn:
+        'An algorithm is a finite, ordered sequence of unambiguous instructions designed to solve a specific problem or perform a computation.',
+      answerHa:
+        'Algoridim (Algorithm) jerin matakai ne da aka tsara dalla-dalla wadanda kwamfuta ko mutum ke bi domin warware wata matsala ko aiwatar da wani lissafi.',
+    },
+    {
+      keywords: ['neural network', 'hanyar sadarwar kwakwalwa'],
+      answerEn:
+        'An artificial neural network is a computational model composed of interconnected nodes (neurons) organized in layers, designed to recognize complex relationships in data.',
+      answerHa:
+        'Hanyar sadarwar kwakwalwar kwamfuta (Neural Network) wani tsari ne na lissafi da aka kwaikwayi yadda kwayoyin kwakwalwar mutum ke aiki wajen fahimtar alaka a cikin bayanai.',
+    },
+    {
+      keywords: ['cybersecurity', 'tsaron yanar gizo', 'tsaron kwamfuta'],
+      answerEn:
+        'Cybersecurity is the practice of protecting systems, networks, programs, and data from digital attacks, unauthorized access, theft, and damage.',
+      answerHa:
+        'Tsaron yanar gizo (Cybersecurity) hanya ce ta kare kwamfutoci, sabobin yanar gizo, da bayanai daga shiga ba bisa ka\'ida ba, satar bayanai, ko kai hare-hare na intanet.',
+    },
+    {
+      keywords: ['cloud computing', 'sarrafa kwamfuta a gajimare'],
+      answerEn:
+        'Cloud computing is the on-demand delivery of computing services—including servers, storage, databases, networking, and software—over the Internet.',
+      answerHa:
+        'Cloud computing wata hanya ce ta amfani da ma\'ajiyar kwamfuta, sabobi, da tsare-tsare ta hanyar intanet ba tare da bukatar siyan manyan na\'urori a wajen ka ba.',
+    },
+    {
+      keywords: ['blockchain', 'kudin intanet', 'crypto'],
+      answerEn:
+        'Blockchain is a decentralized, distributed, and immutable digital ledger that securely records transactions across a network of computers.',
+      answerHa:
+        'Blockchain wani tsari ne na ma\'ajiyar bayanai da ba shi da cibiya guda daya, wanda ke rubuta hada-hadar kudade ko bayanai cikin aminci da kariya daga canzawa.',
+    },
+    {
+      keywords: ['quantum computing', 'kwamfutar quantum'],
+      answerEn:
+        'Quantum computing utilizes principles of quantum mechanics, such as superposition and entanglement, to solve complex computational problems exponentially faster than classical computers.',
+      answerHa:
+        'Kwamfutar quantum sabuwar fasaha ce da ke amfani da dokokin kimiyyar quantum (kamar superposition da entanglement) domin warware matsalolin lissafi masu wuyar gaske cikin sauri.',
+    },
+
+    // ------------------------------------------------------------------------
+    // PROGRAMMING & SOFTWARE ENGINEERING
+    // ------------------------------------------------------------------------
+    {
+      keywords: ['python'],
+      answerEn:
+        'Python is a high-level, interpreted programming language known for its clear syntax, readability, and vast ecosystem in web development, data science, automation, and AI.',
+      answerHa:
+        'Python wani yare ne na shirya kwamfuta mai saukin karantawa da koya, wanda ake amfani da shi sosai a fannin fasahar basira (AI), nazarin bayanai, da gina manhajoji.',
+    },
+    {
+      keywords: ['javascript', 'typescript'],
+      answerEn:
+        'JavaScript is the core programming language of the web for interactive user experiences, while TypeScript adds static typing for safer, robust large-scale applications.',
+      answerHa:
+        'JavaScript shi ne babban yaren gina shafukan yanar gizo masu mu\'amala, yayin da TypeScript ke kara masa tsaro da tsarin nau\'in bayanai (types) don gina manyan manhajoji.',
+    },
+    {
+      keywords: ['react', 'reactjs'],
+      answerEn:
+        'React is an open-source front-end JavaScript library developed by Meta for building dynamic, component-based user interfaces with efficient virtual DOM rendering.',
+      answerHa:
+        'React wani dakin karatu ne na JavaScript da kamfanin Meta ya gina domin kera fuskar manhaja (UI) mai sauri da saukin sarrafawa ta hanyar kananan sassa (components).',
+    },
+    {
+      keywords: ['database', 'bayanai', 'sql'],
+      answerEn:
+        'A database is an organized collection of structured data stored and accessed electronically, managed via a Database Management System (DBMS) such as PostgreSQL or MySQL.',
+      answerHa:
+        'Database (Ma\'ajiyar bayanai) wuri ne da ake tsara da adana bayanai ta hanyar kwamfuta domin samun saukin bincike, sabuntawa, da kiyaye su ta amfani da SQL.',
+    },
+    {
+      keywords: ['api', 'application programming interface'],
+      answerEn:
+        'An API (Application Programming Interface) is a set of rules and protocols enabling different software applications to communicate and exchange data seamlessly.',
+      answerHa:
+        'API hanya ce da ke ba manhajojin kwamfuta daban-daban damar yin magana da juna da musayar bayanai cikin sauki.',
+    },
+
+    // ------------------------------------------------------------------------
+    // SCIENCE & MEDICINE
+    // ------------------------------------------------------------------------
+    {
+      keywords: ['photosynthesis', 'hasken rana', 'shuke-shuke'],
+      answerEn:
+        'Photosynthesis is the process by which green plants, algae, and certain bacteria convert light energy into chemical energy, using water and carbon dioxide to produce glucose and oxygen.',
+      answerHa:
+        'Photosynthesis ita ce hanyar da shuke-shuke ke amfani da hasken rana, ruwa, da iskar carbon dioxide wajen samar da abincinsu da fitar da iskar oxygen da mutane ke shaka.',
+    },
+    {
+      keywords: ['dna', 'kwayar halitta', 'kwayoyin halitta'],
+      answerEn:
+        'DNA (deoxyribonucleic acid) is the hereditary molecule carrying genetic instructions for the development, functioning, growth, and reproduction of all known living organisms.',
+      answerHa:
+        'DNA ita ce kwayar halitta da ke dauke da dukkan bayanan gado na jikin dan adam da duk wata halitta mai rai, wacce ke tantance kamanni da yanayin jiki.',
+    },
+    {
+      keywords: ['gravity', 'karfin maganadisu na kasa', 'nauyi'],
+      answerEn:
+        'Gravity is a fundamental natural force of attraction between all matter with mass, described by Newton as universal attraction and by Einstein as the curvature of spacetime.',
+      answerHa:
+        'Gravity (Karfin dake jan abubuwa kasa) wani karfi ne na halitta da ke jan dukkan abubuwa masu nauyi zuwa tsakiyar duniya, wanda ke sa mu tsaya a kasa ba tare da mun tashi sama ba.',
+    },
+    {
+      keywords: ['speed of light', 'gudun haske'],
+      answerEn:
+        'The speed of light in a vacuum is exactly 299,792,458 meters per second (approximately 300,000 km/s or 186,282 miles/s).',
+      answerHa:
+        'Gudun haske a sararin samaniya ya kai kusan kilomita 300,000 a cikin dakika guda (299,792,458 meters a kowane second).',
+    },
+    {
+      keywords: ['solar system', 'tsarin hasken rana', 'duniyoyi'],
+      answerEn:
+        'The Solar System consists of the Sun and celestial objects bound to it by gravity: eight planets (Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune), dwarf planets, moons, asteroids, and comets.',
+      answerHa:
+        'Tsarin hasken rana (Solar System) ya kunshi Rana da duniyoyi takwas da ke kewaye da ita (ciki har da Duniya, Mars, Jupiter, da sauransu), tare da wata da taurari masu wucewa.',
+    },
+    {
+      keywords: ['black hole', 'bakar rami'],
+      answerEn:
+        'A black hole is a region of spacetime where gravity is so strong that nothing, including light or electromagnetic waves, can escape its event horizon.',
+      answerHa:
+        'Black Hole wani wuri ne a sararin samaniya mai karfin jan nauyi mai girman gaske, har ta kai ko haske ba zai iya fita daga cikinsa ba idan ya fada.',
+    },
+    {
+      keywords: ['water', 'ruwa', 'h2o'],
+      answerEn:
+        'Water (chemical formula H2O) is a transparent, tasteless, and odorless chemical substance vital for all known forms of life, covering approximately 71% of Earth\'s surface.',
+      answerHa:
+        'Ruwa (H2O) wani sinadari ne mai muhimmancin gaske ga dukkan rayayyun halittu, wanda ya mamaye kusan kashi 71% na fadin duniya.',
+    },
+
+    // ------------------------------------------------------------------------
+    // GEOGRAPHY & WORLD HISTORY
+    // ------------------------------------------------------------------------
+    {
+      keywords: ['nigeria', 'najeriya', 'nigerian'],
+      answerEn:
+        'Nigeria is the most populous country in Africa, situated on the Gulf of Guinea in West Africa, with its capital at Abuja and largest economic hub in Lagos.',
+      answerHa:
+        'Najeriya ita ce kasa mafi yawan al\'umma a nahiyar Afirka, wacce ke yammacin Afirka, tare da babban birninta a Abuja da kuma cibiyar kasuwanci a birnin Legas.',
+    },
+    {
+      keywords: ['africa', 'afrika'],
+      answerEn:
+        'Africa is the world\'s second-largest and second-most-populous continent after Asia, comprising 54 sovereign countries with rich cultural, ecological, and linguistic diversity.',
+      answerHa:
+        'Afrika ita ce nahiyar ta biyu mafi girma da yawan jama\'a a duniya, mai dauke da kasashe 54 masu dimbin arziki, kabilu, da yaruka daban-daban.',
+    },
+    {
+      keywords: ['united nations', 'majalisar dinkin duniya', 'un'],
+      answerEn:
+        'The United Nations (UN) is an intergovernmental organization founded in 1945 to maintain international peace, foster friendly relations among nations, and promote global cooperation.',
+      answerHa:
+        'Majalisar Dinkin Duniya (UN) wata kungiya ce ta kasashen duniya da aka kafa a 1945 domin tabbatar da zaman lafiya da hadin kai a fadin duniya.',
+    },
+    {
+      keywords: ['capital of france', 'babban birnin faransa'],
+      answerEn: 'The capital of France is Paris.',
+      answerHa: 'Babban birnin kasar Faransa shi ne birnin Paris.',
+    },
+    {
+      keywords: ['capital of nigeria', 'babban birnin najeriya'],
+      answerEn: 'The capital of Nigeria is Abuja (relocated from Lagos in December 1991).',
+      answerHa: 'Babban birnin tarayyar Najeriya shi ne Abuja.',
+    },
+    {
+      keywords: ['capital of united states', 'capital of usa', 'babban birnin amurka'],
+      answerEn: 'The capital of the United States is Washington, D.C.',
+      answerHa: 'Babban birnin kasar Amurka shi ne Washington, D.C.',
+    },
+    {
+      keywords: ['capital of saudi arabia', 'babban birnin saudiyya'],
+      answerEn: 'The capital of Saudi Arabia is Riyadh.',
+      answerHa: 'Babban birnin kasar Saudiyya shi ne birnin Riyadh.',
+    },
+    {
+      keywords: ['capital of egypt', 'babban birnin masar'],
+      answerEn: 'The capital of Egypt is Cairo.',
+      answerHa: 'Babban birnin kasar Masar shi ne Alkahira (Cairo).',
+    },
+
+    // ------------------------------------------------------------------------
+    // HAUSA LANGUAGE, CULTURE & HISTORY
+    // ------------------------------------------------------------------------
+    {
+      keywords: ['hausa', 'harshen hausa', 'al\'adun hausa'],
+      answerEn:
+        'Hausa is one of the largest Chadic Afroasiatic languages, spoken by over 80 million people primarily across Northern Nigeria, Niger, Ghana, and Sudan with rich literary and oral traditions.',
+      answerHa:
+        'Harshen Hausa yana daya daga cikin manyan yarukan Afirka da mutane sama da miliyan 80 ke magana da shi a Arewacin Najeriya, Nijar, Ghana, da sauran kasashe, mai cike da dadadden tarihi da al\'adu.',
+    },
+    {
+      keywords: ['kano', 'birnin kano'],
+      answerEn:
+        'Kano is an ancient historic commercial metropolis in northern Nigeria, established over a millennium ago as a major Trans-Saharan trade center and hub for textiles, crafts, and commerce.',
+      answerHa:
+        'Kano tsohon birni ne na tarihi da kasuwanci a Arewacin Najeriya, wanda ya shahara tsawon daruruwan shekaru a cinikayyar fatauci, noma, da masana\'antu.',
+    },
+    {
+      keywords: ['shehu usman dan fodio', 'dan fodiyo', 'usmanu danfodiyo'],
+      answerEn:
+        'Sheikh Usman Dan Fodio (1754–1817) was a prominent Islamic scholar, reformer, and teacher who established the Sokoto Caliphate in northern Nigeria.',
+      answerHa:
+        'Sheikh Usman Dan Fodiyo (1754–1817) babban malami ne, mai gyara kuma jagoran da ya kafa Daular Khalifancin Sokoto a Arewacin Najeriya.',
+    },
+    {
+      keywords: ['tsarin mulki', 'democracy', 'demokradiyya'],
+      answerEn:
+        'Democracy is a system of government where supreme power is vested in the people and exercised directly or through freely elected representatives.',
+      answerHa:
+        'Demokradiyya wani tsari ne na shugabanci inda al\'umma ke zabar shugabanninsu ta hanyar kada kuri\'a a zabe cikin \'yanci da gaskiya.',
+    },
+
+    // ------------------------------------------------------------------------
+    // ECONOMICS, BUSINESS & CRYPTO
+    // ------------------------------------------------------------------------
+    {
+      keywords: ['inflation', 'hauhawar farashi'],
+      answerEn:
+        'Inflation is the general increase in prices and fall in the purchasing power of money over time.',
+      answerHa:
+        'Hauhawan farashi (Inflation) shi ne karuwar kudin kayayyaki da kuma raguwar darajar kudi a kasuwa a tsawon lokaci.',
+    },
+    {
+      keywords: ['gross domestic product', 'gdp'],
+      answerEn:
+        'Gross Domestic Product (GDP) is the total monetary or market value of all finished goods and services produced within a country\'s borders in a specific time period.',
+      answerHa:
+        'GDP (Gross Domestic Product) jimillar darajar duk wani kaya ko aiki da aka samar a cikin wata kasa ne a cikin shekara guda.',
+    },
+
+    // ------------------------------------------------------------------------
+    // HEALTH, NUTRITION & WELLBEING
+    // ------------------------------------------------------------------------
+    {
+      keywords: ['vitamin', 'bitamin', 'abinci mai gina jiki'],
+      answerEn:
+        'Vitamins are organic compounds essential in small quantities for normal metabolic function, growth, cellular repair, and immune health.',
+      answerHa:
+        'Bitamin (Vitamins) sinadarai ne masu muhimmanci a cikin abinci wadanda jiki ke bukata don samun lafiya, garkuwar jiki, da hana cututtuka.',
+    },
+    {
+      keywords: ['exercise', 'motsa jiki'],
+      answerEn:
+        'Regular physical exercise enhances cardiovascular health, strengthens muscles, regulates metabolism, improves mental well-being, and extends life expectancy.',
+      answerHa:
+        'Motsa jiki a kai a kai na kara karfin zuciya da jijiyoyin jini, karfafa kashin jiki, rage kiba, da samun natsuwa da lafiyar kwakwalwa.',
+    },
+    {
+      keywords: ['malaria', 'zazzabin cizon sauro'],
+      answerEn:
+        'Malaria is a life-threatening disease caused by Plasmodium parasites transmitted to humans through the bites of infected female Anopheles mosquitoes, preventable and treatable with artemisinin-based therapies.',
+      answerHa:
+        'Zazzabin cizon sauro (Malaria) ciwo ne da ke faruwa sakamakon cizon sauro mai dauke da kwayar cutar Plasmodium, wanda ake kariya da shi ta hanyar kwana a gidan sauro da shan magani.',
+    },
+  ];
+
+  /**
+   * Search knowledge base by matching tokens with fuzzy scoring
+   */
+  public static query(prompt: string, isHausa: boolean): string | null {
+    const lower = prompt.toLowerCase();
+    const words = lower.split(/[^a-zA-Z0-9']+/).filter((w) => w.length >= 2);
+
+    let bestMatch: KnowledgeEntry | null = null;
+    let highestScore = 0;
+
+    for (const entry of UniversalKnowledgeBase.ENTRIES) {
+      let score = 0;
+      for (const kw of entry.keywords) {
+        if (lower.includes(kw)) {
+          score += kw.length * 2;
+        } else {
+          for (const word of words) {
+            if (kw.includes(word) && word.length >= 3) {
+              score += word.length;
+            }
+          }
+        }
+      }
+
+      if (score > highestScore && score >= 4) {
+        highestScore = score;
+        bestMatch = entry;
+      }
+    }
+
+    if (bestMatch) {
+      return isHausa ? bestMatch.answerHa : bestMatch.answerEn;
+    }
+
+    return null;
+  }
+}

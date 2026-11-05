@@ -97,7 +97,7 @@ export class GeminiModelAdapter implements IModelAdapter {
 
     // Direct, natural local synthesizer fallback when remote key is unconfigured or unavailable
     const { LocalNeuralSynthesizer } = await import('../neural/LocalNeuralSynthesizer.js');
-    const directText = LocalNeuralSynthesizer.synthesize(request.prompt);
+    const directText = LocalNeuralSynthesizer.synthesize(request.prompt, request.history);
     const latency = Date.now() - start + 4;
 
     return {

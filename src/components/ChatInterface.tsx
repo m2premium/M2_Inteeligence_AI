@@ -46,6 +46,7 @@ import {
   ArrowLeft,
   Mail,
 } from 'lucide-react';
+import { GeminiSparkleIcon } from './GeminiSparkleIcon.js';
 import type { ChatMessage, IChatUIEngine } from '../core/contracts/layers.js';
 import type {
   MultimodalAttachment,
@@ -403,7 +404,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 w-full max-w-5xl mx-auto bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-sm transition-colors relative">
+    <div className="flex flex-col flex-1 h-full min-h-0 w-full bg-white dark:bg-stone-900 overflow-hidden shadow-none transition-colors relative">
       {/* Slim Conversation Breadcrumb (shows only when in active conversation to maximize screen space) */}
       {messages.length > 0 && activeConv.title && (
         <div className="px-3.5 py-1.5 bg-stone-50/80 dark:bg-stone-850/80 border-b border-stone-200/50 dark:border-stone-800/50 flex items-center justify-between text-[11px] text-stone-500 shrink-0">
@@ -419,22 +420,61 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       {/* Message List */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-stone-50/30 dark:bg-stone-950/40">
         {messages.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-6 text-stone-500 dark:text-stone-400 space-y-4 max-w-xl mx-auto">
-            <div className="w-14 h-14 rounded-2xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-xl shadow-md">
-              M2
+          <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-6 text-stone-500 dark:text-stone-400 space-y-6 max-w-2xl mx-auto">
+            {/* Gemini Glow Icon */}
+            <div className="relative flex items-center justify-center">
+              <div className="w-16 h-16 rounded-3xl bg-white dark:bg-stone-850 shadow-lg border border-stone-200/80 dark:border-stone-800 flex items-center justify-center">
+                <GeminiSparkleIcon className="w-10 h-10 animate-pulse" />
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Free Public AI Access</span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-                M2 Intelligence AI
+            <div className="space-y-2">
+              <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+                Hello, how can I help you today?
               </h2>
-              <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
-                Experience high-performance conversational intelligence, reasoning, coding, and logical analysis. Completely free to use.
+              <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400 max-w-md mx-auto">
+                Ask anything, attach images or documents, generate code, or explore ideas.
               </p>
+            </div>
+
+            {/* Prompt Suggestion Cards (Gemini Style) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full pt-2 text-left">
+              {[
+                {
+                  title: 'Help me code',
+                  subtitle: 'Write, debug or review TypeScript, Python, or Web code',
+                  prompt: 'Write a clean, responsive TypeScript React component with modern Tailwind CSS styling.',
+                },
+                {
+                  title: 'Explain complex concepts',
+                  subtitle: 'Break down difficult topics with simple analogies',
+                  prompt: 'Explain how neural network attention mechanisms work with a simple analogy.',
+                },
+                {
+                  title: 'Draft & Brainstorm',
+                  subtitle: 'Draft clear messages, strategies, or project ideas',
+                  prompt: 'Help me plan a modular software project architecture from scratch.',
+                },
+                {
+                  title: 'Translate & Communicate',
+                  subtitle: 'Fluently communicate in Hausa or English',
+                  prompt: 'Yi min bayani a takaice game da fasahar basirar naura (Artificial Intelligence) da amfaninta.',
+                },
+              ].map((item, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setInput(item.prompt)}
+                  className="p-4 text-left rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-850 hover:bg-stone-50 dark:hover:bg-stone-800 transition cursor-pointer shadow-xs group"
+                >
+                  <span className="font-semibold block text-stone-900 dark:text-stone-100 text-sm group-hover:text-red-600 transition-colors">
+                    {item.title}
+                  </span>
+                  <span className="text-xs text-stone-500 dark:text-stone-400 line-clamp-2 mt-1">
+                    {item.subtitle}
+                  </span>
+                </button>
+              ))}
             </div>
 
             {/* Entry Options (Phase 3) */}
@@ -501,27 +541,6 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               </button>
             </div>
 
-            {/* Prompt Suggestion Chips */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full pt-1 text-left">
-              {[
-                { label: 'Deep Reasoning & Logic', text: 'Walk through a step-by-step breakdown of how to solve complex distributed consensus problems.' },
-                { label: 'Explore Foundation Capabilities', text: 'Explain the core capabilities of the M2 architecture and how each layer operates.' },
-                { label: 'System Optimization & Latency', text: 'Analyze system latency, memory cache hits, and performance optimization techniques.' },
-                { label: 'Code Architecture & Design Patterns', text: 'Review best practices for scalable TypeScript service architecture and robust error recovery.' }
-              ].map((item, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setInput(item.text);
-                  }}
-                  className="p-2.5 text-left rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-850 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs transition cursor-pointer shadow-2xs group"
-                >
-                  <span className="font-medium block text-stone-900 dark:text-stone-100 group-hover:text-cyan-600 dark:group-hover:text-cyan-400">{item.label}</span>
-                  <span className="text-[11px] text-stone-500 dark:text-stone-400 line-clamp-1">{item.text}</span>
-                </button>
-              ))}
-            </div>
           </div>
         )}
 
@@ -530,103 +549,95 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           return (
             <div
               key={msg.id}
-              className={`flex items-start space-x-3 ${isUser ? 'flex-row-reverse space-x-reverse' : ''}`}
+              className={`flex items-start gap-3.5 max-w-4xl mx-auto w-full ${
+                isUser ? 'flex-row-reverse' : ''
+              }`}
             >
-              {/* Avatar */}
+              {/* Gemini-Style Avatar */}
               <div
-                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                   isUser
-                    ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
-                    : 'bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-100 shadow-2xs'
+                    ? 'bg-blue-600 text-white font-semibold text-xs shadow-xs'
+                    : 'bg-transparent text-emerald-600 dark:text-emerald-400'
                 }`}
               >
-                {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                {isUser ? (
+                  <span>{userProfile.name ? userProfile.name.charAt(0).toUpperCase() : 'U'}</span>
+                ) : (
+                  <GeminiSparkleIcon className="w-6 h-6 shrink-0" />
+                )}
               </div>
 
-              {/* Bubble */}
+              {/* Gemini-Style Content Container */}
               <div
-                className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                className={`flex-1 min-w-0 ${
                   isUser
-                    ? 'bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900 rounded-tr-xs shadow-xs'
-                    : 'bg-white dark:bg-stone-850 border border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 shadow-2xs rounded-tl-xs'
+                    ? 'max-w-[85%] sm:max-w-[78%] bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/60 rounded-3xl px-5 py-3.5 shadow-2xs'
+                    : 'max-w-full px-1 py-1'
                 }`}
               >
-                {/* Render Attachments if present */}
+                {/* Render Attachments if present (Gemini card style) */}
                 {msg.attachments && msg.attachments.length > 0 && (
-                  <div className="mb-3 space-y-2">
+                  <div className="mb-3 flex flex-wrap gap-2.5">
                     {msg.attachments.map((att, attIdx) => (
                       <div
                         key={`${att.id || 'att'}-${attIdx}`}
-                        className={`rounded-xl p-2.5 text-xs ${
-                          isUser
-                            ? 'bg-stone-800 dark:bg-stone-200 text-stone-200 dark:text-stone-800'
-                            : 'bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200'
-                        }`}
+                        className="rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-850 p-2 text-xs shadow-xs max-w-sm"
                       >
                         {/* 1. Image */}
                         {att.modality === 'image' && (
                           <div className="space-y-1.5">
-                            <div className="flex items-center space-x-2">
-                              <ImageIcon className="w-4 h-4 text-sky-400" />
-                              <span className="font-semibold">{att.name}</span>
-                              <span className="text-[10px] opacity-75">
-                                ({att.imageMetadata?.format?.toUpperCase() || 'IMAGE'} · {Math.round(att.sizeBytes / 1024)} KB)
-                              </span>
-                            </div>
                             {att.rawBase64 && (
                               <img
                                 src={att.rawBase64}
                                 alt={att.name}
-                                className="max-h-48 rounded-lg border border-stone-200/40 object-contain mt-1"
+                                className="max-h-60 rounded-xl object-contain w-full bg-stone-50 dark:bg-stone-900"
                               />
                             )}
+                            <div className="flex items-center space-x-2 px-1 pt-1">
+                              <ImageIcon className="w-4 h-4 text-sky-500 shrink-0" />
+                              <span className="font-medium truncate text-xs">{att.name}</span>
+                              <span className="text-[10px] text-stone-400">
+                                {Math.round(att.sizeBytes / 1024)} KB
+                              </span>
+                            </div>
                           </div>
                         )}
 
                         {/* 2. Document */}
                         {att.modality === 'document' && (
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-center space-x-2">
-                              <FileText className="w-4 h-4 text-emerald-400 shrink-0" />
-                              <div>
-                                <span className="font-semibold block">{att.name}</span>
-                                <span className="text-[10px] opacity-75">
-                                  {att.documentMetadata?.documentFormat.toUpperCase()} · {att.documentMetadata?.estimatedWordCount} words · {att.documentMetadata?.pageCount} page(s)
-                                </span>
-                              </div>
+                          <div className="flex items-center space-x-2.5 p-1.5">
+                            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center shrink-0">
+                              <FileText className="w-4 h-4" />
                             </div>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-mono">
-                              PARSED
-                            </span>
+                            <div className="min-w-0 flex-1">
+                              <span className="font-semibold block truncate text-xs">{att.name}</span>
+                              <span className="text-[10px] text-stone-400">
+                                {att.documentMetadata?.documentFormat?.toUpperCase() || 'DOCUMENT'} · {Math.round(att.sizeBytes / 1024)} KB
+                              </span>
+                            </div>
                           </div>
                         )}
 
                         {/* 3. Package Archive */}
                         {att.modality === 'package_archive' && (
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center space-x-2">
-                                <FileArchive className="w-4 h-4 text-amber-500 shrink-0" />
-                                <div>
-                                  <span className="font-semibold block">{att.name}</span>
-                                  <span className="text-[10px] opacity-75">
-                                    {att.packageInspection?.totalFiles} files · Platform: {att.packageInspection?.detectedPlatform}
-                                  </span>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedInspection(att)}
-                                className="text-[11px] px-2 py-1 rounded bg-stone-200/40 dark:bg-stone-700/60 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors flex items-center space-x-1"
-                              >
-                                <FolderTree className="w-3 h-3" />
-                                <span>Inspect</span>
-                              </button>
+                          <div className="flex items-center space-x-2.5 p-1.5">
+                            <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+                              <FileArchive className="w-4 h-4" />
                             </div>
-                            <div className="flex items-center space-x-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
-                              <ShieldCheck className="w-3.5 h-3.5" />
-                              <span>Sandboxed Package Copy verified safe</span>
+                            <div className="min-w-0 flex-1">
+                              <span className="font-semibold block truncate text-xs">{att.name}</span>
+                              <span className="text-[10px] text-stone-400">
+                                {att.packageInspection?.totalFiles || 1} files · {Math.round(att.sizeBytes / 1024)} KB
+                              </span>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedInspection(att)}
+                              className="text-[11px] px-2 py-1 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-750 transition-colors font-medium"
+                            >
+                              Inspect
+                            </button>
                           </div>
                         )}
                       </div>
@@ -634,7 +645,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   </div>
                 )}
 
-                {/* Main Text Content via MessageRenderer */}
+                {/* Main Text Content via MessageRenderer with Gemini actions */}
                 <MessageRenderer
                   content={msg.content}
                   isUser={isUser}
@@ -642,90 +653,44 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     setZoomModal({ isOpen: true, type, content, title })
                   }
                   onRetry={handleRetryLast}
+                  onSpeak={() => handleToggleSpeak(msg.id, msg.content)}
+                  isSpeaking={activeSpeechMsgId === msg.id}
                 />
-
-                {/* Assistant Metadata Footer & Controls */}
-                {!isUser && (
-                  <div className="mt-2.5 pt-2 border-t border-stone-100 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-stone-400">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {msg.metadata?.engineSource && (
-                        <span className="flex items-center space-x-1">
-                          <Cpu className="w-3 h-3 text-stone-400" />
-                          <span>{msg.metadata.engineSource}</span>
-                        </span>
-                      )}
-                      {msg.metadata?.latencyMs !== undefined && (
-                        <span className="flex items-center space-x-1">
-                          <Clock className="w-3 h-3 text-stone-400" />
-                          <span>{msg.metadata.latencyMs}ms</span>
-                        </span>
-                      )}
-                      {msg.metadata?.verified && (
-                        <span className="flex items-center space-x-1 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Verified</span>
-                        </span>
-                      )}
-
-                      {/* End of metadata badges */}
-                    </div>
-
-                    {/* Text to Speech Button */}
-                    <button
-                      type="button"
-                      onClick={() => handleToggleSpeak(msg.id, msg.content)}
-                      className="flex items-center space-x-1 text-stone-500 hover:text-stone-900 dark:hover:text-stone-200 transition-colors"
-                      title="Read response aloud"
-                    >
-                      {activeSpeechMsgId === msg.id ? (
-                        <>
-                          <VolumeX className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-                          <span className="text-rose-600">Stop Voice</span>
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="w-3.5 h-3.5" />
-                          <span>Read Aloud</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                )}
               </div>
             </div>
           );
         })}
 
-        {/* Live Multimodal Pipeline Progress Card */}
+        {/* Live Multimodal Pipeline Progress Card (Gemini Style) */}
         {isProcessing && (
-          <div className="flex items-start space-x-3">
-            <div className="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-100 flex items-center justify-center shadow-2xs">
-              <Sparkles className="w-4 h-4 animate-spin text-stone-600 dark:text-stone-300" />
+          <div className="flex items-start gap-3.5 max-w-4xl mx-auto w-full">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+              <GeminiSparkleIcon className="w-6 h-6 animate-pulse" />
             </div>
-            <div className="bg-white dark:bg-stone-850 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 text-xs shadow-2xs rounded-tl-xs flex-1 max-w-md space-y-2">
+            <div className="flex-1 max-w-xl space-y-2 py-1">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-stone-800 dark:text-stone-200 flex items-center space-x-1.5">
-                  <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
-                  <span>Thinking & Processing: {pipelineProgress?.stage || 'PIPELINE'}</span>
+                <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
+                  <span>Generating response...</span>
                 </span>
                 <button
                   onClick={handleCancelProcessing}
-                  className="flex items-center space-x-1 text-[11px] text-rose-600 hover:text-rose-800 transition-colors font-medium px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/40"
+                  className="flex items-center space-x-1 text-[11px] text-stone-500 hover:text-rose-600 transition-colors font-medium px-2 py-0.5 rounded-lg border border-stone-200 dark:border-stone-700"
                 >
                   <Square className="w-3 h-3" />
                   <span>Stop</span>
                 </button>
               </div>
 
-              <div className="w-full bg-stone-100 dark:bg-stone-800 rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-stone-200 dark:bg-stone-800 rounded-full h-1 overflow-hidden">
                 <div
-                  className="bg-stone-900 dark:bg-stone-100 h-1.5 rounded-full transition-all duration-300"
-                  style={{ width: `${pipelineProgress?.progressPercent || 30}%` }}
+                  className="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 h-1 rounded-full transition-all duration-300 animate-pulse"
+                  style={{ width: `${pipelineProgress?.progressPercent || 45}%` }}
                 />
               </div>
 
-              <div className="text-stone-500 dark:text-stone-400 text-[11px] leading-tight">
-                {pipelineProgress?.stageDescription || 'Executing multimodal perception and autonomous reasoning...'}
+              <div className="text-stone-400 text-[11px]">
+                {pipelineProgress?.stageDescription || 'Thinking and synthesizing direct answer...'}
               </div>
             </div>
           </div>
@@ -768,10 +733,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         </div>
       )}
 
-      {/* Input Form Area */}
+      {/* Input Form Area - Red Color Theme */}
       <form
         onSubmit={handleSend}
-        className="p-3 sm:p-4 bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800"
+        className="p-3 sm:p-4 bg-red-600 dark:bg-red-700 border-t border-red-700/80 dark:border-red-800 shadow-lg text-white"
       >
         <div className="flex items-center space-x-2">
           {/* File Attachment Button */}
@@ -788,7 +753,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isProcessing || isStagingFile}
-            className="inline-flex items-center justify-center p-2.5 min-w-[44px] min-h-[44px] text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/70 dark:hover:bg-stone-750 disabled:opacity-50 rounded-xl transition-colors"
+            className="inline-flex items-center justify-center p-2.5 min-w-[44px] min-h-[44px] text-white hover:text-red-100 bg-red-700 hover:bg-red-800 border border-red-500/50 disabled:opacity-50 rounded-xl transition-colors cursor-pointer shadow-2xs"
             title="Attach images, documents, PDFs, or ZIP/packages"
           >
             <Paperclip className="w-4 h-4" />
@@ -799,10 +764,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             type="button"
             onClick={handleToggleVoiceRecord}
             disabled={isProcessing}
-            className={`inline-flex items-center justify-center p-2.5 min-w-[44px] min-h-[44px] rounded-xl transition-colors ${
+            className={`inline-flex items-center justify-center p-2.5 min-w-[44px] min-h-[44px] rounded-xl transition-colors cursor-pointer border shadow-2xs ${
               isRecording
-                ? 'bg-rose-500 text-white animate-pulse'
-                : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200/70 dark:hover:bg-stone-750'
+                ? 'bg-white text-red-600 border-white animate-pulse font-bold'
+                : 'text-white hover:text-red-100 bg-red-700 hover:bg-red-800 border-red-500/50'
             }`}
             title={isRecording ? 'Stop voice recording' : 'Speak into microphone'}
           >
@@ -822,7 +787,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   : 'Message M2 Intelligence AI, attach files, voice, or ZIP packages...'
               }
               disabled={isProcessing}
-              className="w-full bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl px-4 py-2.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-400 focus:bg-white dark:focus:bg-stone-850 transition-all"
+              className="w-full bg-red-700/90 dark:bg-red-800/90 border border-red-400/50 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-red-200/70 focus:outline-hidden focus:ring-2 focus:ring-white focus:bg-red-800 text-white transition-all shadow-inner"
             />
           </div>
 
@@ -831,7 +796,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             id="btn-submit-chat"
             type="submit"
             disabled={(!input.trim() && stagedAttachments.length === 0) || isProcessing}
-            className="inline-flex items-center justify-center px-4 py-2.5 min-w-[44px] min-h-[44px] bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white dark:text-stone-900 disabled:bg-stone-200 dark:disabled:bg-stone-800 disabled:text-stone-400 text-white text-sm font-semibold rounded-xl transition-colors shadow-2xs disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center px-4 py-2.5 min-w-[44px] min-h-[44px] bg-white hover:bg-red-50 text-red-700 disabled:bg-red-800/60 disabled:text-red-300/60 text-sm font-bold rounded-xl transition-colors shadow-sm disabled:cursor-not-allowed cursor-pointer"
           >
             <Send className="w-4 h-4 sm:mr-1.5" />
             <span className="hidden sm:inline">Send</span>

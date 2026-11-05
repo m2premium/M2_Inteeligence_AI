@@ -50,6 +50,7 @@ export interface OrchestrationRequest {
   readonly priority?: 'low' | 'normal' | 'high' | 'critical';
   readonly offlinePermitted?: boolean;
   readonly skipMemoryCommit?: boolean;
+  readonly history?: readonly { readonly role: string; readonly content: string }[];
 }
 
 export interface OrchestrationResult {

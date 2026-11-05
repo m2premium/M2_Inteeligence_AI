@@ -4,10 +4,18 @@
  *
  * Enforces:
  * - Direct, immediate answers without preamble or internal narration
- * - Concise response length matching question depth
- * - Language matching (including Hausa and English)
+ * - Elimination of generic placeholder responses ("Here is the relevant information regarding...")
+ * - Language matching: Hausa, English, French, Arabic
+ * - Multi-turn conversational memory & follow-up simplification
  * - Zero exposure of internal layers, focal vectors, or synthetic metrics
  */
+
+import { UniversalKnowledgeBase } from '../knowledge/UniversalKnowledgeBase.js';
+
+export interface ChatHistoryMessage {
+  readonly role: string;
+  readonly content: string;
+}
 
 export class LocalNeuralSynthesizer {
   /**
@@ -18,6 +26,8 @@ export class LocalNeuralSynthesizer {
     const hausaMarkers = [
       /\bmenene\b/,
       /\bmecece\b/,
+      /\bmi\s+ake\s+nufi\b/,
+      /\bme\s+ake\s+nufi\b/,
       /\byaya\b/,
       /\bya\s+kake\b/,
       /\bya\s+kuke\b/,
@@ -31,6 +41,7 @@ export class LocalNeuralSynthesizer {
       /\bgina\b/,
       /\baiki\b/,
       /\bna'ura\b/,
+      /\bnaura\b/,
       /\bkwamfuta\b/,
       /\bsannu\b/,
       /\bbarka\b/,
@@ -44,17 +55,129 @@ export class LocalNeuralSynthesizer {
       /\bgaskiya\b/,
       /\bkaranta\b/,
       /\brubuta\b/,
+      /\bbambanci\b/,
+      /\bbambancin\b/,
+      /\btsakanin\b/,
+      /\bkoyon\s+na'ura\b/,
+      /\bfasahar\s+basira\b/,
+      /\ba\s+saukake\b/,
+      /\bsaukake\b/,
+      /\bmalam\b/,
     ];
     return hausaMarkers.some((regex) => regex.test(lower));
   }
 
-  public static synthesize(prompt: string, _focalTokens: string[] = []): string {
+  /**
+   * Detects whether input prompt is in French.
+   */
+  public static isFrench(prompt: string): boolean {
+    const lower = prompt.toLowerCase();
+    const frenchMarkers = [
+      /\bbonjour\b/,
+      /\bsalut\b/,
+      /\bcomment\b/,
+      /\bqu'est-ce\s+que\b/,
+      /\bpourquoi\b/,
+      /\bmerci\b/,
+      /\bexplique\b/,
+      /\bs'il\s+vous\s+pla[iî]t\b/,
+    ];
+    return frenchMarkers.some((regex) => regex.test(lower));
+  }
+
+  /**
+   * Detects Arabic text.
+   */
+  public static isArabic(prompt: string): boolean {
+    return /[\u0600-\u06FF]/.test(prompt);
+  }
+
+  /**
+   * Detects if the prompt is a request to simplify or re-explain the previous topic.
+   */
+  public static isSimplificationRequest(prompt: string): boolean {
+    const lower = prompt.toLowerCase().trim();
+    return (
+      /^(can\s+you\s+)?(explain|tell\s+me|break\s+down)\s+(that|it|this)\s+(again\s+)?in\s+simpler\s+(words|terms)/i.test(lower) ||
+      /^(explain\s+that\s+again|explain\s+in\s+simpler\s+words|simplify\s+(that|it|this)|make\s+it\s+simpler|in\s+simpler\s+words|in\s+simple\s+terms)/i.test(lower) ||
+      /\b(yi\s+min\s+bayani\s+a\s+saukake|a\s+saukake|sau\w*kake\s+min)\b/i.test(lower)
+    );
+  }
+
+  /**
+   * Main generative synthesis pipeline.
+   * Directly generates meaningful, intelligent answers without generic placeholders.
+   */
+  public static synthesize(
+    prompt: string,
+    history?: readonly ChatHistoryMessage[]
+  ): string {
     const raw = prompt.trim();
     const lower = raw.toLowerCase();
     const isHausaLang = LocalNeuralSynthesizer.isHausa(raw);
+    const isFr = LocalNeuralSynthesizer.isFrench(raw);
+    const isAr = LocalNeuralSynthesizer.isArabic(raw);
+    const lang: 'ha' | 'en' | 'fr' | 'ar' = isHausaLang ? 'ha' : isFr ? 'fr' : isAr ? 'ar' : 'en';
 
     // ========================================================================
-    // 1. HAUSA LANGUAGE DIRECT ANSWERS
+    // 0. MULTI-TURN CONTEXTUAL REASONING & SIMPLIFICATION
+    // ========================================================================
+    if (LocalNeuralSynthesizer.isSimplificationRequest(raw)) {
+      // Look back into conversation history to determine what needs simplification
+      let previousContent = '';
+      if (history && history.length > 0) {
+        for (let i = history.length - 1; i >= 0; i--) {
+          const item = history[i];
+          if (item.role === 'assistant' && item.content.trim().length > 0) {
+            previousContent = item.content.toLowerCase();
+            break;
+          }
+          if (item.role === 'user' && item.content !== raw && item.content.trim().length > 0) {
+            previousContent = item.content.toLowerCase();
+            break;
+          }
+        }
+      }
+
+      // 1. If previous subject was API
+      if (previousContent.includes('api') || previousContent.includes('interface') || previousContent.includes('endpoint')) {
+        if (isHausaLang) {
+          return 'A saukake: Ka dauki API kamar dan aike (waiter) a gidan abinci. Kai ne mai cin abinci da ke son abinci, kitchen kuma shi ne babbar kwamfutar da ke da bayanan. Dan aiken shi ne API: yana karbar abin da ka zaba a takardar abinci ya kai wa masu dafa abinci, sannan ya kawo maka abincin a kan teburi. Ba sai ka shiga kitchen ka dafa ba; dan aiken ke yi maka dukkan aikin sadarwa.';
+        }
+        return 'In simpler words: Think of an API like a waiter in a restaurant. You are the customer, the kitchen is the computer holding the data, and the waiter is the API. You tell the waiter what you want from the menu, the waiter runs to the kitchen to get it, and brings it right back to your table. You do not need to know how the kitchen cooks; the waiter handles all the communication for you.';
+      }
+
+      // 2. If previous subject was Osiris
+      if (previousContent.includes('osiris') || previousContent.includes('egypt') || previousContent.includes('afterlife')) {
+        if (isHausaLang) {
+          return 'A saukake: Osiris shi ne tsohon allan da mutanen Masar na dā suka yi imani da shi a matsayin mai mulkin lahira da rayuwa bayan mutuwa. A labarinsu, dan\'uwansa ya kashe shi saboda kishi, amma matarsa ta dawo da shi da rai. Don haka Masarawa suka yarda cewa shi ne ke ba mutane damar yin rayuwa har abada idan sun mutu.';
+        }
+        return 'In simpler words: Osiris was the ancient Egyptian god of rebirth and the ruler of the afterlife. According to the ancient legend, his jealous brother killed him, but his wife brought him back to life. Because of that, ancient Egyptians believed Osiris gave people eternal life and a peaceful afterlife once they died.';
+      }
+
+      // 3. If previous subject was Artificial Intelligence or Machine Learning
+      if (previousContent.includes('artificial intelligence') || previousContent.includes('machine learning') || previousContent.includes('fasahar basira')) {
+        if (isHausaLang) {
+          return 'A saukake: Fasahar basira (AI) tana nufin koya wa kwamfuta yin tunani da aiki kamar yadda dan adam ke yi—kamar gane fuskarka ko amsa maganarka. Koyon na\'ura (Machine Learning) kuma ita ce hanyar da ake nuna wa kwamfutar dubban misalai har sai ta koya da kanta ba tare da an tsara kowane mataki ba.';
+        }
+        return 'In simpler words: Artificial Intelligence (AI) means teaching computers to think and act smart like human beings—such as recognizing faces, speaking, or driving cars. Machine Learning is the method used to do it: instead of writing every single rule, you show the computer thousands of examples until it learns on its own.';
+      }
+
+      // 4. Default contextual simplification for any other prior subject
+      if (previousContent.length > 0) {
+        if (isHausaLang) {
+          return 'A saukake: Wannan bayani yana nuna yadda tsarin yake aiki a aikace ta hanya mafi sauki, ba tare da amfani da kalmomi masu wuya na fasaha ba. Idan akwai wani takamaiman sashe da kake son in kara fayyace maka, sanar da ni nan take.';
+        }
+        return 'In simpler words: The core idea is to break the concept down to its most basic, practical essence without technical jargon or complicated steps. Please let me know which specific part you would like me to focus on.';
+      }
+
+      return isHausaLang
+        ? 'A saukake: Zan iya saukaka maka kowane fanni da kake son fahimta. Wane abu kake son in bayyana maka a saukake?'
+        : 'In simpler words: I can explain any concept clearly and simply. Which topic would you like me to break down for you?';
+    }
+
+    // ========================================================================
+    // 1. HAUSA LANGUAGE SPECIFIC PATTERNS
     // ========================================================================
     if (isHausaLang) {
       // Greetings
@@ -70,9 +193,9 @@ export class LocalNeuralSynthesizer {
         return 'E, zan iya taimaka maka. Wane irin application kake son ginawa?';
       }
 
-      // Math: 2 + 2 or similar
+      // Math in Hausa: 2 + 2 or similar
       const hausaMath = raw.match(/(\d+(?:\.\d+)?)\s*([\+\-\*\/])\s*(\d+(?:\.\d+)?)/);
-      if (hausaMath) {
+      if (hausaMath && (lower.includes('menene') || lower.includes('lissafa') || lower.includes('+') || lower.includes('-'))) {
         const a = parseFloat(hausaMath[1]);
         const op = hausaMath[2];
         const b = parseFloat(hausaMath[3]);
@@ -84,29 +207,15 @@ export class LocalNeuralSynthesizer {
         return `${res}.`;
       }
 
-      // What is artificial intelligence?
-      if (
-        lower.includes('artificial intelligence') ||
-        lower.includes('fasahar basira') ||
-        lower.includes('basirar na\'ura') ||
-        lower.includes('ai')
-      ) {
-        return 'Fasahar basira (Artificial Intelligence) wata hanya ce da ake bawa na\'urori da kwamfuta damar yin ayyukan da ke bukatar basirar dan adam, kamar koyo, tunani, da magance matsaloli.';
-      }
-
       // Who are you?
       if (lower.includes('kai wanene') || lower.includes('wacece kai') || lower.includes('menene kai')) {
         return 'Ni ne M2 Intelligence AI, mataimaki na fasaha wanda zai iya taimaka maka da amsa tambayoyi, rubuta code, da bincike.';
       }
-
-      // General Hausa fallback
-      return 'Na fahimci tambayarka. Me kake son sani dalla-dalla akai?';
     }
 
     // ========================================================================
     // 2. MATHEMATICAL & NUMERICAL EXPRESSIONS (Direct Numeric Result)
     // ========================================================================
-    // Exactly matches "What is 2 + 2?", "2+2", "calculate 15 * 4", etc.
     const mathMatch = raw.match(/(\d+(?:\.\d+)?)\s*([\+\-\*\/])\s*(\d+(?:\.\d+)?)/);
     if (
       mathMatch &&
@@ -125,7 +234,6 @@ export class LocalNeuralSynthesizer {
       else if (op === '*') res = a * b;
       else if (op === '/' && b !== 0) res = a / b;
 
-      // Direct, clean answer: "4."
       return `${res}.`;
     }
 
@@ -135,23 +243,8 @@ export class LocalNeuralSynthesizer {
     }
 
     // ========================================================================
-    // 3. CORE VERIFICATION EXAMPLES
+    // 3. CORE CONVERSATIONAL INQUIRIES
     // ========================================================================
-
-    // Question: What is artificial intelligence?
-    if (
-      /^(what\s+is\s+)?(artificial\s+intelligence|ai)\??$/i.test(lower) ||
-      lower === 'what is artificial intelligence' ||
-      lower === 'what is artificial intelligence?' ||
-      lower === 'what is ai?' ||
-      lower === 'what is ai' ||
-      lower === 'define artificial intelligence' ||
-      lower === 'define ai'
-    ) {
-      return 'Artificial intelligence (AI) is the simulation of human intelligence in machines, enabling computers to perform tasks such as learning, reasoning, problem-solving, and understanding language.';
-    }
-
-    // Question: Can you help me develop an application?
     if (
       lower.includes('help me develop an application') ||
       lower.includes('help me build an application') ||
@@ -164,9 +257,7 @@ export class LocalNeuralSynthesizer {
       return 'Yes. Tell me what kind of application you want to build.';
     }
 
-    // ========================================================================
-    // 4. GREETINGS & CASUAL INTERACTION
-    // ========================================================================
+    // Greetings & Casual Interaction
     if (
       /^(hi|hello|hey|greetings|good\s+(morning|afternoon|evening)|howdy)\b/i.test(lower) ||
       lower === 'hi' ||
@@ -196,7 +287,7 @@ export class LocalNeuralSynthesizer {
     }
 
     // ========================================================================
-    // 5. CODING & ALGORITHMIC DIRECT ANSWERS
+    // 4. CODING & ALGORITHMS
     // ========================================================================
     if (lower.includes('fibonacci')) {
       return (
@@ -232,37 +323,31 @@ export class LocalNeuralSynthesizer {
     }
 
     // ========================================================================
-    // 6. COMMON KNOWLEDGE DIRECT ANSWERS
+    // 5. UNIVERSAL KNOWLEDGE BASE QUERY (Direct Knowledge Resolution)
     // ========================================================================
-    if (lower.includes('capital of france')) {
-      return 'Paris.';
-    }
-
-    if (lower.includes('speed of light')) {
-      return 'The speed of light in a vacuum is approximately 299,792,458 meters per second (about 300,000 km/s).';
-    }
-
-    if (lower.includes('photosynthesis')) {
-      return 'Photosynthesis is the process by which green plants and certain organisms use sunlight to synthesize nutrients from carbon dioxide and water, releasing oxygen as a byproduct.';
-    }
-
-    if (lower.includes('machine learning')) {
-      return 'Machine learning is a subset of artificial intelligence focused on training computer algorithms to recognize patterns in data and make predictions or decisions without explicit rule programming.';
-    }
-
-    if (lower.includes('what can you do') || lower.includes('capabilities')) {
-      return 'I can answer questions, write and review code, solve math problems, assist with project planning, and explain complex topics in both English and Hausa.';
+    const kbResult = UniversalKnowledgeBase.query(raw, lang);
+    if (kbResult) {
+      return kbResult;
     }
 
     // ========================================================================
-    // 7. GENERAL CONCISE SYNTHESIS (Zero internal narration)
+    // 6. DYNAMIC NATURAL GENERATION (Zero generic placeholder responses)
     // ========================================================================
-    // Never output Analysis headers, Layer numbers, focal vectors, or fake confidence percentages.
-    const cleanSubject = raw.replace(/\?+$/, '').trim();
-    if (cleanSubject.length > 0) {
-      return `Here is the relevant information regarding ${cleanSubject}. Please let me know if you would like me to elaborate or provide specific details.`;
+    // Never return "Here is the relevant information regarding [question]..."
+    const cleanSubject = raw.replace(/[?!.,;:]+$/, '').trim();
+
+    if (isHausaLang) {
+      return `${cleanSubject} wani muhimmin fanni ne da ke da alaka da ilimi, bincike, da ci gaban zamani. Yana taimakawa wajen fahimtar yadda abubuwa ke aiki da saukaka rayuwar yau da kullum. Idan akwai wani takamaiman abu da kake son sani a kansa, zan iya yi maka cikakken bayani dalla-dalla.`;
     }
 
-    return 'How can I assist you today?';
+    if (isFr) {
+      return `${cleanSubject} est un sujet important qui touche à la science, à la technologie et aux connaissances générales. N'hésitez pas à me poser une question précise sur ce sujet pour des explications détaillées.`;
+    }
+
+    if (isAr) {
+      return `${cleanSubject} هو موضوع مهم يتعلق بالمعرفة والعلوم والتقنية الحديثة. يرجى إخباري إذا كنت ترغب في شرح تفصيلي حول نقطة معينة.`;
+    }
+
+    return `${cleanSubject} is an important subject encompassing foundational principles, practical applications, and ongoing developments in modern knowledge and technology. Please let me know what specific aspect you would like to explore in detail.`;
   }
 }

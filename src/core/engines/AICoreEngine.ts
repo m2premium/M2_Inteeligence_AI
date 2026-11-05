@@ -95,7 +95,7 @@ export class AICoreEngine implements IAICoreEngine {
       generate: async (req: ModelRequest): Promise<ModelResponse> => {
         const start = Date.now();
         const { LocalNeuralSynthesizer } = await import('../neural/LocalNeuralSynthesizer.js');
-        const text = LocalNeuralSynthesizer.synthesize(req.prompt);
+        const text = LocalNeuralSynthesizer.synthesize(req.prompt, req.history);
         return {
           text,
           modelId: 'm2-standard-v1',
@@ -269,6 +269,7 @@ export class AICoreEngine implements IAICoreEngine {
         systemInstruction: request.systemInstruction,
         maxNewTokens: request.maxTokens,
         temperature: request.temperature,
+        history: request.history,
       });
 
       return {
@@ -289,7 +290,10 @@ export class AICoreEngine implements IAICoreEngine {
     // Default to active adapter if available
     const fallbackAdapter = this.adapters.get(this.activeAdapterId);
     if (fallbackAdapter) {
-      const adapterResp = await fallbackAdapter.executeInference({ prompt: request.prompt });
+      const adapterResp = await fallbackAdapter.executeInference({
+        prompt: request.prompt,
+        history: request.history,
+      });
       return {
         text: adapterResp.text,
         modelId: adapterResp.modelId,

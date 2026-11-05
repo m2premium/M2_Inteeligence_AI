@@ -584,7 +584,7 @@ export class PipelineStageCoordinator {
         // General Chat through AI Core
         const aiCore = this.context.getEngine<IAICoreEngine>('ai_core');
         if (aiCore) {
-          const res = await aiCore.processPrompt({ prompt });
+          const res = await aiCore.processPrompt({ prompt, history: task.request.history });
           executionOutputText = res.text;
           tokenUsage = res.tokenUsage;
         } else {

@@ -150,8 +150,7 @@ export class NeuralInferencePipeline implements INeuralInferencePipeline {
     });
 
     // 6. Stage: Output Assembly
-    const focalList = attentionAnalysis.focalTokens.map((t) => t.token);
-    const outputText = LocalNeuralSynthesizer.synthesize(request.prompt, focalList);
+    const outputText = LocalNeuralSynthesizer.synthesize(request.prompt, request.history);
 
     const totalDuration = Date.now() - pipelineStart;
     const completionTokens = this.tokenizer.countTokens(outputText);

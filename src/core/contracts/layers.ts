@@ -141,6 +141,7 @@ export interface ModelRequest {
   readonly maxTokens?: number;
   readonly modelId?: string;
   readonly stream?: boolean;
+  readonly history?: readonly { readonly role: string; readonly content: string }[];
 }
 
 export interface ModelResponse {

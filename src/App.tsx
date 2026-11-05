@@ -182,8 +182,6 @@ export default function App() {
         systemHealthy={engines.length >= 17}
         coreVersion={registry.getCoreVersion()}
         activeEnginesCount={engines.length}
-        isFooterVisible={isFooterVisible}
-        onToggleFooter={() => setIsFooterVisible((prev) => !prev)}
         onOpenNav={() => setIsNavDrawerOpen(true)}
         onNewChat={() => {
           const convStore = ConversationStore.getInstance();
@@ -293,46 +291,6 @@ export default function App() {
 
         {activeTab === 'docs' && <DocViewer />}
       </main>
-
-      {/* Subtle Foundation System Footer (Hidden on Charts screen) */}
-      {activeTab !== 'visualization' && (
-        isFooterVisible ? (
-          <footer id="m2-system-footer" className="border-t border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 py-3 px-4 sm:px-6">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between text-[11px] text-stone-400 gap-2">
-              <div className="flex items-center space-x-2">
-                <span className="font-semibold text-stone-600 dark:text-stone-300">M2 Intelligence AI</span>
-                <span>·</span>
-                <span>22 Standalone Foundation Layers</span>
-                <span>·</span>
-                <span>Zero-Data-Loss Controlled Upgrade Architecture</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-[10px]">
-                  EngineRegistry Status: ACTIVE · SemVer 1.0.0 · SHA256 Invariant Guards
-                </span>
-                <button
-                  onClick={() => setIsFooterVisible(false)}
-                  className="text-[10px] text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 underline cursor-pointer"
-                >
-                  Hide
-                </button>
-              </div>
-            </div>
-          </footer>
-        ) : (
-          <div className="fixed bottom-2 right-4 z-20 print:hidden">
-            <button
-              id="show-footer-touch-trigger"
-              onClick={() => setIsFooterVisible(true)}
-              className="px-2.5 py-1 bg-white/90 dark:bg-stone-900/90 backdrop-blur-xs border border-stone-200/80 dark:border-stone-800 rounded-full text-[10px] font-medium text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 shadow-xs hover:shadow-sm transition flex items-center gap-1.5 cursor-pointer"
-              title="Touch to reveal system footer"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>Show Footer</span>
-            </button>
-          </div>
-        )
-      )}
 
       {/* Universal Global Navigation Drawer */}
       <NavigationDrawer

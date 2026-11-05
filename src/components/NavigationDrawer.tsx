@@ -237,13 +237,13 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           />
         )}
 
-        {/* Top Header */}
-        <div className="p-3.5 sm:p-4 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
+        {/* Top Header - styled in deep red matching header */}
+        <div className="p-3.5 sm:p-4 border-b border-red-700/70 dark:border-red-800 bg-red-600 dark:bg-red-700 text-white flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-xs">
+            <div className="w-7 h-7 rounded-lg bg-white text-red-700 flex items-center justify-center font-black text-xs shadow-sm">
               M2
             </div>
-            <span className="font-semibold text-xs tracking-tight text-stone-900 dark:text-stone-100">
+            <span className="font-semibold text-xs tracking-tight text-white">
               M2 Intelligence AI
             </span>
           </div>
@@ -251,26 +251,26 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           <button
             onClick={onClose}
             aria-label="Close Navigation Drawer"
-            className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+            className="p-1.5 text-white/80 hover:text-white rounded-lg hover:bg-red-700/80 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Action: New Chat */}
-        <div className="p-3 border-b border-stone-100 dark:border-stone-800">
+        <div className="p-3 border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/50">
           <button
             onClick={() => {
               onNewChat();
               onClose();
             }}
-            className="w-full py-2.5 px-3 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs transition cursor-pointer"
+            className="w-full py-2.5 px-3 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs transition cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <Plus className="w-4 h-4" />
               New Chat
             </span>
-            <span className="text-[10px] opacity-70 font-mono">⌘N</span>
+            <span className="text-[10px] opacity-80 font-mono bg-red-700/70 px-1.5 py-0.5 rounded">⌘N</span>
           </button>
         </div>
 
@@ -283,7 +283,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search conversations..."
-              className="w-full pl-8 pr-3 py-1.5 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-800 dark:text-stone-200 focus:outline-hidden focus:ring-1 focus:ring-stone-900 dark:focus:ring-stone-400"
+              className="w-full pl-8 pr-3 py-1.5 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-800 dark:text-stone-200 focus:outline-hidden focus:ring-1 focus:ring-red-500 dark:focus:ring-red-400"
             />
             {searchQuery && (
               <button
@@ -610,12 +610,12 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
       onClick={onSelect}
       className={`group px-2.5 py-1.5 rounded-xl cursor-pointer flex items-center justify-between transition ${
         isActive
-          ? 'bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-semibold shadow-xs'
+          ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 font-semibold shadow-xs'
           : 'text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-850 hover:text-stone-900 dark:hover:text-stone-200'
       }`}
     >
       <div className="flex items-center gap-2 truncate pr-2">
-        <MessageSquare className="w-3.5 h-3.5 shrink-0 text-stone-400" />
+        <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-red-600 dark:text-red-400' : 'text-stone-400'}`} />
         <span className="truncate text-xs">{conv.title}</span>
       </div>
 

@@ -336,6 +336,11 @@ export class ChatUIEngine implements IChatUIEngine {
     const orchestrator = this.context?.getEngine<ICoreOrchestrationEngine>('core_orchestrator');
     if (orchestrator) {
       try {
+        const conversationHistory = this.getConversationHistory().map((m) => ({
+          role: m.role,
+          content: m.content,
+        }));
+
         const orchResult = await orchestrator.orchestrate({
           prompt: content,
           attachments,
@@ -343,6 +348,7 @@ export class ChatUIEngine implements IChatUIEngine {
           callerRole: effectiveRole,
           userId: effectiveUserId,
           priority: 'normal',
+          history: conversationHistory,
         });
 
         const rawReply = orchResult.finalOutput;
@@ -450,7 +456,10 @@ export class ChatUIEngine implements IChatUIEngine {
     const aiCore = this.context?.getEngine<IAICoreEngine>('ai_core');
     if (aiCore) {
       try {
-        const response = await aiCore.processPrompt({ prompt: content });
+        const response = await aiCore.processPrompt({
+          prompt: content,
+          history: this.getConversationHistory().map((m) => ({ role: m.role, content: m.content })),
+        });
         await this.postAssistantMessage(response.text, {
           engineSource: response.modelId,
           latencyMs: response.latencyMs,

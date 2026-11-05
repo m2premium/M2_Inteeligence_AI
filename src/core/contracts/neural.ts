@@ -371,6 +371,7 @@ export interface InferenceRequest {
   readonly temperature?: number;
   readonly topP?: number;
   readonly requestTrace?: boolean;
+  readonly history?: readonly { readonly role: string; readonly content: string }[];
 }
 
 export interface InferenceResult {
