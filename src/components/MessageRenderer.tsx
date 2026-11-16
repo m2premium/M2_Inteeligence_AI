@@ -31,7 +31,7 @@ interface MessageRendererProps {
   isSpeaking?: boolean;
 }
 
-export const MessageRenderer: React.FC<MessageRendererProps> = ({
+const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   content,
   isUser,
   onExpandVisualization,
@@ -258,6 +258,8 @@ export const MessageRenderer: React.FC<MessageRendererProps> = ({
     </div>
   );
 };
+
+export const MessageRenderer = React.memo(MessageRendererComponent);
 
 /**
  * Formats Markdown paragraphs, lists, bold text, inline code, and tables

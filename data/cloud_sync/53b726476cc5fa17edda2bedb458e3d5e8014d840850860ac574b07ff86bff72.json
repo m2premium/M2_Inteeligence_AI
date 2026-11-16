@@ -1,0 +1,50 @@
+{
+  "email": "ibrahimmaikudisaadatu@gmail.com",
+  "lastSyncedAt": 1793975338672,
+  "conversations": [
+    {
+      "id": "conv-device-a-01",
+      "title": "Hausa AI Query",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000050000,
+      "pinned": true,
+      "archived": false,
+      "messages": [
+        {
+          "id": "msg-1",
+          "role": "user",
+          "content": "Mi ake nufi da Artificial Intelligence?",
+          "timestamp": 1700000010000
+        },
+        {
+          "id": "msg-2",
+          "role": "assistant",
+          "content": "Artificial Intelligence (AI) a yaren Hausa na nufin Fasahar Kere-Kere...",
+          "timestamp": 1700000020000
+        }
+      ]
+    },
+    {
+      "id": "conv-device-a-02",
+      "title": "Osiris Research",
+      "createdAt": 1700000100000,
+      "updatedAt": 1700000150000,
+      "pinned": false,
+      "archived": false,
+      "messages": [
+        {
+          "id": "msg-3",
+          "role": "user",
+          "content": "What is Osiris?",
+          "timestamp": 1700000110000
+        },
+        {
+          "id": "msg-4",
+          "role": "assistant",
+          "content": "Osiris is one of the most prominent gods in ancient Egyptian religion...",
+          "timestamp": 1700000120000
+        }
+      ]
+    }
+  ]
+}

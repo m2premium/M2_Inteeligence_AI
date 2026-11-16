@@ -32,12 +32,14 @@ import {
   Check,
   RotateCcw,
   CheckCircle2,
+  Cloud,
 } from 'lucide-react';
 import {
   ConversationStore,
   type SavedConversation,
 } from '../core/chat/ConversationStore.js';
 import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js';
+import { CloudSyncManager, type SyncStateInfo } from '../core/sync/CloudSyncManager.js';
 import { SettingsDrawerPanel } from './SettingsDrawerPanel.js';
 import { AccountModal } from './AccountModal.js';
 import {
@@ -78,6 +80,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   );
   const [userProfile, setUserProfile] = useState<UserProfile>(accountManager.getProfile());
   const [currentTheme, setCurrentTheme] = useState<GlobalThemeId>(themeManager.getTheme());
+  const [syncState, setSyncState] = useState<SyncStateInfo>(() => CloudSyncManager.getInstance().getSyncState());
   const [searchQuery, setSearchQuery] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
@@ -85,6 +88,11 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [editingTitle, setEditingTitle] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+
+  useEffect(() => {
+    const unsubSync = CloudSyncManager.getInstance().subscribe(setSyncState);
+    return () => unsubSync();
+  }, []);
 
   // Reload & optimization, cache management state
   const [isReloading, setIsReloading] = useState(false);
@@ -435,9 +443,15 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
                   {userProfile.name}
                 </div>
-                <div className="text-[10px] text-stone-400 font-mono truncate">
-                  {userProfile.email || (userProfile.provider === 'guest' ? 'Public Guest' : 'Verified')}
+                <div className="text-[10px] text-stone-400 font-mono truncate flex items-center gap-1">
+                  <span>{userProfile.email || (userProfile.provider === 'guest' ? 'Public Guest' : 'Verified')}</span>
                 </div>
+                {userProfile.email && (
+                  <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                    <Cloud className={`w-2.5 h-2.5 ${syncState.status === 'syncing' ? 'animate-bounce' : ''}`} />
+                    <span>{syncState.status === 'syncing' ? 'Syncing...' : 'Multi-device sync active'}</span>
+                  </div>
+                )}
               </div>
             </div>
             <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded shrink-0">

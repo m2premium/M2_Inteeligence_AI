@@ -52,8 +52,8 @@ export class AICoreEngine implements IAICoreEngine {
   private status: EngineStatus = 'registered';
   private readonly providers: Map<string, IModelProvider> = new Map();
   private readonly adapters: Map<string, IModelAdapter> = new Map();
-  private activeAdapterId: string = 'm2-deterministic-local-v1';
-  private activeModelId: string = 'm2-deterministic-local-v1';
+  private activeAdapterId: string = 'gemini-3.8-flash';
+  private activeModelId: string = 'gemini-3.8-flash';
   private context?: EngineContext;
 
   public getStatus(): EngineStatus {
@@ -270,6 +270,8 @@ export class AICoreEngine implements IAICoreEngine {
         maxNewTokens: request.maxTokens,
         temperature: request.temperature,
         history: request.history,
+        onToken: request.onToken,
+        abortSignal: request.abortSignal,
       });
 
       return {
@@ -293,6 +295,8 @@ export class AICoreEngine implements IAICoreEngine {
       const adapterResp = await fallbackAdapter.executeInference({
         prompt: request.prompt,
         history: request.history,
+        onToken: request.onToken,
+        abortSignal: request.abortSignal,
       });
       return {
         text: adapterResp.text,

@@ -147,7 +147,7 @@ export class CoreOrchestratorEngine implements ICoreOrchestrationEngine {
     // Guard recursion loop
     const guard = this.circularGuard.pushExecution('core_orchestrator', 'orchestrate', taskId);
     try {
-      const result = await this.coordinator.executePipeline(task, provenanceTracker);
+      const result = await this.coordinator.executePipeline(task, provenanceTracker, request.abortSignal);
       return result;
     } finally {
       guard.release();

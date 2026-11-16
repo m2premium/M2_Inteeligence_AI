@@ -49,6 +49,7 @@ import { NavigationDrawer } from './components/NavigationDrawer.js';
 import { AccountModal } from './components/AccountModal.js';
 import { JarvisHUDOverlay } from './components/JarvisHUDOverlay.js';
 import { ConversationStore } from './core/chat/ConversationStore.js';
+import { CloudSyncManager } from './core/sync/CloudSyncManager.js';
 import { Loader2, AlertCircle, Menu, ArrowLeft } from 'lucide-react';
 
 export default function App() {
@@ -62,6 +63,11 @@ export default function App() {
   const [currentConvId, setCurrentConvId] = useState<string>(() => {
     return ConversationStore.getInstance().getActiveConversation().id;
   });
+
+  // Initialize multi-device cloud chat synchronization
+  useEffect(() => {
+    CloudSyncManager.getInstance().initialize();
+  }, []);
 
   // Keep current conversation id in sync
   useEffect(() => {

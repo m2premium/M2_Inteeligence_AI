@@ -12,6 +12,7 @@ import type {
   ModelAdapterMetadata,
   ModelAdapterResponse,
 } from '../contracts/neural.js';
+import { LocalNeuralSynthesizer } from '../neural/LocalNeuralSynthesizer.js';
 
 export class GeminiModelAdapter implements IModelAdapter {
   public readonly metadata: ModelAdapterMetadata = {
@@ -28,6 +29,7 @@ export class GeminiModelAdapter implements IModelAdapter {
   };
 
   private apiKey?: string;
+  private remoteCooldownUntil = 0;
 
   constructor(apiKey?: string) {
     this.apiKey =
@@ -57,48 +59,153 @@ export class GeminiModelAdapter implements IModelAdapter {
 
   public async executeInference(request: InferenceRequest): Promise<ModelAdapterResponse> {
     const start = Date.now();
+    const canUseNetwork =
+      typeof window !== 'undefined' &&
+      typeof fetch === 'function' &&
+      (typeof navigator === 'undefined' || navigator.onLine !== false) &&
+      Date.now() >= this.remoteCooldownUntil;
 
-    // If key is configured, invoke real Gemini client
-    if (this.apiKey) {
+    // 1. First priority: Real-time SSE streaming or fast server-side Gemini proxy
+    if (canUseNetwork) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2100);
+      const onExternalAbort = () => controller.abort();
+      request.abortSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
       try {
-        const { GoogleGenAI } = await import('@google/genai');
-        const ai = new GoogleGenAI({ apiKey: this.apiKey });
-        const defaultSystemInstruction =
-          'You are M2 Intelligence AI, a direct, concise, and helpful intelligent assistant. Always answer the user\'s actual question immediately without introductory filler, internal reasoning narration, or repetitive conclusions. Match the user\'s language.';
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: request.prompt,
-          config: {
-            systemInstruction: request.systemInstruction || defaultSystemInstruction,
-            temperature: request.temperature ?? 0.7,
-            maxOutputTokens: request.maxNewTokens,
-          },
-        });
+        if (request.onToken) {
+          const res = await fetch('/api/ai/stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: request.prompt,
+              history: request.history,
+              systemInstruction: request.systemInstruction,
+            }),
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
 
-        const text = response.text || '';
-        const latency = Date.now() - start;
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('text/event-stream') && res.body) {
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            let fullText = '';
+            let modelUsed = this.metadata.id;
+            let tokenUsage = {
+              promptTokens: Math.ceil(request.prompt.length / 4),
+              completionTokens: 0,
+              totalTokens: Math.ceil(request.prompt.length / 4),
+            };
+            let hitFastFallback = false;
 
-        return {
-          text,
-          modelId: this.metadata.id,
-          tokenUsage: {
-            promptTokens: Math.ceil(request.prompt.length / 4),
-            completionTokens: Math.ceil(text.length / 4),
-            totalTokens: Math.ceil((request.prompt.length + text.length) / 4),
-          },
-          finishReason: 'stop',
-          latencyMs: latency,
-          confidenceScore: 0.95,
-        };
-      } catch (err) {
-        console.warn('[GeminiModelAdapter] Remote inference error, falling back to local synthesizer:', err);
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop() || '';
+
+              for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed.startsWith('data:')) continue;
+                const jsonStr = trimmed.slice(5).trim();
+                if (!jsonStr) continue;
+                try {
+                  const evt = JSON.parse(jsonStr);
+                  if (evt.fastFallback) {
+                    hitFastFallback = true;
+                    break;
+                  }
+                  if (typeof evt.chunk === 'string' && evt.chunk.length > 0) {
+                    fullText += evt.chunk;
+                    if (evt.modelId) modelUsed = evt.modelId;
+                    request.onToken(fullText);
+                  }
+                  if (evt.done) {
+                    if (evt.modelId) modelUsed = evt.modelId;
+                    if (evt.tokenUsage) tokenUsage = evt.tokenUsage;
+                  }
+                } catch {
+                  // Ignore partial JSON frame
+                }
+              }
+              if (hitFastFallback) break;
+            }
+
+            if (!hitFastFallback && fullText.trim().length > 0) {
+              return {
+                text: fullText,
+                modelId: modelUsed,
+                tokenUsage,
+                finishReason: 'stop',
+                latencyMs: Date.now() - start,
+                confidenceScore: 0.99,
+                rawMetadata: { executedViaServerGeminiStream: true },
+              };
+            }
+            if (hitFastFallback) {
+              this.remoteCooldownUntil = Date.now() + 30000;
+            }
+          } else if (res.ok) {
+            const data = await res.json();
+            if (data.fastFallback) {
+              this.remoteCooldownUntil = Date.now() + 30000;
+            }
+          }
+        } else {
+          const res = await fetch('/api/ai/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: request.prompt,
+              history: request.history,
+              systemInstruction: request.systemInstruction,
+            }),
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && typeof data.text === 'string' && data.text.trim().length > 0) {
+              return {
+                text: data.text,
+                modelId: data.modelId || this.metadata.id,
+                tokenUsage: data.tokenUsage || {
+                  promptTokens: Math.ceil(request.prompt.length / 4),
+                  completionTokens: Math.ceil(data.text.length / 4),
+                  totalTokens: Math.ceil((request.prompt.length + data.text.length) / 4),
+                },
+                finishReason: 'stop',
+                latencyMs: Date.now() - start,
+                confidenceScore: 0.99,
+                rawMetadata: { executedViaServerGeminiProxy: true },
+              };
+            }
+            if (data.fastFallback) {
+              this.remoteCooldownUntil = Date.now() + 30000;
+            }
+          }
+        }
+      } catch (proxyErr) {
+        clearTimeout(timeoutId);
+        // If user didn't abort manually, trip brief cooldown so next prompts are instantaneous
+        if (!request.abortSignal?.aborted) {
+          this.remoteCooldownUntil = Date.now() + 30000;
+        }
+        console.warn('[GeminiModelAdapter] Fast fallback engaged:', proxyErr);
+      } finally {
+        request.abortSignal?.removeEventListener('abort', onExternalAbort);
       }
     }
 
-    // Direct, natural local synthesizer fallback when remote key is unconfigured or unavailable
-    const { LocalNeuralSynthesizer } = await import('../neural/LocalNeuralSynthesizer.js');
+    // 2. Instantaneous (<2ms) local synthesizer response when offline or upstream in cooldown
     const directText = LocalNeuralSynthesizer.synthesize(request.prompt, request.history);
-    const latency = Date.now() - start + 4;
+    if (request.onToken) {
+      request.onToken(directText);
+    }
 
     return {
       text: directText,
@@ -109,7 +216,7 @@ export class GeminiModelAdapter implements IModelAdapter {
         totalTokens: Math.ceil((request.prompt.length + directText.length) / 4),
       },
       finishReason: 'stop',
-      latencyMs: latency,
+      latencyMs: Math.max(1, Date.now() - start),
       confidenceScore: 1.0,
       rawMetadata: { executedLocally: true },
     };

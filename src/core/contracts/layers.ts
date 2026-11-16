@@ -142,6 +142,8 @@ export interface ModelRequest {
   readonly modelId?: string;
   readonly stream?: boolean;
   readonly history?: readonly { readonly role: string; readonly content: string }[];
+  readonly onToken?: (fullTextSoFar: string) => void;
+  readonly abortSignal?: AbortSignal;
 }
 
 export interface ModelResponse {
@@ -929,6 +931,7 @@ export interface ChatMessage {
     readonly verified?: boolean;
     readonly participatingEngines?: readonly string[];
     readonly diagnosticDetails?: string;
+    readonly streaming?: boolean;
   };
 }
 

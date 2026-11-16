@@ -26,6 +26,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js';
+import { CloudSyncManager, type SyncStateInfo } from '../core/sync/CloudSyncManager.js';
 import {
   GlobalThemeManager,
   type GlobalThemeId,
@@ -45,9 +46,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 }) => {
   const accountManager = AccountManager.getInstance();
   const themeManager = GlobalThemeManager.getInstance();
+  const cloudSync = CloudSyncManager.getInstance();
 
   const [profile, setProfile] = useState<UserProfile>(accountManager.getProfile());
   const [currentTheme, setCurrentTheme] = useState<GlobalThemeId>(themeManager.getTheme());
+  const [syncState, setSyncState] = useState<SyncStateInfo>(() => cloudSync.getSyncState());
+  const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [activeTab, setActiveTab] = useState<'guest' | 'email'>(
     initialMode === 'email' ? 'email' : 'guest'
   );
@@ -61,11 +65,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   useEffect(() => {
     const unsub = accountManager.subscribe(setProfile);
     const unsubTheme = themeManager.subscribe(setCurrentTheme);
+    const unsubSync = cloudSync.subscribe(setSyncState);
     return () => {
       unsub();
       unsubTheme();
+      unsubSync();
     };
-  }, [accountManager, themeManager]);
+  }, [accountManager, themeManager, cloudSync]);
 
   useEffect(() => {
     if (initialMode === 'email') {
@@ -157,6 +163,23 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setTimeout(() => setStatusMessage(null), 1500);
   };
 
+  const handleForceSync = async () => {
+    setIsSyncingNow(true);
+    setErrorMessage(null);
+    try {
+      const res = await cloudSync.forceSyncNow();
+      if (res.success) {
+        setStatusMessage(res.message);
+      } else {
+        setErrorMessage(res.message);
+      }
+    } catch (e) {
+      setErrorMessage(e instanceof Error ? e.message : 'Sync failed');
+    } finally {
+      setIsSyncingNow(false);
+    }
+  };
+
   return (
     <div
       role="dialog"
@@ -221,6 +244,37 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </span>
           )}
         </div>
+
+        {/* Multi-Device Cloud Sync Card */}
+        {profile.email && (
+          <div className="mx-5 mt-4 p-3.5 bg-red-50/70 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-semibold text-red-900 dark:text-red-200">
+                <Cloud className={`w-4 h-4 text-red-600 dark:text-red-400 ${isSyncingNow || syncState.status === 'syncing' ? 'animate-bounce' : ''}`} />
+                <span>Automatic Multi-Device Sync</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleForceSync}
+                disabled={isSyncingNow || syncState.status === 'syncing'}
+                className="px-2.5 py-1 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer flex items-center gap-1 shadow-2xs"
+              >
+                <RefreshCw className={`w-3 h-3 ${isSyncingNow || syncState.status === 'syncing' ? 'animate-spin' : ''}`} />
+                <span>{isSyncingNow || syncState.status === 'syncing' ? 'Syncing...' : 'Sync Now'}</span>
+              </button>
+            </div>
+            <p className="text-[11px] text-stone-600 dark:text-stone-300 leading-relaxed">
+              Duk lokacin da ka sake shiga (login) a wata sabuwar na&apos;ura ko computer da wannan email din (<strong className="font-mono text-red-700 dark:text-red-300">{profile.email}</strong>), duk tarihin hirarka (chat history) zai fito kai tsaye ba tare da wata asara ba.
+            </p>
+            <div className="pt-1 flex items-center justify-between text-[10px] text-stone-500 font-mono border-t border-red-200/50 dark:border-red-900/40">
+              <span>{syncState.totalConversationsSynced} chats synced in cloud</span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" />
+                {syncState.status === 'syncing' ? 'Syncing updates...' : 'Auto-sync active'}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Status / Error Toasts */}
         {statusMessage && (

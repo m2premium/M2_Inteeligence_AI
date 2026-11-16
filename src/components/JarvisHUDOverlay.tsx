@@ -16,7 +16,7 @@ interface JarvisHUDOverlayProps {
   activeEnginesCount?: number;
 }
 
-export const JarvisHUDOverlay: React.FC<JarvisHUDOverlayProps> = ({
+const JarvisHUDOverlayComponent: React.FC<JarvisHUDOverlayProps> = ({
   systemHealthy = true,
   activeEnginesCount = 22,
 }) => {
@@ -28,18 +28,20 @@ export const JarvisHUDOverlay: React.FC<JarvisHUDOverlayProps> = ({
   const [timeStr, setTimeStr] = useState<string>('');
   const arcPower = 100;
 
-  // Live clock and simulated neural audio bus
+  // Live clock and simulated neural audio bus (throttled to 1000ms to preserve main thread performance)
   useEffect(() => {
-    const timer = setInterval(() => {
+    const updateTime = () => {
       const now = new Date();
-      setTimeStr(now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0').slice(0, 2));
-    }, 100);
+      setTimeStr(now.toTimeString().split(' ')[0]);
+    };
+    updateTime();
+    const timer = setInterval(updateTime, 1000);
 
     const waveTimer = setInterval(() => {
       setAudioLevel((prev) =>
         prev.map(() => Math.floor(20 + Math.random() * 75))
       );
-    }, 180);
+    }, 1200);
 
     return () => {
       clearInterval(timer);
@@ -226,3 +228,5 @@ export const JarvisHUDOverlay: React.FC<JarvisHUDOverlayProps> = ({
     </div>
   );
 };
+
+export const JarvisHUDOverlay = React.memo(JarvisHUDOverlayComponent);

@@ -12,6 +12,7 @@ import {
   Plus,
   User,
   Sparkles,
+  Cloud,
 } from 'lucide-react';
 import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js';
 
@@ -147,12 +148,15 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => onOpenAccount('overview')}
               id="header-account-btn"
               className="px-2 py-1.5 text-xs font-medium text-white bg-red-800/80 hover:bg-red-900 border border-red-400/40 rounded-lg transition cursor-pointer flex items-center space-x-1.5 shadow-2xs min-h-[34px]"
-              title="Account, Identity & Free Public Access"
+              title={userProfile.email ? `Cloud Synced: ${userProfile.email}` : "Account, Identity & Free Public Access"}
             >
               <User className="w-3.5 h-3.5 text-red-200 shrink-0" />
               <span className="text-xs max-w-[100px] truncate hidden sm:inline">
                 {userProfile.name}
               </span>
+              {userProfile.email && (
+                <Cloud className="w-3 h-3 text-emerald-300 shrink-0" />
+              )}
             </button>
           )}
 

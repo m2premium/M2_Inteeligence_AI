@@ -164,7 +164,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         }
       }
       setMessages(deduplicated);
-      convStore.updateActiveMessages(deduplicated);
+      const isStreaming = deduplicated.some((m) => m.metadata?.streaming === true);
+      if (!isStreaming) {
+        convStore.updateActiveMessages(deduplicated);
+      }
     });
     return () => unsubscribe();
   }, [chatEngine, convStore]);
@@ -186,14 +189,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         ) {
           return prev;
         }
+        if (typeof (chatEngine as any).loadConversation === 'function') {
+          (chatEngine as any).loadConversation(active.messages);
+        }
         return active.messages;
       });
     });
     return () => unsub();
-  }, [convStore]);
+  }, [convStore, chatEngine]);
 
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
+    scrollRef.current?.scrollIntoView({ behavior: 'auto' });
   }, [messages, isProcessing, pipelineProgress]);
 
   // Voice recording timer
@@ -352,13 +358,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setInput('');
     setStagedAttachments([]);
     setIsProcessing(true);
-    setPipelineProgress({
-      stage: 'INPUT',
-      stageDescription: 'Submitting multimodal request to pipeline...',
-      progressPercent: 5,
-      activeComponent: 'MultimodalInterface',
-      timestamp: Date.now(),
-    });
+    if (currentAttachments.length > 0) {
+      setPipelineProgress({
+        stage: 'INPUT',
+        stageDescription: 'Processing attachments...',
+        progressPercent: 15,
+        activeComponent: 'MultimodalInterface',
+        timestamp: Date.now(),
+      });
+    } else {
+      setPipelineProgress(null);
+    }
 
     const controller = new AbortController();
     setAbortController(controller);
@@ -661,39 +671,49 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           );
         })}
 
-        {/* Live Multimodal Pipeline Progress Card (Gemini Style) */}
+        {/* Live Response Indicator (hidden once streaming tokens appear in assistant bubble, keeping Stop button) */}
         {isProcessing && (
-          <div className="flex items-start gap-3.5 max-w-4xl mx-auto w-full">
-            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-              <GeminiSparkleIcon className="w-6 h-6 animate-pulse" />
+          messages.some((m) => m.metadata?.streaming === true) ? (
+            <div className="flex items-center justify-end max-w-4xl mx-auto w-full">
+              <button
+                onClick={handleCancelProcessing}
+                className="flex items-center space-x-1 text-[11px] text-stone-500 hover:text-rose-600 transition-colors font-medium px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900"
+              >
+                <Square className="w-3 h-3" />
+                <span>Stop generating</span>
+              </button>
             </div>
-            <div className="flex-1 max-w-xl space-y-2 py-1">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
-                  <span>Generating response...</span>
-                </span>
-                <button
-                  onClick={handleCancelProcessing}
-                  className="flex items-center space-x-1 text-[11px] text-stone-500 hover:text-rose-600 transition-colors font-medium px-2 py-0.5 rounded-lg border border-stone-200 dark:border-stone-700"
-                >
-                  <Square className="w-3 h-3" />
-                  <span>Stop</span>
-                </button>
+          ) : (
+            <div className="flex items-start gap-3.5 max-w-4xl mx-auto w-full">
+              <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                <GeminiSparkleIcon className="w-6 h-6 animate-pulse" />
               </div>
+              <div className="flex-1 max-w-xl space-y-2 py-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
+                    <span>{pipelineProgress?.stageDescription || 'Responding...'}</span>
+                  </span>
+                  <button
+                    onClick={handleCancelProcessing}
+                    className="flex items-center space-x-1 text-[11px] text-stone-500 hover:text-rose-600 transition-colors font-medium px-2 py-0.5 rounded-lg border border-stone-200 dark:border-stone-700"
+                  >
+                    <Square className="w-3 h-3" />
+                    <span>Stop</span>
+                  </button>
+                </div>
 
-              <div className="w-full bg-stone-200 dark:bg-stone-800 rounded-full h-1 overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 h-1 rounded-full transition-all duration-300 animate-pulse"
-                  style={{ width: `${pipelineProgress?.progressPercent || 45}%` }}
-                />
-              </div>
-
-              <div className="text-stone-400 text-[11px]">
-                {pipelineProgress?.stageDescription || 'Thinking and synthesizing direct answer...'}
+                {pipelineProgress && (
+                  <div className="w-full bg-stone-200 dark:bg-stone-800 rounded-full h-1 overflow-hidden">
+                    <div
+                      className="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 h-1 rounded-full transition-all duration-150"
+                      style={{ width: `${pipelineProgress.progressPercent || 45}%` }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
-          </div>
+          )
         )}
 
         <div ref={scrollRef} />

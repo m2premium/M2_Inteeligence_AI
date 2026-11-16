@@ -103,6 +103,11 @@ export class UniversalKnowledgeBase {
     // ------------------------------------------------------------------------
     {
       keywords: [
+        'explain apis step by step',
+        'explain api step by step',
+        'apis step by step',
+        'api step by step',
+        'how apis work step by step',
         'explain how an api works step by step',
         'how an api works step by step',
         'how does an api work step by step',
@@ -281,7 +286,17 @@ export class UniversalKnowledgeBase {
         'Kano tsohon birni ne na tarihi da kasuwanci a Arewacin Najeriya, wanda ya shahara tsawon daruruwan shekaru a cinikayyar fatauci, noma, da masana\'antu.',
     },
     {
-      keywords: ['shehu usman dan fodio', 'dan fodiyo', 'usmanu danfodiyo'],
+      keywords: [
+        'sheikh usman dan fodio',
+        'who was sheikh usman dan fodio',
+        'who was shehu usman dan fodio',
+        'shehu usman dan fodio',
+        'usman dan fodio',
+        'usman danfodio',
+        'dan fodiyo',
+        'usmanu danfodiyo',
+        'shehu usman danfodio',
+      ],
       answerEn:
         'Sheikh Usman Dan Fodio (1754–1817) was an Islamic scholar, educator, jurist, and leader who founded the historic Sokoto Caliphate in northern Nigeria.',
       answerHa:
@@ -300,29 +315,46 @@ export class UniversalKnowledgeBase {
   ];
 
   /**
-   * Search knowledge base by matching tokens with fuzzy scoring
+   * Search knowledge base by matching tokens with fuzzy scoring and intent boosting
    */
   public static query(prompt: string, lang: 'ha' | 'en' | 'fr' | 'ar' = 'en'): string | null {
     const lower = prompt.toLowerCase().trim();
     const cleanLower = lower.replace(/[?!.,;:]+$/, '').trim();
+
+    // Normalizations for plurals and common title synonyms
+    const normalized = cleanLower
+      .replace(/\bapis\b/g, 'api')
+      .replace(/\bsheikh\b/g, 'shehu')
+      .replace(/\bwho\s+(was|is)\s+/g, '');
+
+    const hasStepByStepIntent = cleanLower.includes('step by step') || cleanLower.includes('mataki');
 
     let bestMatch: KnowledgeEntry | null = null;
     let highestScore = 0;
 
     for (const entry of UniversalKnowledgeBase.ENTRIES) {
       let score = 0;
+      const isStepByStepEntry = entry.keywords.some((k) => k.includes('step by step') || k.includes('mataki'));
+
       for (const kw of entry.keywords) {
-        if (cleanLower === kw) {
+        if (cleanLower === kw || normalized === kw) {
           score += 100;
-        } else if (cleanLower.startsWith(kw) || cleanLower.includes(kw)) {
+        } else if (cleanLower.startsWith(kw) || cleanLower.includes(kw) || normalized.includes(kw)) {
           score += kw.length * 3;
         } else {
           const kwWords = kw.split(/\s+/);
-          const matchedWords = kwWords.filter((w) => w.length >= 3 && cleanLower.includes(w));
+          const matchedWords = kwWords.filter(
+            (w) => w.length >= 3 && (cleanLower.includes(w) || normalized.includes(w))
+          );
           if (matchedWords.length === kwWords.length && kwWords.length >= 2) {
             score += kw.length * 2;
           }
         }
+      }
+
+      // Intent boosting: if the user explicitly requested "step by step", prioritize the deep step-by-step entry
+      if (hasStepByStepIntent && isStepByStepEntry) {
+        score += 60;
       }
 
       if (score > highestScore && score >= 8) {

@@ -330,4 +330,74 @@ export class ConversationStore {
       return { restoredCount: 0, success: false };
     }
   }
+
+  /**
+   * Merges incoming cloud conversations into the local store cleanly.
+   * Handles multi-device synchronization without clobbering or duplicating messages.
+   */
+  public mergeCloudConversations(cloudList: SavedConversation[], silent = false): {
+    added: number;
+    updated: number;
+    total: number;
+  } {
+    let added = 0;
+    let updated = 0;
+
+    for (const cloudConv of cloudList) {
+      if (!cloudConv || !cloudConv.id) continue;
+
+      const local = this.conversations.get(cloudConv.id);
+      if (!local) {
+        // Conversation doesn't exist on this device yet - add it!
+        this.conversations.set(cloudConv.id, cloudConv);
+        added++;
+      } else {
+        // Conversation exists locally - merge messages deduplicating by ID
+        const msgMap = new Map<string, ChatMessage>();
+        for (const m of local.messages || []) {
+          if (m && m.id) msgMap.set(m.id, m);
+        }
+        for (const m of cloudConv.messages || []) {
+          if (m && m.id) {
+            const existing = msgMap.get(m.id);
+            if (!existing || (m.timestamp && m.timestamp >= (existing.timestamp || 0))) {
+              msgMap.set(m.id, m);
+            }
+          }
+        }
+
+        const mergedMessages = Array.from(msgMap.values()).sort(
+          (a, b) => (a.timestamp || 0) - (b.timestamp || 0)
+        );
+
+        const mergedConv: SavedConversation = {
+          ...local,
+          ...cloudConv,
+          messages: mergedMessages,
+          updatedAt: Math.max(local.updatedAt || 0, cloudConv.updatedAt || 0),
+          pinned: cloudConv.pinned !== undefined ? cloudConv.pinned : local.pinned,
+          archived: cloudConv.archived !== undefined ? cloudConv.archived : local.archived,
+        };
+
+        this.conversations.set(cloudConv.id, mergedConv);
+        updated++;
+      }
+    }
+
+    // Ensure activeId is valid
+    if (!this.activeId || !this.conversations.has(this.activeId)) {
+      const sorted = this.getAllConversations();
+      if (sorted.length > 0) {
+        this.activeId = sorted[0].id;
+      }
+    }
+
+    this.saveToStorage();
+    if (!silent) {
+      this.notifyListeners();
+    }
+
+    return { added, updated, total: this.conversations.size };
+  }
 }
+

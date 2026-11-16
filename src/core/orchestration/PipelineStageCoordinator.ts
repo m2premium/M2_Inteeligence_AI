@@ -543,7 +543,12 @@ export class PipelineStageCoordinator {
         const aiCore = this.context.getEngine<IAICoreEngine>('ai_core');
         let aiText = '';
         if (aiCore) {
-          const res = await aiCore.processPrompt({ prompt });
+          const res = await aiCore.processPrompt({
+            prompt,
+            history: task.request.history,
+            onToken: task.request.onToken,
+            abortSignal,
+          });
           aiText = res.text;
           tokenUsage = res.tokenUsage;
         }
@@ -560,7 +565,12 @@ export class PipelineStageCoordinator {
         const aiCore = this.context.getEngine<IAICoreEngine>('ai_core');
         let aiText = '';
         if (aiCore) {
-          const res = await aiCore.processPrompt({ prompt });
+          const res = await aiCore.processPrompt({
+            prompt,
+            history: task.request.history,
+            onToken: task.request.onToken,
+            abortSignal,
+          });
           aiText = res.text;
           tokenUsage = res.tokenUsage;
         }
@@ -574,7 +584,12 @@ export class PipelineStageCoordinator {
       } else if (intentCategory === 'deep_reasoning') {
         const aiCore = this.context.getEngine<IAICoreEngine>('ai_core');
         if (aiCore) {
-          const res = await aiCore.processPrompt({ prompt });
+          const res = await aiCore.processPrompt({
+            prompt,
+            history: task.request.history,
+            onToken: task.request.onToken,
+            abortSignal,
+          });
           executionOutputText = res.text;
           tokenUsage = res.tokenUsage;
         } else {
@@ -584,7 +599,12 @@ export class PipelineStageCoordinator {
         // General Chat through AI Core
         const aiCore = this.context.getEngine<IAICoreEngine>('ai_core');
         if (aiCore) {
-          const res = await aiCore.processPrompt({ prompt, history: task.request.history });
+          const res = await aiCore.processPrompt({
+            prompt,
+            history: task.request.history,
+            onToken: task.request.onToken,
+            abortSignal,
+          });
           executionOutputText = res.text;
           tokenUsage = res.tokenUsage;
         } else {

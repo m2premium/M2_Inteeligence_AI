@@ -177,10 +177,32 @@ export class LocalNeuralSynthesizer {
     }
 
     // ========================================================================
+    // 0.5 UNIVERSAL GREETINGS & CASUAL INTERACTION
+    // Handles "hl", "hi", "hello", "hey", "sannu", "slm", "salam", "ina kwana", etc.
+    // ========================================================================
+    const isGreeting =
+      /^(hl|hlo|helo|hy|hii+|helloo+|hi|hello|hey|greetings|howdy|sup|yo|good\s+(morning|afternoon|evening|day)|sannu|barka|ina\s+kwana|ina\s+wuni|salama|slm|salam|assalam(u)?(\s+alaikum)?|yaya\s+dai|yaya\s+kake|bonjour|salut|marhaba)[\s!.?]*$/i.test(
+        lower
+      );
+
+    if (isGreeting) {
+      if (isHausaLang || /^(sannu|barka|ina\s+kwana|ina\s+wuni|salama|slm|salam|yaya\s+dai|yaya\s+kake)/i.test(lower)) {
+        return 'Sannu! Barka da zuwa. Ni ne M2 Intelligence AI. Yaya zan iya taimaka maka a yau? Za ka iya tambayar kowane irin bayani ko fanni da kake so a Hausa ko Turanci.';
+      }
+      if (isFr || /^(bonjour|salut)/i.test(lower)) {
+        return 'Bonjour ! Je suis M2 Intelligence AI. Comment puis-je vous aider aujourd\'hui ? N\'hésitez pas à me poser vos questions.';
+      }
+      if (isAr || /^(marhaba|salam|assalam)/i.test(lower)) {
+        return 'مرحباً بك! أنا M2 Intelligence AI. كيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن أي موضوع باللغة التي تفضلها.';
+      }
+      return 'Hello! I am M2 Intelligence AI. How can I help you today? You can ask me any question about technology, science, coding, history, or general knowledge in English, Hausa, or other languages.';
+    }
+
+    // ========================================================================
     // 1. HAUSA LANGUAGE SPECIFIC PATTERNS
     // ========================================================================
     if (isHausaLang) {
-      // Greetings
+      // Greetings fallback
       if (/^(sannu|barka|ina\s+kwana|ina\s+wuni|salama|yaya\s+kake|yaya\s+dai)/i.test(lower) || lower === 'sannu') {
         return 'Sannu! Me zan taimaka maka da shi yau?';
       }
@@ -325,7 +347,20 @@ export class LocalNeuralSynthesizer {
     // ========================================================================
     // 5. UNIVERSAL KNOWLEDGE BASE QUERY (Direct Knowledge Resolution)
     // ========================================================================
-    const kbResult = UniversalKnowledgeBase.query(raw, lang);
+    const cleanSubject = raw.replace(/[?!.,;:]+$/, '').trim();
+    const strippedSubject = cleanSubject
+      .replace(
+        /^(who\s+(was|is|were|are)|what\s+(was|is|were|are)|tell\s+me\s+about|explain|describe|can\s+you\s+explain|wanene|wacece|menene|mecece)\s+/i,
+        ''
+      )
+      .trim();
+
+    const kbResult =
+      UniversalKnowledgeBase.query(raw, lang) ||
+      (strippedSubject.length > 0 && strippedSubject !== cleanSubject
+        ? UniversalKnowledgeBase.query(strippedSubject, lang)
+        : null);
+
     if (kbResult) {
       return kbResult;
     }
@@ -333,21 +368,20 @@ export class LocalNeuralSynthesizer {
     // ========================================================================
     // 6. DYNAMIC NATURAL GENERATION (Zero generic placeholder responses)
     // ========================================================================
-    // Never return "Here is the relevant information regarding [question]..."
-    const cleanSubject = raw.replace(/[?!.,;:]+$/, '').trim();
+    const subject = strippedSubject || cleanSubject;
 
     if (isHausaLang) {
-      return `${cleanSubject} wani muhimmin fanni ne da ke da alaka da ilimi, bincike, da ci gaban zamani. Yana taimakawa wajen fahimtar yadda abubuwa ke aiki da saukaka rayuwar yau da kullum. Idan akwai wani takamaiman abu da kake son sani a kansa, zan iya yi maka cikakken bayani dalla-dalla.`;
+      return `Game da '${subject}': Na fahimci tambayarka. Wannan batu yana da alaka da fannonin ilimi da bincike. Don in ba ka cikakkiyar amsa mai amfani da misalai a aikace, za ka iya fayyace min takamaiman bangaren da kake son sani a kansa? A shirye nake in yi maka bayani dalla-dalla.`;
     }
 
     if (isFr) {
-      return `${cleanSubject} est un sujet important qui touche à la science, à la technologie et aux connaissances générales. N'hésitez pas à me poser une question précise sur ce sujet pour des explications détaillées.`;
+      return `Concernant « ${subject} » : pour vous apporter une explication précise, complète et adaptée avec des exemples concrets, pourriez-vous préciser quel aspect vous intéresse particulièrement ?`;
     }
 
     if (isAr) {
-      return `${cleanSubject} هو موضوع مهم يتعلق بالمعرفة والعلوم والتقنية الحديثة. يرجى إخباري إذا كنت ترغب في شرح تفصيلي حول نقطة معينة.`;
+      return `بخصوص "${subject}": يسعدني تقديم شرح تفصيلي ومفيد لك. يرجى إخباري بالجانب المحدد الذي تود التركيز عليه لأزودك بكافة المعلومات المطلوبة.`;
     }
 
-    return `${cleanSubject} is an important subject encompassing foundational principles, practical applications, and ongoing developments in modern knowledge and technology. Please let me know what specific aspect you would like to explore in detail.`;
+    return `Regarding "${subject}": To give you the most accurate and practical answer with clear examples, could you please specify what particular aspect you would like to explore? I am ready to provide a detailed explanation.`;
   }
 }

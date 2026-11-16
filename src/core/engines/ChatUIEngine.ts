@@ -332,14 +332,53 @@ export class ChatUIEngine implements IChatUIEngine {
       }
     }
 
+    const streamMsgId = `msg-asst-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    let hasStartedStreaming = false;
+    const onToken = (partialText: string) => {
+      if (!partialText) return;
+      if (!hasStartedStreaming) {
+        hasStartedStreaming = true;
+        this.startAssistantMessage(streamMsgId, partialText, {
+          engineSource: 'M2 Intelligence AI',
+          streaming: true,
+        });
+      } else {
+        this.updateAssistantMessage(streamMsgId, partialText, true);
+      }
+    };
+
+    const finalizeOrPost = async (
+      finalContent: string,
+      metadata: ChatMessage['metadata']
+    ): Promise<void> => {
+      const finalMetadata: ChatMessage['metadata'] = {
+        ...metadata,
+        streaming: false,
+      };
+      if (hasStartedStreaming) {
+        this.finalizeAssistantMessage(streamMsgId, finalContent, finalMetadata);
+        this.context?.emitEvent({
+          id: `chat-asst-${Date.now()}`,
+          engineId: this.metadata.id,
+          eventType: 'ASSISTANT_MESSAGE_POSTED',
+          payload: { length: finalContent.length },
+          timestamp: Date.now(),
+        });
+      } else {
+        await this.postAssistantMessage(finalContent, finalMetadata, streamMsgId);
+      }
+    };
+
     // Phase 18: Unified Core Orchestration Pipeline (Layer 21)
     const orchestrator = this.context?.getEngine<ICoreOrchestrationEngine>('core_orchestrator');
     if (orchestrator) {
       try {
-        const conversationHistory = this.getConversationHistory().map((m) => ({
-          role: m.role,
-          content: m.content,
-        }));
+        const conversationHistory = this.getConversationHistory()
+          .filter((m) => m.id !== streamMsgId)
+          .map((m) => ({
+            role: m.role,
+            content: m.content,
+          }));
 
         const orchResult = await orchestrator.orchestrate({
           prompt: content,
@@ -349,12 +388,14 @@ export class ChatUIEngine implements IChatUIEngine {
           userId: effectiveUserId,
           priority: 'normal',
           history: conversationHistory,
+          onToken,
+          abortSignal,
         });
 
         const rawReply = orchResult.finalOutput;
         const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(rawReply, effectiveRole);
 
-        await this.postAssistantMessage(userMessage, {
+        await finalizeOrPost(userMessage, {
           engineSource: 'M2 Intelligence AI',
           latencyMs: orchResult.totalDurationMs,
           tokenUsage: orchResult.tokenUsage,
@@ -368,9 +409,16 @@ export class ChatUIEngine implements IChatUIEngine {
         return userMsg;
       } catch (orchErr) {
         console.warn('[ChatUIEngine] Core Orchestrator error, posting cleaned notice:', orchErr);
+        if (hasStartedStreaming) {
+          this.finalizeAssistantMessage(streamMsgId, undefined, {
+            engineSource: 'M2 Intelligence AI',
+            streaming: false,
+          });
+          return userMsg;
+        }
         const errMsg = orchErr instanceof Error ? orchErr.message : String(orchErr);
         const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(errMsg, effectiveRole);
-        await this.postAssistantMessage(userMessage, {
+        await finalizeOrPost(userMessage, {
           engineSource: 'M2 Intelligence AI',
           diagnosticDetails: effectiveRole === 'admin' ? diagnosticDetails : undefined,
         });
@@ -400,13 +448,13 @@ export class ChatUIEngine implements IChatUIEngine {
             reply += `\n\n⚠️ Platform Handoff Notice: ${deployResult.handoffNotice}`;
           }
 
-          await this.postAssistantMessage(reply, {
+          await finalizeOrPost(reply, {
             engineSource: 'deployment_engine (Layer 09)',
             latencyMs: deployResult.report?.totalDurationMs ?? 250,
           });
           return userMsg;
         } catch (depErr) {
-          await this.postAssistantMessage(
+          await finalizeOrPost(
             `[Deployment Engine Error]: ${depErr instanceof Error ? depErr.message : String(depErr)}`,
             { engineSource: 'deployment_engine_error' }
           );
@@ -417,7 +465,7 @@ export class ChatUIEngine implements IChatUIEngine {
 
     // Phase 16: Check for Multimodal Intelligence Engine (Layer 18)
     const multimodalEngine = this.context?.getEngine<IMultimodalIntelligenceEngine>('multimodal_intelligence');
-    if (multimodalEngine) {
+    if (multimodalEngine && attachments && attachments.length > 0) {
       try {
         const multiResult = await multimodalEngine.processMultimodalInput(
           {
@@ -437,7 +485,7 @@ export class ChatUIEngine implements IChatUIEngine {
           }
         }
 
-        await this.postAssistantMessage(multiResult.textResponse, {
+        await finalizeOrPost(multiResult.textResponse, {
           engineSource: 'multimodal_intelligence (Layer 18)',
           latencyMs: multiResult.durationMs,
           pipelineStages: multiResult.pipelineStagesExecuted,
@@ -458,18 +506,29 @@ export class ChatUIEngine implements IChatUIEngine {
       try {
         const response = await aiCore.processPrompt({
           prompt: content,
-          history: this.getConversationHistory().map((m) => ({ role: m.role, content: m.content })),
+          history: this.getConversationHistory()
+            .filter((m) => m.id !== streamMsgId)
+            .map((m) => ({ role: m.role, content: m.content })),
+          onToken,
+          abortSignal,
         });
-        await this.postAssistantMessage(response.text, {
+        await finalizeOrPost(response.text, {
           engineSource: response.modelId,
           latencyMs: response.latencyMs,
           tokenUsage: response.tokenUsage,
         });
       } catch (err) {
-        await this.postAssistantMessage(
-          `[Error in AI Core]: ${err instanceof Error ? err.message : String(err)}`,
-          { engineSource: 'ai_core_error' }
-        );
+        if (hasStartedStreaming) {
+          this.finalizeAssistantMessage(streamMsgId, undefined, {
+            engineSource: 'ai_core',
+            streaming: false,
+          });
+        } else {
+          await finalizeOrPost(
+            `[Error in AI Core]: ${err instanceof Error ? err.message : String(err)}`,
+            { engineSource: 'ai_core_error' }
+          );
+        }
       }
     }
 
