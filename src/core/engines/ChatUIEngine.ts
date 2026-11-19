@@ -8,6 +8,7 @@
 import type { EngineContext, EngineHealthReport, EngineMetadata, EngineStatus } from '../contracts/engine.js';
 import type {
   ChatMessage,
+  ChatPostOptions,
   IAICoreEngine,
   IChatUIEngine,
   ICoreOrchestrationEngine,
@@ -51,22 +52,6 @@ export class ChatUIEngine implements IChatUIEngine {
   public async initialize(context: EngineContext): Promise<void> {
     this.context = context;
     this.status = 'active';
-
-    // Seed welcome greeting explaining the M2 Intelligence AI foundation only if not already present
-    if (!this.messages.some((m) => m.id === 'msg-welcome')) {
-      this.messages.push({
-        id: 'msg-welcome',
-        role: 'assistant',
-        content:
-          'Greetings. M2 Intelligence AI foundation architecture is active. All 21 foundational engine layers are operational with verified interfaces, clean dependency inversion, and zero duplicate modules.',
-        timestamp: Date.now(),
-        metadata: {
-          engineSource: 'ai_core',
-          latencyMs: 5,
-          tokenUsage: { promptTokens: 0, completionTokens: 32, totalTokens: 32 },
-        },
-      });
-    }
   }
 
   public async start(): Promise<void> {
@@ -242,6 +227,18 @@ export class ChatUIEngine implements IChatUIEngine {
 
     const lower = raw.toLowerCase();
 
+    // 0. Honest AI provider or execution errors must be preserved clearly for users
+    if (raw.startsWith('Error:') || raw.startsWith('[Error')) {
+      const sanitizedError = raw
+        .replace(/\(Layer\s*\d+\)/gi, '')
+        .replace(/^\s*at\s+.*$/gm, '')
+        .trim();
+      return {
+        userMessage: sanitizedError,
+        diagnosticDetails: raw,
+      };
+    }
+
     // 1. Permission / Guest unauthenticated rejection
     if (
       lower.includes('guest unauthenticated role cannot perform') ||
@@ -250,7 +247,7 @@ export class ChatUIEngine implements IChatUIEngine {
     ) {
       return {
         userMessage:
-          'Authentication Required: Access to M2 Intelligence AI Core conversational features requires an authenticated session. Please continue with Email or Google in the account menu to start chatting.',
+          'This administrative or privileged system operation requires a higher permission level. Ordinary AI chat remains open to all users.',
         diagnosticDetails: raw,
       };
     }
@@ -260,13 +257,13 @@ export class ChatUIEngine implements IChatUIEngine {
       if (lower.includes('unauthenticated') || lower.includes('insufficient') || lower.includes('cannot perform')) {
         return {
           userMessage:
-            'Authentication Required: Please sign in or verify your account to access M2 Intelligence AI Core capabilities.',
+            'This privileged operation requires authorization. Ordinary AI conversation does not require login.',
           diagnosticDetails: raw,
         };
       }
       return {
         userMessage:
-          'Service Notice: An internal subsystem condition was intercepted and safely contained. Please verify your query or retry.',
+          'Error: Unable to complete your request right now due to a service error. Please try again in a moment.',
         diagnosticDetails: raw,
       };
     }
@@ -297,7 +294,8 @@ export class ChatUIEngine implements IChatUIEngine {
     content: string,
     attachments?: readonly MultimodalAttachment[],
     onProgress?: (progress: MultimodalProcessingProgress) => void,
-    abortSignal?: AbortSignal
+    abortSignal?: AbortSignal,
+    options?: ChatPostOptions
   ): Promise<ChatMessage> {
     const userMsg: ChatMessage = {
       id: `msg-user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -316,6 +314,71 @@ export class ChatUIEngine implements IChatUIEngine {
       timestamp: Date.now(),
     });
 
+    await this.dispatchAssistantReply(userMsg, onProgress, abortSignal, options);
+    return userMsg;
+  }
+
+  public async regenerateAssistantMessage(
+    assistantMsgId: string,
+    onProgress?: (progress: MultimodalProcessingProgress) => void,
+    abortSignal?: AbortSignal,
+    options?: ChatPostOptions
+  ): Promise<void> {
+    const asstIdx = this.messages.findIndex((m) => m.id === assistantMsgId);
+    if (asstIdx <= 0) return;
+
+    // Find preceding user message
+    let userIdx = -1;
+    for (let i = asstIdx - 1; i >= 0; i--) {
+      if (this.messages[i].role === 'user') {
+        userIdx = i;
+        break;
+      }
+    }
+    if (userIdx === -1) return;
+
+    const targetUserMsg = this.messages[userIdx];
+    // Trim everything after that user message so regeneration cleanly replaces the branch
+    this.messages.splice(userIdx + 1);
+    this.notifySubscribers();
+
+    await this.dispatchAssistantReply(targetUserMsg, onProgress, abortSignal, options);
+  }
+
+  public async editUserMessageAndResubmit(
+    userMsgId: string,
+    newContent: string,
+    onProgress?: (progress: MultimodalProcessingProgress) => void,
+    abortSignal?: AbortSignal,
+    options?: ChatPostOptions
+  ): Promise<void> {
+    const trimmed = newContent.trim();
+    if (!trimmed) return;
+    const userIdx = this.messages.findIndex((m) => m.id === userMsgId && m.role === 'user');
+    if (userIdx === -1) return;
+
+    const updatedUserMsg: ChatMessage = {
+      ...this.messages[userIdx],
+      content: trimmed,
+      timestamp: Date.now(),
+    };
+    this.messages[userIdx] = updatedUserMsg;
+    // Remove all subsequent turns cleanly like ChatGPT
+    this.messages.splice(userIdx + 1);
+    this.notifySubscribers();
+
+    await this.dispatchAssistantReply(updatedUserMsg, onProgress, abortSignal, options);
+  }
+
+  private async dispatchAssistantReply(
+    userMsg: ChatMessage,
+    onProgress?: (progress: MultimodalProcessingProgress) => void,
+    abortSignal?: AbortSignal,
+    options?: ChatPostOptions
+  ): Promise<void> {
+    const content = userMsg.content;
+    const attachments = userMsg.attachments;
+
     const profile = AccountManager.getInstance().getProfile();
     const identityUser = IdentityAuthManager.getInstance().getCurrentUser();
     const effectiveRole = profile.role || identityUser?.role || (profile.provider === 'guest' ? 'guest' : 'user');
@@ -328,7 +391,7 @@ export class ChatUIEngine implements IChatUIEngine {
           `Notice: Public session rate limit reached (30 requests/minute). Please wait ${rateCheck.retryAfterSec} seconds before sending another message to ensure fair shared access.`,
           { engineSource: 'M2 Intelligence AI' }
         );
-        return userMsg;
+        return;
       }
     }
 
@@ -374,7 +437,13 @@ export class ChatUIEngine implements IChatUIEngine {
     if (orchestrator) {
       try {
         const conversationHistory = this.getConversationHistory()
-          .filter((m) => m.id !== streamMsgId)
+          .filter(
+            (m) =>
+              m.id !== streamMsgId &&
+              m.id !== userMsg.id &&
+              m.id !== 'msg-welcome' &&
+              !m.metadata?.isError
+          )
           .map((m) => ({
             role: m.role,
             content: m.content,
@@ -388,11 +457,13 @@ export class ChatUIEngine implements IChatUIEngine {
           userId: effectiveUserId,
           priority: 'normal',
           history: conversationHistory,
+          voiceMode: options?.voiceMode,
           onToken,
           abortSignal,
         });
 
         const rawReply = orchResult.finalOutput;
+        const isFailure = orchResult.status === 'failed';
         const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(rawReply, effectiveRole);
 
         await finalizeOrPost(userMessage, {
@@ -402,38 +473,38 @@ export class ChatUIEngine implements IChatUIEngine {
           pipelineStages: effectiveRole === 'admin' ? orchResult.stagesExecuted.map((s) => s.stage) : undefined,
           orchestrationVerdict: orchResult.verificationVerdict,
           verified: orchResult.verified,
+          isError: isFailure,
           participatingEngines: effectiveRole === 'admin' ? orchResult.participatingEngines : undefined,
           diagnosticDetails: effectiveRole === 'admin' ? diagnosticDetails : undefined,
         });
 
-        return userMsg;
+        return;
       } catch (orchErr) {
-        console.warn('[ChatUIEngine] Core Orchestrator error, posting cleaned notice:', orchErr);
+        console.warn('[ChatUIEngine] Core Orchestrator error:', orchErr);
+        const errMsg = orchErr instanceof Error ? orchErr.message : String(orchErr);
+        const formattedErr = errMsg.startsWith('Error:') ? errMsg : `Error: ${errMsg}`;
         if (hasStartedStreaming) {
-          this.finalizeAssistantMessage(streamMsgId, undefined, {
+          this.finalizeAssistantMessage(streamMsgId, formattedErr, {
             engineSource: 'M2 Intelligence AI',
             streaming: false,
+            isError: true,
           });
-          return userMsg;
+          return;
         }
-        const errMsg = orchErr instanceof Error ? orchErr.message : String(orchErr);
-        const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(errMsg, effectiveRole);
+        const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(formattedErr, effectiveRole);
         await finalizeOrPost(userMessage, {
           engineSource: 'M2 Intelligence AI',
+          isError: true,
           diagnosticDetails: effectiveRole === 'admin' ? diagnosticDetails : undefined,
         });
-        return userMsg;
+        return;
       }
     }
 
-    // Check if the user request is an autonomous build / deployment / installation command
+    // Check if the user request is an explicit device deployment command
     const lower = content.toLowerCase();
     const isDeploymentIntent =
-      (lower.includes('build') && (lower.includes('install') || lower.includes('deploy'))) ||
-      lower.includes('deploy to') ||
-      lower.includes('install on my authorized device') ||
-      lower.includes('install on device') ||
-      lower.includes('sideload to');
+      /\b(deploy\s+to|install\s+on\s+my\s+authorized\s+device|install\s+on\s+device|sideload\s+to)\b/.test(lower);
 
     if (isDeploymentIntent) {
       const deployEngine = this.context?.getEngine<IDeploymentEngine>('deployment_engine');
@@ -452,13 +523,13 @@ export class ChatUIEngine implements IChatUIEngine {
             engineSource: 'deployment_engine (Layer 09)',
             latencyMs: deployResult.report?.totalDurationMs ?? 250,
           });
-          return userMsg;
+          return;
         } catch (depErr) {
           await finalizeOrPost(
             `[Deployment Engine Error]: ${depErr instanceof Error ? depErr.message : String(depErr)}`,
-            { engineSource: 'deployment_engine_error' }
+            { engineSource: 'deployment_engine_error', isError: true }
           );
-          return userMsg;
+          return;
         }
       }
     }
@@ -494,7 +565,7 @@ export class ChatUIEngine implements IChatUIEngine {
           neuralReasoning: multiResult.neuralReasoningSummary,
           agentPlan: multiResult.agentPlanSummary,
         });
-        return userMsg;
+        return;
       } catch (multiErr) {
         console.warn('[ChatUIEngine] Multimodal pipeline error, falling back to AI core:', multiErr);
       }
@@ -507,8 +578,10 @@ export class ChatUIEngine implements IChatUIEngine {
         const response = await aiCore.processPrompt({
           prompt: content,
           history: this.getConversationHistory()
-            .filter((m) => m.id !== streamMsgId)
+            .filter((m) => m.id !== streamMsgId && m.id !== userMsg.id && !m.metadata?.isError)
             .map((m) => ({ role: m.role, content: m.content })),
+          attachments,
+          voiceMode: options?.voiceMode,
           onToken,
           abortSignal,
         });
@@ -518,21 +591,18 @@ export class ChatUIEngine implements IChatUIEngine {
           tokenUsage: response.tokenUsage,
         });
       } catch (err) {
+        const formattedErr = `Error: ${err instanceof Error ? err.message : String(err)}`;
         if (hasStartedStreaming) {
-          this.finalizeAssistantMessage(streamMsgId, undefined, {
+          this.finalizeAssistantMessage(streamMsgId, formattedErr, {
             engineSource: 'ai_core',
             streaming: false,
+            isError: true,
           });
         } else {
-          await finalizeOrPost(
-            `[Error in AI Core]: ${err instanceof Error ? err.message : String(err)}`,
-            { engineSource: 'ai_core_error' }
-          );
+          await finalizeOrPost(formattedErr, { engineSource: 'ai_core_error', isError: true });
         }
       }
     }
-
-    return userMsg;
   }
 
   public async postAssistantMessage(

@@ -1,0 +1,38 @@
+{
+  "internalId": "m2UniversalChildTrackingModule",
+  "displayName": "M2 Child Tracking",
+  "version": "1.0.0",
+  "schemaVersion": "1.0.0",
+  "apiCompatibility": "v1",
+  "minM2CoreVersion": "1.0.0",
+  "maxM2CoreVersion": "2.x",
+  "category": "safety",
+  "portable": true,
+  "entryPoint": "index.ts",
+  "configSchemaPath": "config.schema.json",
+  "dependencies": [
+    {
+      "name": "m2-universal-api-provider",
+      "versionRange": ">=1.0.0"
+    }
+  ],
+  "capabilities": [
+    "app_registration",
+    "device_enrollment",
+    "guardian_pairing",
+    "consent_gated_location_tracking",
+    "foreground_background_permissions",
+    "offline_queue_synchronization",
+    "token_rotation_and_revocation",
+    "multi_tenant_family_isolation"
+  ],
+  "supportedPlatforms": [
+    "web",
+    "android",
+    "ios",
+    "cross_platform"
+  ],
+  "rollbackVersions": [
+    "0.9.0"
+  ]
+}

@@ -28,6 +28,8 @@ export class UniversalKnowledgeBase {
         'what is ai',
         'define artificial intelligence',
         'define ai',
+        'artificial intelligence',
+        'ai',
       ],
       answerEn:
         'Artificial intelligence (AI) is the simulation of human intelligence in machines, enabling computers to perform tasks that typically require human cognition—such as learning, reasoning, problem-solving, perception, and natural language understanding.\n\nPractical real-world examples of AI include:\n1. **Virtual Assistants**: Systems like Google Assistant, Apple Siri, and Amazon Alexa that understand voice commands and provide answers.\n2. **Autonomous Vehicles**: Self-driving cars (such as Tesla and Waymo) that navigate roads using computer vision and sensor fusion.\n3. **Recommendation Engines**: Platforms like Netflix, YouTube, and Spotify that analyze viewing history to recommend personalized content.\n4. **Computer Vision & Facial Recognition**: Smartphone biometric unlocking and medical imaging analysis that identifies diseases from X-rays.\n5. **Language Translation**: Neural machine translation tools like Google Translate that seamlessly bridge global languages.',
@@ -43,6 +45,7 @@ export class UniversalKnowledgeBase {
         'bambanci tsakanin ai da machine learning',
         'bambancin ai da machine learning',
         'difference between ai and machine learning',
+        'difference between ai and ml',
         'ai vs machine learning',
         'ai vs ml',
       ],
@@ -339,6 +342,11 @@ export class UniversalKnowledgeBase {
       for (const kw of entry.keywords) {
         if (cleanLower === kw || normalized === kw) {
           score += 100;
+        } else if (kw.length <= 3) {
+          const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          if (new RegExp(`\\b${escaped}\\b`, 'i').test(cleanLower)) {
+            score += kw.length * 4;
+          }
         } else if (cleanLower.startsWith(kw) || cleanLower.includes(kw) || normalized.includes(kw)) {
           score += kw.length * 3;
         } else {

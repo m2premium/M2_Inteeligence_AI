@@ -51,6 +51,7 @@ export interface OrchestrationRequest {
   readonly offlinePermitted?: boolean;
   readonly skipMemoryCommit?: boolean;
   readonly history?: readonly { readonly role: string; readonly content: string }[];
+  readonly voiceMode?: boolean;
   readonly onToken?: (fullTextSoFar: string) => void;
   readonly abortSignal?: AbortSignal;
 }

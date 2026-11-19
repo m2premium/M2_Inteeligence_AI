@@ -33,10 +33,24 @@ export class NeuralCompatibilityRegistry implements INeuralCompatibilityRegistry
       quantizations: ['FP32', 'FP16', 'INT8'],
     });
 
-    // 2. Google Gemini 3.8 Flash Adapter Profile
+    // 2. Google Gemini 4 Hydrogen Adapter Profile
+    this.registerModelMetadata({
+      modelId: 'gemini-4-hydrogen',
+      modelName: 'Google Gemini 4 Hydrogen (Adapter)',
+      architectureType: 'Gemini-Multimodal-Transformer',
+      modelVersion: '2.0.0',
+      minCompatibleCoreVersion: '1.0.0',
+      maxCompatibleCoreVersion: '3.0.0',
+      contextWindow: 1048576,
+      embeddingDimension: 768,
+      parameterCountDescriptor: 'Frontier Production Model',
+      quantizations: ['Remote-Service'],
+    });
+
+    // Legacy compatibility alias
     this.registerModelMetadata({
       modelId: 'gemini-3.8-flash',
-      modelName: 'Google Gemini 3.8 Flash (Adapter)',
+      modelName: 'Google Gemini 4 Hydrogen (Legacy Alias)',
       architectureType: 'Gemini-Multimodal-Transformer',
       modelVersion: '1.0.0',
       minCompatibleCoreVersion: '1.0.0',

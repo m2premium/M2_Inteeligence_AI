@@ -142,6 +142,8 @@ export interface ModelRequest {
   readonly modelId?: string;
   readonly stream?: boolean;
   readonly history?: readonly { readonly role: string; readonly content: string }[];
+  readonly attachments?: readonly import('./multimodal.js').MultimodalAttachment[];
+  readonly voiceMode?: boolean;
   readonly onToken?: (fullTextSoFar: string) => void;
   readonly abortSignal?: AbortSignal;
 }
@@ -932,7 +934,12 @@ export interface ChatMessage {
     readonly participatingEngines?: readonly string[];
     readonly diagnosticDetails?: string;
     readonly streaming?: boolean;
+    readonly isError?: boolean;
   };
+}
+
+export interface ChatPostOptions {
+  readonly voiceMode?: boolean;
 }
 
 export interface IChatUIEngine extends IEngine {
@@ -941,9 +948,23 @@ export interface IChatUIEngine extends IEngine {
     content: string,
     attachments?: readonly MultimodalAttachment[],
     onProgress?: (progress: MultimodalProcessingProgress) => void,
-    abortSignal?: AbortSignal
+    abortSignal?: AbortSignal,
+    options?: ChatPostOptions
   ): Promise<ChatMessage>;
   postAssistantMessage(content: string, metadata?: ChatMessage['metadata'], customId?: string): Promise<ChatMessage>;
+  regenerateAssistantMessage?(
+    assistantMsgId: string,
+    onProgress?: (progress: MultimodalProcessingProgress) => void,
+    abortSignal?: AbortSignal,
+    options?: ChatPostOptions
+  ): Promise<void>;
+  editUserMessageAndResubmit?(
+    userMsgId: string,
+    newContent: string,
+    onProgress?: (progress: MultimodalProcessingProgress) => void,
+    abortSignal?: AbortSignal,
+    options?: ChatPostOptions
+  ): Promise<void>;
   clearConversation(): Promise<void>;
   subscribeToMessages(callback: (messages: readonly ChatMessage[]) => void): () => void;
   loadConversation?(messages: readonly ChatMessage[]): void;

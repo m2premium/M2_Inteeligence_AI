@@ -52,8 +52,8 @@ export class AICoreEngine implements IAICoreEngine {
   private status: EngineStatus = 'registered';
   private readonly providers: Map<string, IModelProvider> = new Map();
   private readonly adapters: Map<string, IModelAdapter> = new Map();
-  private activeAdapterId: string = 'gemini-3.8-flash';
-  private activeModelId: string = 'gemini-3.8-flash';
+  private activeAdapterId: string = 'gemini-4-hydrogen';
+  private activeModelId: string = 'gemini-4-hydrogen';
   private context?: EngineContext;
 
   public getStatus(): EngineStatus {
@@ -240,18 +240,20 @@ export class AICoreEngine implements IAICoreEngine {
   }
 
   public setActiveModelId(modelId: string): void {
-    if (this.adapters.has(modelId)) {
-      this.setActiveAdapter(modelId);
+    const resolvedId = modelId === 'gemini-3.8-flash' ? 'gemini-4-hydrogen' : modelId;
+    if (this.adapters.has(resolvedId)) {
+      this.setActiveAdapter(resolvedId);
       return;
     }
-    if (!this.providers.has(modelId)) {
+    if (!this.providers.has(resolvedId)) {
       throw new Error(`Provider or adapter with id '${modelId}' not registered in AI Core.`);
     }
-    this.activeModelId = modelId;
+    this.activeModelId = resolvedId;
   }
 
   public async processPrompt(request: ModelRequest): Promise<ModelResponse> {
-    const targetModel = request.modelId || this.activeModelId;
+    const rawTarget = request.modelId || this.activeModelId;
+    const targetModel = rawTarget === 'gemini-3.8-flash' ? 'gemini-4-hydrogen' : rawTarget;
 
     // Check if routed to a Phase 2 Model Adapter
     const adapter = this.adapters.get(targetModel);
@@ -270,6 +272,8 @@ export class AICoreEngine implements IAICoreEngine {
         maxNewTokens: request.maxTokens,
         temperature: request.temperature,
         history: request.history,
+        attachments: request.attachments,
+        voiceMode: request.voiceMode,
         onToken: request.onToken,
         abortSignal: request.abortSignal,
       });
@@ -295,6 +299,8 @@ export class AICoreEngine implements IAICoreEngine {
       const adapterResp = await fallbackAdapter.executeInference({
         prompt: request.prompt,
         history: request.history,
+        attachments: request.attachments,
+        voiceMode: request.voiceMode,
         onToken: request.onToken,
         abortSignal: request.abortSignal,
       });

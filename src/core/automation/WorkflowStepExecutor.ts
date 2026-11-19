@@ -133,7 +133,7 @@ export class WorkflowStepExecutor {
             return { text: `AI Core processed: ${step.name}`, model: 'deterministic-offline-fallback' };
           }
         }
-        return { text: `Simulated AI Core response for step: ${step.name}`, model: 'gemini-3.8-flash' };
+        return { text: `Simulated AI Core response for step: ${step.name}`, model: 'gemini-3.1-flash-lite' };
       }
 
       case 'neural_engine': {

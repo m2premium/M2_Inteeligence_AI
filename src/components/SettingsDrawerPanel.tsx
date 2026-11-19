@@ -49,6 +49,7 @@ import {
   Database,
   CheckCircle2,
   ExternalLink,
+  MapPin,
 } from 'lucide-react';
 import { SettingsManager, type SystemSettings } from '../core/settings/SettingsManager.js';
 import {
@@ -59,6 +60,7 @@ import {
 } from '../core/theme/GlobalThemeManager.js';
 import { useGlobalTheme } from '../core/theme/useGlobalTheme.js';
 import { ThemeSelector } from './auth/ThemeSelector.js';
+import { M2ChildTrackingConnectorPanel } from './settings/M2ChildTrackingConnectorPanel.js';
 import {
   reloadAndOptimizeSystem,
   clearAllSystemCaches,
@@ -81,6 +83,7 @@ type SettingsSection =
   | 'backup'
   | 'updates'
   | 'security'
+  | 'child_tracking'
   | 'about';
 
 export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
@@ -159,6 +162,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
     { id: 'backup', label: 'Backup & Restore', icon: <Archive className="w-4 h-4 text-rose-500" /> },
     { id: 'updates', label: 'Updates & Upgrades', icon: <ArrowUpCircle className="w-4 h-4 text-indigo-500" /> },
     { id: 'security', label: 'Security & Policy', icon: <Shield className="w-4 h-4 text-emerald-600" /> },
+    { id: 'child_tracking', label: 'M2 Child Tracking', icon: <MapPin className="w-4 h-4 text-emerald-600" /> },
     { id: 'about', label: 'About System', icon: <Info className="w-4 h-4 text-stone-500" /> },
   ];
 
@@ -187,6 +191,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
     { id: 'L21', name: 'Core Orchestration Engine', phase: 'P18', status: 'Active', invariant: 'Topological DAG Dependency' },
     { id: 'L22', name: 'Optimization & Performance Engine', phase: 'P21', status: 'Active', invariant: 'Adaptive Throttle & Cache' },
     { id: 'L23', name: 'Universal API Discovery & Onboarding', phase: 'P22', status: 'Active', invariant: '10-Stage Audited Pipeline' },
+    { id: 'L24', name: 'M2 Child Tracking (Lightweight Connector)', phase: 'P24', status: 'Active', invariant: 'HTTPS & Server-Auth Gated' },
   ];
 
   const studioLinks = [
@@ -878,6 +883,9 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
             </div>
           </div>
         )}
+
+        {/* Independent Module: M2 Child Tracking Connector */}
+        {activeSection === 'child_tracking' && <M2ChildTrackingConnectorPanel />}
       </div>
     </div>
   );

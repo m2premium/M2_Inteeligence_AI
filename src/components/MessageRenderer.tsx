@@ -1,10 +1,9 @@
 /**
- * M2 Intelligence AI - Gemini-Style Rich Message Renderer
+ * M2 Intelligence AI - Clean Conversational Message Renderer
  * Renders:
- * - Fluid Markdown formatting (bold, italic, lists, bullet points, headers, blockquotes, inline code)
- * - Gemini clean code cards with language pill, one-click copy, syntax formatting, and expand
- * - Structured markdown tables with clean horizontal gridlines
- * - Action bar under assistant replies: Copy, Thumbs Up, Thumbs Down, Share/Retry, Read Aloud
+ * - High-legibility Markdown prose (headings, bold, italics, strikethrough, inline code, lists, tables, blockquotes)
+ * - Syntax-clean fenced code blocks with language label, one-click Copy, and fullscreen expand
+ * - ChatGPT-style action bar: Copy, Read Aloud (natural voice), Regenerate, Feedback, and Edit for user prompts
  */
 
 import React, { useState } from 'react';
@@ -15,29 +14,32 @@ import {
   ThumbsUp,
   ThumbsDown,
   RotateCcw,
-  Share2,
-  CheckCircle2,
   Volume2,
   VolumeX,
   ShieldAlert,
+  Pencil,
 } from 'lucide-react';
 
 interface MessageRendererProps {
   content: string;
   isUser: boolean;
+  isStreaming?: boolean;
   onExpandVisualization?: (type: 'code' | 'table' | 'json', content: string, title: string) => void;
   onRetry?: () => void;
   onSpeak?: () => void;
   isSpeaking?: boolean;
+  onEdit?: () => void;
 }
 
 const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   content,
   isUser,
+  isStreaming,
   onExpandVisualization,
   onRetry,
   onSpeak,
   isSpeaking,
+  onEdit,
 }) => {
   const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
   const [copiedResponse, setCopiedResponse] = useState(false);
@@ -59,24 +61,24 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   const isError =
     content.startsWith('[Error') ||
     content.startsWith('[Deployment Engine Error]') ||
-    content.startsWith('Error:') ||
-    content.toLowerCase().includes('failure:');
+    content.startsWith('Error:');
 
   if (isError) {
     return (
-      <div className="p-4 bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-2xl space-y-2 text-xs text-rose-900 dark:text-rose-100 max-w-2xl">
-        <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300 font-semibold">
+      <div className="p-4 bg-rose-50/90 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-900/70 rounded-2xl space-y-2.5 text-sm text-rose-900 dark:text-rose-100 max-w-2xl">
+        <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300 font-semibold text-xs">
           <ShieldAlert className="w-4 h-4 shrink-0" />
-          <span>Notice</span>
+          <span>Unable to complete response</span>
         </div>
-        <p className="text-xs leading-relaxed text-rose-800 dark:text-rose-200">{content}</p>
+        <p className="text-sm leading-relaxed text-rose-800 dark:text-rose-200">{content}</p>
         {onRetry && (
           <button
+            type="button"
             onClick={onRetry}
-            className="mt-2 px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Retry
+            <span>Retry</span>
           </button>
         )}
       </div>
@@ -105,21 +107,15 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
     elements.push(
       <div
         key={`code-block-${blockIndex}`}
-        className="my-3.5 rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-900 dark:bg-stone-950 text-stone-100 font-mono text-xs shadow-sm max-w-full"
+        className="my-3.5 rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-950 text-stone-100 font-mono text-xs max-w-full"
       >
-        {/* Gemini-style Code Top Bar */}
-        <div className="px-4 py-2.5 bg-stone-850 dark:bg-stone-900/90 border-b border-stone-800 flex items-center justify-between text-[11px] text-stone-400">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="font-semibold uppercase tracking-wider text-stone-300">
-              {language}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
+        <div className="px-3.5 py-2 bg-stone-900 border-b border-stone-800 flex items-center justify-between text-[11px] text-stone-400">
+          <span className="font-medium lowercase text-stone-300">{language}</span>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => handleCopyCode(codeContent, currentIdx)}
-              className="px-2 py-1 rounded-md hover:bg-stone-700/60 text-stone-300 hover:text-white flex items-center gap-1.5 transition cursor-pointer text-xs"
+              className="px-2 py-1 rounded-md hover:bg-stone-800 text-stone-300 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer text-xs"
               title="Copy code"
             >
               {copiedCodeIdx === currentIdx ? (
@@ -130,7 +126,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copy</span>
+                  <span>Copy code</span>
                 </>
               )}
             </button>
@@ -140,8 +136,8 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
                 onClick={() =>
                   onExpandVisualization('code', codeContent, `${language.toUpperCase()} Snippet`)
                 }
-                title="Fullscreen expand"
-                className="p-1 rounded-md hover:bg-stone-700/60 text-stone-400 hover:text-white transition cursor-pointer"
+                title="Expand code"
+                className="p-1 rounded-md hover:bg-stone-800 text-stone-400 hover:text-white transition cursor-pointer"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
@@ -149,8 +145,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           </div>
         </div>
 
-        {/* Code Content */}
-        <pre className="p-4 overflow-x-auto whitespace-pre leading-relaxed text-emerald-300 selection:bg-emerald-950 font-mono text-[12.5px]">
+        <pre className="p-4 overflow-x-auto whitespace-pre leading-relaxed text-stone-100 font-mono text-[13px]">
           <code>{codeContent}</code>
         </pre>
       </div>
@@ -168,68 +163,67 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="space-y-2">{elements}</div>
+    <div className="space-y-1.5 group">
+      <div className="space-y-2">
+        {elements}
+        {isStreaming && (
+          <span className="inline-block w-2 h-4 ml-1 align-middle bg-stone-400 dark:bg-stone-500 animate-pulse rounded-xs" />
+        )}
+      </div>
 
-      {/* Gemini-Style Action Bar under Assistant Responses */}
-      {!isUser && (
-        <div className="pt-2 flex items-center gap-1 sm:gap-2 text-emerald-600/70 dark:text-emerald-400/70 text-xs">
-          {/* Copy response */}
+      {/* User Message Actions (Edit & Copy) */}
+      {isUser && !isStreaming && (
+        <div className="pt-1 flex items-center justify-end gap-1 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-stone-500 dark:text-stone-400">
           <button
             type="button"
             onClick={handleCopyFullResponse}
-            className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 transition cursor-pointer flex items-center gap-1 text-[11px]"
-            title="Copy response"
+            className="p-1.5 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-700/70 transition cursor-pointer"
+            title="Copy message"
+          >
+            {copiedResponse ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+          </button>
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="p-1.5 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-700/70 transition cursor-pointer"
+              title="Edit message"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ChatGPT-Style Action Bar under Assistant Responses */}
+      {!isUser && !isStreaming && (
+        <div className="pt-1.5 flex items-center gap-1 text-stone-500 dark:text-stone-400 text-xs">
+          <button
+            type="button"
+            onClick={handleCopyFullResponse}
+            className="p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-900 dark:hover:text-stone-100 transition cursor-pointer inline-flex items-center gap-1 text-[11px]"
+            title="Copy"
           >
             {copiedResponse ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">Copied</span>
+                <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
               </>
             ) : (
               <Copy className="w-3.5 h-3.5" />
             )}
           </button>
 
-          {/* Thumbs Up */}
-          <button
-            type="button"
-            onClick={() => setFeedback(feedback === 'liked' ? null : 'liked')}
-            className={`p-1.5 rounded-lg transition cursor-pointer ${
-              feedback === 'liked'
-                ? 'text-emerald-600 bg-emerald-100/80 dark:bg-emerald-950/60'
-                : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600/80 dark:text-emerald-400'
-            }`}
-            title="Good response"
-          >
-            <ThumbsUp className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Thumbs Down */}
-          <button
-            type="button"
-            onClick={() => setFeedback(feedback === 'disliked' ? null : 'disliked')}
-            className={`p-1.5 rounded-lg transition cursor-pointer ${
-              feedback === 'disliked'
-                ? 'text-rose-600 bg-rose-50 dark:bg-rose-950/40'
-                : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600/80 dark:text-emerald-400'
-            }`}
-            title="Bad response"
-          >
-            <ThumbsDown className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Read Aloud Voice Button */}
           {onSpeak && (
             <button
               type="button"
               onClick={onSpeak}
-              className={`p-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 text-[11px] ${
+              className={`p-1.5 rounded-lg transition cursor-pointer inline-flex items-center gap-1 text-[11px] ${
                 isSpeaking
-                  ? 'text-emerald-700 bg-emerald-100 dark:bg-emerald-900/60 animate-pulse font-medium'
-                  : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  ? 'text-stone-900 dark:text-white bg-stone-200 dark:bg-stone-700 font-medium'
+                  : 'hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-900 dark:hover:text-stone-100'
               }`}
-              title={isSpeaking ? 'Stop voice' : 'Listen aloud'}
+              title={isSpeaking ? 'Stop speaking' : 'Read aloud'}
             >
               {isSpeaking ? (
                 <>
@@ -242,17 +236,42 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
             </button>
           )}
 
-          {/* Retry / Regenerate */}
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 transition cursor-pointer"
-              title="Regenerate / Retry"
+              className="p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-900 dark:hover:text-stone-100 transition cursor-pointer"
+              title="Regenerate response"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setFeedback(feedback === 'liked' ? null : 'liked')}
+            className={`p-1.5 rounded-lg transition cursor-pointer ${
+              feedback === 'liked'
+                ? 'text-stone-900 dark:text-white bg-stone-100 dark:bg-stone-800'
+                : 'hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-900 dark:hover:text-stone-100'
+            }`}
+            title="Good response"
+          >
+            <ThumbsUp className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFeedback(feedback === 'disliked' ? null : 'disliked')}
+            className={`p-1.5 rounded-lg transition cursor-pointer ${
+              feedback === 'disliked'
+                ? 'text-rose-600 bg-rose-50 dark:bg-rose-950/40'
+                : 'hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-900 dark:hover:text-stone-100'
+            }`}
+            title="Bad response"
+          >
+            <ThumbsDown className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
     </div>
@@ -262,9 +281,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
 export const MessageRenderer = React.memo(MessageRendererComponent);
 
 /**
- * Formats Markdown paragraphs, lists, bold text, inline code, and tables
- * User text: Blue styling
- * Assistant text: Green styling
+ * Formats Markdown paragraphs, headings, lists, bold, italic, strikethrough, inline code, and tables
  */
 const FormattedText: React.FC<{
   text: string;
@@ -290,35 +307,35 @@ const FormattedText: React.FC<{
 
       return (
         <div className="my-3 space-y-1.5">
-          <div className="flex justify-between items-center text-[11px] text-emerald-600/70 dark:text-emerald-400/70">
-            <span className="font-semibold uppercase tracking-wider text-[10px]">Data Table</span>
+          <div className="flex justify-end items-center text-[11px] text-stone-500 dark:text-stone-400">
             {onExpand && (
               <button
-                onClick={() => onExpand('table', text, 'Data Table')}
-                className="hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-1 text-[11px]"
+                type="button"
+                onClick={() => onExpand('table', text, 'Table View')}
+                className="hover:text-stone-900 dark:hover:text-stone-100 inline-flex items-center gap-1 text-[11px] cursor-pointer"
               >
                 <Maximize2 className="w-3 h-3" />
-                Expand
+                <span>Expand</span>
               </button>
             )}
           </div>
-          <div className="overflow-x-auto border border-emerald-200 dark:border-emerald-800/60 rounded-xl">
-            <table className="min-w-full divide-y divide-emerald-200 dark:divide-emerald-800/60 text-xs">
-              <thead className="bg-emerald-50/70 dark:bg-emerald-950/40 font-semibold text-emerald-900 dark:text-emerald-200">
+          <div className="overflow-x-auto border border-stone-200 dark:border-stone-800 rounded-xl">
+            <table className="min-w-full divide-y divide-stone-200 dark:divide-stone-800 text-sm">
+              <thead className="bg-stone-50 dark:bg-stone-900/70 font-semibold text-stone-900 dark:text-stone-100">
                 <tr>
                   {headerCols.map((col, cIdx) => (
-                    <th key={cIdx} className="px-3.5 py-2 text-left font-medium">
-                      {col}
+                    <th key={cIdx} className="px-3.5 py-2 text-left font-semibold text-xs">
+                      {renderInlineMarkdown(col, isUser)}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-100 dark:divide-emerald-900/30 bg-white dark:bg-stone-900">
+              <tbody className="divide-y divide-stone-200/80 dark:divide-stone-800/80 bg-white dark:bg-[#212121]">
                 {bodyRows.map((r, rIdx) => (
-                  <tr key={rIdx} className="hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20">
+                  <tr key={rIdx} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/40">
                     {r.map((cell, cellIdx) => (
-                      <td key={cellIdx} className="px-3.5 py-2 text-emerald-800 dark:text-emerald-300">
-                        {cell}
+                      <td key={cellIdx} className="px-3.5 py-2 text-stone-700 dark:text-stone-200 text-xs sm:text-sm">
+                        {renderInlineMarkdown(cell, isUser)}
                       </td>
                     ))}
                   </tr>
@@ -331,62 +348,60 @@ const FormattedText: React.FC<{
     }
   }
 
-  // Format paragraphs and list items
   const lines = text.split('\n');
-
-  // Text color classes: Blue for user, Green for assistant
-  const textColor = isUser
-    ? 'text-blue-900 dark:text-blue-100'
-    : 'text-emerald-700 dark:text-emerald-400 font-medium';
-
-  const headingColor = isUser
-    ? 'text-blue-950 dark:text-blue-50 font-bold'
-    : 'text-emerald-800 dark:text-emerald-300 font-bold';
-
-  const bulletDotColor = isUser
-    ? 'bg-blue-500 dark:bg-blue-400'
-    : 'bg-emerald-500 dark:bg-emerald-400';
+  const textColor = 'text-stone-800 dark:text-stone-100';
+  const headingColor = 'text-stone-950 dark:text-white font-semibold';
 
   return (
-    <div className={`space-y-1.5 leading-relaxed text-[15px] ${textColor}`}>
+    <div className={`space-y-2 leading-[1.7] text-[15.5px] ${textColor}`}>
       {lines.map((line, idx) => {
         const trimmed = line.trim();
         if (!trimmed) {
-          return <div key={idx} className="h-1.5" />;
+          return <div key={idx} className="h-1" />;
         }
 
-        // Heading 3 / ###
+        if (/^---+$/.test(trimmed) || /^\*\*\*+$/.test(trimmed)) {
+          return <hr key={idx} className="my-3 border-stone-200 dark:border-stone-800" />;
+        }
+
+        if (trimmed.startsWith('#### ')) {
+          return (
+            <h4 key={idx} className={`text-[15px] ${headingColor} pt-2`}>
+              {renderInlineMarkdown(trimmed.replace(/^####\s+/, ''), isUser)}
+            </h4>
+          );
+        }
+
         if (trimmed.startsWith('### ')) {
           return (
-            <h3 key={idx} className={`text-base font-bold ${headingColor} pt-2 pb-1`}>
+            <h3 key={idx} className={`text-base ${headingColor} pt-2.5 pb-0.5`}>
               {renderInlineMarkdown(trimmed.replace(/^###\s+/, ''), isUser)}
             </h3>
           );
         }
 
-        // Heading 2 / ##
         if (trimmed.startsWith('## ')) {
           return (
-            <h2 key={idx} className={`text-lg font-bold ${headingColor} pt-3 pb-1`}>
+            <h2 key={idx} className={`text-lg ${headingColor} pt-3 pb-0.5`}>
               {renderInlineMarkdown(trimmed.replace(/^##\s+/, ''), isUser)}
             </h2>
           );
         }
 
-        // Heading 1 / #
         if (trimmed.startsWith('# ')) {
           return (
-            <h1 key={idx} className={`text-xl font-extrabold ${headingColor} pt-3 pb-1`}>
+            <h1 key={idx} className={`text-xl font-bold ${headingColor} pt-3 pb-1`}>
               {renderInlineMarkdown(trimmed.replace(/^#\s+/, ''), isUser)}
             </h1>
           );
         }
 
-        // Bullet list item (- or *)
         if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+          const leadingSpaces = line.length - line.trimStart().length;
+          const indentClass = leadingSpaces >= 2 ? 'pl-6' : 'pl-2';
           return (
-            <div key={idx} className="flex items-start gap-2 pl-2">
-              <span className={`w-1.5 h-1.5 rounded-full ${bulletDotColor} mt-2 shrink-0`} />
+            <div key={idx} className={`flex items-start gap-2.5 ${indentClass}`}>
+              <span className="w-1.5 h-1.5 rounded-full bg-stone-500 dark:bg-stone-400 mt-2.5 shrink-0" />
               <div className="flex-1">
                 {renderInlineMarkdown(trimmed.replace(/^[-*]\s+/, ''), isUser)}
               </div>
@@ -394,12 +409,11 @@ const FormattedText: React.FC<{
           );
         }
 
-        // Numbered list item (1. 2. etc)
         const numMatch = trimmed.match(/^(\d+)\.\s+(.*)/);
         if (numMatch) {
           return (
-            <div key={idx} className="flex items-start gap-2 pl-2">
-              <span className={`font-semibold shrink-0 text-sm ${isUser ? 'text-blue-600 dark:text-blue-300' : 'text-emerald-600 dark:text-emerald-400'}`}>
+            <div key={idx} className="flex items-start gap-2.5 pl-2">
+              <span className="font-semibold shrink-0 text-stone-700 dark:text-stone-300">
                 {numMatch[1]}.
               </span>
               <div className="flex-1">
@@ -409,23 +423,17 @@ const FormattedText: React.FC<{
           );
         }
 
-        // Blockquote
         if (trimmed.startsWith('> ')) {
           return (
             <blockquote
               key={idx}
-              className={`border-l-3 pl-3 italic py-0.5 ${
-                isUser
-                  ? 'border-blue-400 text-blue-800 dark:text-blue-200'
-                  : 'border-emerald-500 text-emerald-800 dark:text-emerald-300'
-              }`}
+              className="rounded-xl bg-stone-100/80 dark:bg-stone-800/60 border border-stone-200/80 dark:border-stone-700/70 px-4 py-2.5 text-stone-700 dark:text-stone-300 italic"
             >
               {renderInlineMarkdown(trimmed.replace(/^>\s+/, ''), isUser)}
             </blockquote>
           );
         }
 
-        // Regular paragraph
         return (
           <p key={idx}>
             {renderInlineMarkdown(trimmed, isUser)}
@@ -437,31 +445,45 @@ const FormattedText: React.FC<{
 };
 
 /**
- * Handles inline bold (**text**), code (`code`), and italics (*text*)
+ * Handles inline bold italic (***text***), bold (**text**), italic (*text*), strikethrough (~~text~~), and code (`code`)
  */
-function renderInlineMarkdown(str: string, isUser: boolean): React.ReactNode {
-  const parts = str.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+function renderInlineMarkdown(str: string, _isUser: boolean): React.ReactNode {
+  const parts = str.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|`[^`]+`|~~[^~]+~~|\*[^*\n]+\*)/g);
 
   return parts.map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
+    if (part.startsWith('***') && part.endsWith('***') && part.length > 6) {
       return (
-        <strong
-          key={i}
-          className={`font-bold ${isUser ? 'text-blue-950 dark:text-white' : 'text-emerald-800 dark:text-emerald-200'}`}
-        >
+        <strong key={i} className="font-semibold italic text-stone-950 dark:text-white">
+          {part.slice(3, -3)}
+        </strong>
+      );
+    }
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-stone-950 dark:text-white">
           {part.slice(2, -2)}
         </strong>
       );
     }
-    if (part.startsWith('`') && part.endsWith('`')) {
+    if (part.startsWith('~~') && part.endsWith('~~') && part.length > 4) {
+      return (
+        <del key={i} className="line-through text-stone-500 dark:text-stone-400">
+          {part.slice(2, -2)}
+        </del>
+      );
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={i} className="italic">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
         <code
           key={i}
-          className={`px-1.5 py-0.5 rounded font-mono text-[13px] border ${
-            isUser
-              ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-900 dark:text-blue-100 border-blue-200 dark:border-blue-800'
-              : 'bg-emerald-100/70 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-          }`}
+          className="px-1.5 py-0.5 rounded-md font-mono text-[13px] bg-stone-100 dark:bg-stone-800 text-stone-900 dark:text-stone-100 border border-stone-200/80 dark:border-stone-700"
         >
           {part.slice(1, -1)}
         </code>

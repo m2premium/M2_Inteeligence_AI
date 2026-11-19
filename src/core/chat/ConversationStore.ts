@@ -109,26 +109,12 @@ export class ConversationStore {
   public createDefaultConversation(): SavedConversation {
     const defaultConv: SavedConversation = {
       id: `conv-${Date.now()}`,
-      title: 'Welcome to M2 Intelligence AI',
+      title: 'New Chat',
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      messages: [
-        {
-          id: 'msg-welcome',
-          role: 'assistant',
-          content:
-            'Greetings. M2 Intelligence AI foundation architecture is active. All 21 foundational engine layers are operational with verified interfaces, clean dependency inversion, and zero duplicate modules.',
-          timestamp: Date.now(),
-          metadata: {
-            engineSource: 'ai_core',
-            latencyMs: 5,
-            verified: true,
-          },
-        },
-      ],
-      pinned: true,
+      messages: [],
+      pinned: false,
       archived: false,
-      tags: ['welcome', 'system'],
     };
 
     this.conversations.set(defaultConv.id, defaultConv);
@@ -216,11 +202,16 @@ export class ConversationStore {
     active.updatedAt = Date.now();
 
     // Auto-derive title from first user message if still default title
-    if (active.title === 'New Chat' && deduped.length > 0) {
+    if (
+      (active.title === 'New Chat' ||
+        active.title === 'New Conversation' ||
+        active.title === 'Welcome to M2 Intelligence AI') &&
+      deduped.length > 0
+    ) {
       const firstUserMsg = deduped.find((m) => m.role === 'user');
       if (firstUserMsg && firstUserMsg.content.trim()) {
         const text = firstUserMsg.content.trim();
-        active.title = text.length > 36 ? text.slice(0, 36) + '...' : text;
+        active.title = text.length > 40 ? text.slice(0, 40) + '...' : text;
       }
     }
 

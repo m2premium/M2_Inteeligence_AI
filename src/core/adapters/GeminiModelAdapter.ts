@@ -1,8 +1,7 @@
 /**
  * M2 Intelligence AI - Google Gemini Model Adapter
- * Implements IModelAdapter for external production AI models.
- * Isolates remote API calls, provides lazy client initialization,
- * and maintains clean error boundaries.
+ * Implements IModelAdapter for production Gemini models via the server-side proxy.
+ * Maintains clean error boundaries and never silently substitutes mock answers when the provider fails.
  */
 
 import type {
@@ -14,211 +13,327 @@ import type {
 } from '../contracts/neural.js';
 import { LocalNeuralSynthesizer } from '../neural/LocalNeuralSynthesizer.js';
 
+export class AIProviderError extends Error {
+  public readonly isAIProviderError = true;
+  public readonly code: string;
+  public readonly statusCode: number;
+  public readonly retryable: boolean;
+
+  constructor(
+    message: string,
+    options: { code?: string; statusCode?: number; retryable?: boolean } = {}
+  ) {
+    super(message);
+    this.name = 'AIProviderError';
+    this.code = options.code || 'AI_PROVIDER_ERROR';
+    this.statusCode = options.statusCode || 502;
+    this.retryable = options.retryable ?? true;
+  }
+}
+
 export class GeminiModelAdapter implements IModelAdapter {
   public readonly metadata: ModelAdapterMetadata = {
-    id: 'gemini-3.8-flash',
-    name: 'Google Gemini 3.8 Flash',
+    id: 'gemini-4-hydrogen',
+    name: 'Google Gemini 4 Hydrogen',
     provider: 'google-gemini',
-    version: '1.0.0',
+    version: '2.0.0',
     contextWindow: 1048576,
     isOfflineCapable: false,
     supportedModalities: ['text', 'code'],
     requiresApiKey: true,
     description:
-      'High-speed multimodal frontier model provider adapted into M2 Intelligence AI Core architecture.',
+      'Production multimodal frontier model provider adapted into M2 Intelligence AI Core architecture.',
   };
 
   private apiKey?: string;
-  private remoteCooldownUntil = 0;
+  private apiBaseUrlOverride?: string;
 
-  constructor(apiKey?: string) {
+  constructor(apiKey?: string, apiBaseUrlOverride?: string) {
     this.apiKey =
       apiKey ||
       (typeof process !== 'undefined' && process.env ? process.env.GEMINI_API_KEY : undefined);
+    this.apiBaseUrlOverride = apiBaseUrlOverride;
   }
 
   public setApiKey(key: string): void {
     this.apiKey = key;
   }
 
+  public setApiBaseUrl(baseUrl?: string): void {
+    this.apiBaseUrlOverride = baseUrl;
+  }
+
+  private getApiBaseUrl(): string {
+    if (this.apiBaseUrlOverride !== undefined) {
+      return this.apiBaseUrlOverride.replace(/\/+$/, '');
+    }
+    if (typeof window !== 'undefined') {
+      return '';
+    }
+    if (typeof process !== 'undefined' && process.env?.M2_API_BASE_URL) {
+      return process.env.M2_API_BASE_URL.replace(/\/+$/, '');
+    }
+    return 'http://127.0.0.1:3000';
+  }
+
   public async isAvailable(): Promise<boolean> {
-    return Boolean(this.apiKey && this.apiKey.trim().length > 0);
+    if (typeof this.apiKey === 'string' && this.apiKey.trim().length > 0) {
+      return true;
+    }
+    if (typeof fetch === 'function') {
+      try {
+        const res = await fetch(`${this.getApiBaseUrl()}/api/ai/status`);
+        if (res.ok) {
+          const data = await res.json();
+          return Boolean(data.operational || data.geminiLive);
+        }
+      } catch {
+        return false;
+      }
+    }
+    return false;
   }
 
   public validateConfiguration(): AdapterConfigValidation {
-    const hasKey = Boolean(this.apiKey && this.apiKey.trim().length > 0);
+    const hasClientKey = Boolean(this.apiKey && this.apiKey.trim().length > 0);
     return {
-      valid: hasKey,
-      missingSecrets: hasKey ? [] : ['GEMINI_API_KEY'],
-      warnings: hasKey
+      valid: true,
+      missingSecrets: hasClientKey ? [] : [],
+      warnings: hasClientKey
         ? []
-        : ['Remote Gemini inference requires a valid GEMINI_API_KEY environment variable.'],
-      isReadyForInference: hasKey,
+        : ['Remote Gemini inference uses server-side GEMINI_API_KEY proxy configuration.'],
+      isReadyForInference: true,
     };
   }
 
   public async executeInference(request: InferenceRequest): Promise<ModelAdapterResponse> {
     const start = Date.now();
-    const canUseNetwork =
-      typeof window !== 'undefined' &&
-      typeof fetch === 'function' &&
-      (typeof navigator === 'undefined' || navigator.onLine !== false) &&
-      Date.now() >= this.remoteCooldownUntil;
+    const isExplicitlyOffline =
+      typeof navigator !== 'undefined' && navigator.onLine === false;
 
-    // 1. First priority: Real-time SSE streaming or fast server-side Gemini proxy
-    if (canUseNetwork) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2100);
-      const onExternalAbort = () => controller.abort();
-      request.abortSignal?.addEventListener('abort', onExternalAbort, { once: true });
-
-      try {
-        if (request.onToken) {
-          const res = await fetch('/api/ai/stream', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              prompt: request.prompt,
-              history: request.history,
-              systemInstruction: request.systemInstruction,
-            }),
-            signal: controller.signal,
-          });
-          clearTimeout(timeoutId);
-
-          const contentType = res.headers.get('content-type') || '';
-          if (res.ok && contentType.includes('text/event-stream') && res.body) {
-            const reader = res.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = '';
-            let fullText = '';
-            let modelUsed = this.metadata.id;
-            let tokenUsage = {
-              promptTokens: Math.ceil(request.prompt.length / 4),
-              completionTokens: 0,
-              totalTokens: Math.ceil(request.prompt.length / 4),
-            };
-            let hitFastFallback = false;
-
-            while (true) {
-              const { value, done } = await reader.read();
-              if (done) break;
-              buffer += decoder.decode(value, { stream: true });
-              const lines = buffer.split('\n');
-              buffer = lines.pop() || '';
-
-              for (const line of lines) {
-                const trimmed = line.trim();
-                if (!trimmed.startsWith('data:')) continue;
-                const jsonStr = trimmed.slice(5).trim();
-                if (!jsonStr) continue;
-                try {
-                  const evt = JSON.parse(jsonStr);
-                  if (evt.fastFallback) {
-                    hitFastFallback = true;
-                    break;
-                  }
-                  if (typeof evt.chunk === 'string' && evt.chunk.length > 0) {
-                    fullText += evt.chunk;
-                    if (evt.modelId) modelUsed = evt.modelId;
-                    request.onToken(fullText);
-                  }
-                  if (evt.done) {
-                    if (evt.modelId) modelUsed = evt.modelId;
-                    if (evt.tokenUsage) tokenUsage = evt.tokenUsage;
-                  }
-                } catch {
-                  // Ignore partial JSON frame
-                }
-              }
-              if (hitFastFallback) break;
-            }
-
-            if (!hitFastFallback && fullText.trim().length > 0) {
-              return {
-                text: fullText,
-                modelId: modelUsed,
-                tokenUsage,
-                finishReason: 'stop',
-                latencyMs: Date.now() - start,
-                confidenceScore: 0.99,
-                rawMetadata: { executedViaServerGeminiStream: true },
-              };
-            }
-            if (hitFastFallback) {
-              this.remoteCooldownUntil = Date.now() + 30000;
-            }
-          } else if (res.ok) {
-            const data = await res.json();
-            if (data.fastFallback) {
-              this.remoteCooldownUntil = Date.now() + 30000;
-            }
-          }
-        } else {
-          const res = await fetch('/api/ai/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              prompt: request.prompt,
-              history: request.history,
-              systemInstruction: request.systemInstruction,
-            }),
-            signal: controller.signal,
-          });
-          clearTimeout(timeoutId);
-
-          if (res.ok) {
-            const data = await res.json();
-            if (data.success && typeof data.text === 'string' && data.text.trim().length > 0) {
-              return {
-                text: data.text,
-                modelId: data.modelId || this.metadata.id,
-                tokenUsage: data.tokenUsage || {
-                  promptTokens: Math.ceil(request.prompt.length / 4),
-                  completionTokens: Math.ceil(data.text.length / 4),
-                  totalTokens: Math.ceil((request.prompt.length + data.text.length) / 4),
-                },
-                finishReason: 'stop',
-                latencyMs: Date.now() - start,
-                confidenceScore: 0.99,
-                rawMetadata: { executedViaServerGeminiProxy: true },
-              };
-            }
-            if (data.fastFallback) {
-              this.remoteCooldownUntil = Date.now() + 30000;
-            }
-          }
-        }
-      } catch (proxyErr) {
-        clearTimeout(timeoutId);
-        // If user didn't abort manually, trip brief cooldown so next prompts are instantaneous
-        if (!request.abortSignal?.aborted) {
-          this.remoteCooldownUntil = Date.now() + 30000;
-        }
-        console.warn('[GeminiModelAdapter] Fast fallback engaged:', proxyErr);
-      } finally {
-        request.abortSignal?.removeEventListener('abort', onExternalAbort);
+    // Only execute local deterministic synthesis when browser is genuinely offline
+    if (isExplicitlyOffline) {
+      const offlineText = LocalNeuralSynthesizer.synthesize(request.prompt, request.history);
+      if (request.onToken) {
+        request.onToken(offlineText);
       }
+      return {
+        text: offlineText,
+        modelId: 'm2-deterministic-local-v1',
+        tokenUsage: {
+          promptTokens: Math.ceil(request.prompt.length / 4),
+          completionTokens: Math.ceil(offlineText.length / 4),
+          totalTokens: Math.ceil((request.prompt.length + offlineText.length) / 4),
+        },
+        finishReason: 'stop',
+        latencyMs: Math.max(1, Date.now() - start),
+        confidenceScore: 0.9,
+        rawMetadata: { executedOffline: true },
+      };
     }
 
-    // 2. Instantaneous (<2ms) local synthesizer response when offline or upstream in cooldown
-    const directText = LocalNeuralSynthesizer.synthesize(request.prompt, request.history);
-    if (request.onToken) {
-      request.onToken(directText);
+    if (typeof fetch !== 'function') {
+      throw new AIProviderError('Network fetch API is unavailable to reach the AI provider.', {
+        code: 'AI_NETWORK_UNAVAILABLE',
+        statusCode: 503,
+        retryable: false,
+      });
     }
 
-    return {
-      text: directText,
-      modelId: this.metadata.id,
-      tokenUsage: {
-        promptTokens: Math.ceil(request.prompt.length / 4),
-        completionTokens: Math.ceil(directText.length / 4),
-        totalTokens: Math.ceil((request.prompt.length + directText.length) / 4),
-      },
-      finishReason: 'stop',
-      latencyMs: Math.max(1, Date.now() - start),
-      confidenceScore: 1.0,
-      rawMetadata: { executedLocally: true },
-    };
+    const baseUrl = this.getApiBaseUrl();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 45000);
+    const onExternalAbort = () => controller.abort();
+    request.abortSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
+    const serializedAttachments = Array.isArray(request.attachments)
+      ? request.attachments.map((att) => ({
+          id: att.id,
+          name: att.name,
+          modality: att.modality,
+          mimeType: att.mimeType,
+          rawBase64: att.modality === 'image' ? att.rawBase64 : undefined,
+          extractedText: att.extractedText,
+        }))
+      : undefined;
+
+    try {
+      if (request.onToken) {
+        const res = await fetch(`${baseUrl}/api/ai/stream`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: request.prompt,
+            history: request.history,
+            systemInstruction: request.systemInstruction,
+            attachments: serializedAttachments,
+            voiceMode: request.voiceMode,
+          }),
+          signal: controller.signal,
+        });
+
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('text/event-stream') && res.body) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          let fullText = '';
+          let modelUsed = this.metadata.id;
+          let tokenUsage = {
+            promptTokens: Math.ceil(request.prompt.length / 4),
+            completionTokens: 0,
+            totalTokens: Math.ceil(request.prompt.length / 4),
+          };
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith('data:')) continue;
+              const jsonStr = trimmed.slice(5).trim();
+              if (!jsonStr) continue;
+              let evt: any;
+              try {
+                evt = JSON.parse(jsonStr);
+              } catch {
+                continue;
+              }
+
+              if (evt.error) {
+                throw new AIProviderError(String(evt.error), {
+                  code: evt.code || 'AI_STREAM_ERROR',
+                  statusCode: 502,
+                  retryable: evt.retryable ?? true,
+                });
+              }
+
+              if (typeof evt.chunk === 'string' && evt.chunk.length > 0) {
+                fullText += evt.chunk;
+                if (evt.modelId) modelUsed = evt.modelId;
+                request.onToken(fullText);
+              }
+              if (evt.done) {
+                if (evt.modelId) modelUsed = evt.modelId;
+                if (evt.tokenUsage) tokenUsage = evt.tokenUsage;
+              }
+            }
+          }
+
+          clearTimeout(timeoutId);
+
+          if (fullText.trim().length > 0) {
+            return {
+              text: fullText,
+              modelId: modelUsed,
+              tokenUsage,
+              finishReason: 'stop',
+              latencyMs: Date.now() - start,
+              confidenceScore: 0.99,
+              rawMetadata: { executedViaServerGeminiStream: true },
+            };
+          }
+
+          throw new AIProviderError('The AI provider returned an empty stream response.', {
+            code: 'AI_EMPTY_RESPONSE',
+            statusCode: 502,
+            retryable: true,
+          });
+        }
+
+        // Non-SSE JSON response from /api/ai/stream (likely error payload)
+        let errPayload: any = null;
+        try {
+          errPayload = await res.json();
+        } catch {
+          errPayload = null;
+        }
+        clearTimeout(timeoutId);
+        throw new AIProviderError(
+          errPayload?.error || `AI service returned HTTP ${res.status}.`,
+          {
+            code: errPayload?.code || 'AI_HTTP_ERROR',
+            statusCode: res.status || 502,
+            retryable: errPayload?.retryable ?? res.status >= 500,
+          }
+        );
+      }
+
+      // Non-streaming path (/api/ai/generate)
+      const res = await fetch(`${baseUrl}/api/ai/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: request.prompt,
+          history: request.history,
+          systemInstruction: request.systemInstruction,
+          attachments: serializedAttachments,
+          voiceMode: request.voiceMode,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+
+      if (res.ok && data?.success && typeof data.text === 'string' && data.text.trim().length > 0) {
+        return {
+          text: data.text,
+          modelId: data.modelId || this.metadata.id,
+          tokenUsage: data.tokenUsage || {
+            promptTokens: Math.ceil(request.prompt.length / 4),
+            completionTokens: Math.ceil(data.text.length / 4),
+            totalTokens: Math.ceil((request.prompt.length + data.text.length) / 4),
+          },
+          finishReason: 'stop',
+          latencyMs: Date.now() - start,
+          confidenceScore: 0.99,
+          rawMetadata: { executedViaServerGeminiProxy: true },
+        };
+      }
+
+      throw new AIProviderError(
+        data?.error || `AI service returned HTTP ${res.status}.`,
+        {
+          code: data?.code || 'AI_HTTP_ERROR',
+          statusCode: res.status || 502,
+          retryable: data?.retryable ?? res.status >= 500,
+        }
+      );
+    } catch (err: any) {
+      clearTimeout(timeoutId);
+      if (err instanceof AIProviderError || err?.isAIProviderError) {
+        throw err;
+      }
+      if (request.abortSignal?.aborted) {
+        throw new AIProviderError('Request was cancelled.', {
+          code: 'AI_ABORTED',
+          statusCode: 499,
+          retryable: false,
+        });
+      }
+      const isTimeout = err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('abort');
+      throw new AIProviderError(
+        isTimeout
+          ? 'The AI provider took too long to respond. Please try again.'
+          : 'Unable to connect to the AI provider. Please check your connection and retry.',
+        {
+          code: isTimeout ? 'AI_TIMEOUT' : 'AI_NETWORK_ERROR',
+          statusCode: isTimeout ? 504 : 503,
+          retryable: true,
+        }
+      );
+    } finally {
+      request.abortSignal?.removeEventListener('abort', onExternalAbort);
+    }
   }
 }

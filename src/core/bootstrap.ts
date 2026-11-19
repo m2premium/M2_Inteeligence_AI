@@ -29,6 +29,7 @@ import { UniversalApiDiscoveryEngine } from './engines/UniversalApiDiscoveryEngi
 import { SharedM2ApiBridge } from './api/SharedM2ApiBridge.js';
 import { CoreOrchestratorEngine } from './engines/CoreOrchestratorEngine.js';
 import { OptimizationEngine } from './optimization/OptimizationEngine.js';
+import { ChildTrackingModuleEngine } from './engines/ChildTrackingModuleEngine.js';
 
 export interface BootstrapResult {
   readonly success: boolean;
@@ -86,6 +87,7 @@ export async function bootstrapM2System(): Promise<BootstrapResult> {
         new UniversalApiDiscoveryEngine(), // Phase 22 Universal API Discovery & Onboarding Layer (Layer 23)
         new CoreOrchestratorEngine(), // Phase 18 Core Integration & Orchestration Engine (Layer 21)
         new OptimizationEngine(), // Phase 21 Performance & Resource Optimization Engine (Layer 22)
+        new ChildTrackingModuleEngine(), // Layer 24: M2 Universal Child Tracking Module (Portable)
       ];
 
       // 2. Register every engine into the Dependency Inversion container

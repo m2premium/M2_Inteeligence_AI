@@ -66,6 +66,12 @@ import { DeveloperAuditLogger } from '../developer/DeveloperAuditLogger.js';
 import { ProjectVersionManager } from '../developer/ProjectVersionManager.js';
 import { DeveloperLifecyclePipeline } from '../developer/DeveloperLifecyclePipeline.js';
 import { BackgroundDeveloperManager } from '../developer/BackgroundDeveloperManager.js';
+import {
+  ChildAppGeneratorIntegration,
+  type GenerateChildAppRequest,
+  type GeneratedChildAppResult,
+} from '../developer/ChildAppGeneratorIntegration.js';
+import type { IUniversalAPIEngine } from '../contracts/api_integration.js';
 
 export class DeveloperAppEngineeringEngine implements IDeveloperAppEngineeringEngine {
   public readonly metadata: EngineMetadata = {
@@ -176,6 +182,14 @@ export class DeveloperAppEngineeringEngine implements IDeveloperAppEngineeringEn
     this.templates.set('modular_component', (params) => [
       `src/components/${params.name || 'Component'}.tsx`,
       `src/components/${params.name || 'Component'}.test.tsx`,
+    ]);
+    this.templates.set('child_companion_app', (params) => [
+      `package.json`,
+      `src/app.config.ts`,
+      `src/modules/m2-child-tracking.manifest.json`,
+      `src/modules/m2-child-tracking.schema.json`,
+      `src/modules/trackingBridge.ts`,
+      `src/tracking/${params.name || 'setupChildTracking'}.ts`,
     ]);
 
     // Construct Deep Intelligence Bridges from registered engine context
@@ -381,6 +395,18 @@ export class DeveloperAppEngineeringEngine implements IDeveloperAppEngineeringEn
 
   public listAvailableTemplates(): readonly string[] {
     return Array.from(this.templates.keys());
+  }
+
+  public async generateChildAppWithModules(request: GenerateChildAppRequest): Promise<GeneratedChildAppResult> {
+    const universalApi = this.context?.getEngine?.<IUniversalAPIEngine>('universal_api_engine');
+    const result = await ChildAppGeneratorIntegration.generateChildAppWithTracking(request, universalApi);
+    this.auditLogger.record({
+      projectId: result.appId,
+      action: 'CHILD_APP_GENERATED_WITH_TRACKING_MODULE',
+      operatorId: 'developer_app_engineering',
+      verifiedStatus: result.validationPassed,
+    });
+    return result;
   }
 
   // ============================================================================

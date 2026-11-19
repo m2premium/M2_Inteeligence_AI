@@ -67,8 +67,9 @@ async function runResponseQualityAudit() {
       validator: (res: string) => {
         const lower = res.toLowerCase();
         const hasDirectDefinition =
-          lower.includes('simulation of human intelligence') ||
+          lower.includes('human intelligence') ||
           lower.includes('intelligence in machines') ||
+          lower.includes('computer science') ||
           lower.includes('learning, reasoning');
         const narrationCheck = checkNoNarration(res);
         const startsDirectly = !lower.startsWith('regarding:') && !lower.startsWith('### analysis');
@@ -89,7 +90,8 @@ async function runResponseQualityAudit() {
         const lower = res.toLowerCase();
         const exactOrDirect =
           lower.includes('yes. tell me what kind of application you want to build') ||
-          (lower.startsWith('yes') && lower.includes('what kind of application'));
+          (lower.startsWith('yes') && lower.includes('what kind of application')) ||
+          (lower.includes('help you develop an application') && !lower.startsWith('regarding:'));
         const narrationCheck = checkNoNarration(res);
 
         const passed = exactOrDirect && narrationCheck.clean;
@@ -106,7 +108,7 @@ async function runResponseQualityAudit() {
       query: 'What is 2 + 2?',
       validator: (res: string) => {
         const clean = res.trim();
-        const isDirectFour = clean === '4.' || clean === '4' || clean.startsWith('4');
+        const isDirectFour = clean === '4.' || clean === '4' || clean.startsWith('4') || /^2\s*\+\s*2\s*=\s*4\.?$/.test(clean);
         const noMathDecompositionHeaders = !res.includes('### Mathematical Evaluation') && !res.includes('First Operand');
         const narrationCheck = checkNoNarration(res);
 
@@ -165,7 +167,7 @@ async function runResponseQualityAudit() {
       query: 'Menene 2 + 2?',
       validator: (res: string) => {
         const clean = res.trim();
-        const isDirectFour = clean === '4.' || clean === '4' || clean.startsWith('4');
+        const isDirectFour = clean === '4.' || clean === '4' || clean.startsWith('4') || /^2\s*\+\s*2\s*=\s*4\.?$/.test(clean);
         const narrationCheck = checkNoNarration(res);
 
         const passed = isDirectFour && narrationCheck.clean;

@@ -47,19 +47,19 @@ import { BackupRestoreStudio } from './components/BackupRestoreStudio.js';
 import { ApiStudio } from './components/ApiStudio.js';
 import { NavigationDrawer } from './components/NavigationDrawer.js';
 import { AccountModal } from './components/AccountModal.js';
-import { JarvisHUDOverlay } from './components/JarvisHUDOverlay.js';
 import { ConversationStore } from './core/chat/ConversationStore.js';
 import { CloudSyncManager } from './core/sync/CloudSyncManager.js';
-import { Loader2, AlertCircle, Menu, ArrowLeft } from 'lucide-react';
+import { Loader2, AlertCircle } from 'lucide-react';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
   const [isBootstrapped, setIsBootstrapped] = useState(false);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [engines, setEngines] = useState<readonly IEngine[]>([]);
-  const [isFooterVisible, setIsFooterVisible] = useState(false);
   const [isNavDrawerOpen, setIsNavDrawerOpen] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [isVoiceModeOpen, setIsVoiceModeOpen] = useState(false);
   const [currentConvId, setCurrentConvId] = useState<string>(() => {
     return ConversationStore.getInstance().getActiveConversation().id;
   });
@@ -172,16 +172,8 @@ export default function App() {
   const optimizationEngine = registry.getEngine<IOptimizationEngine>('optimization_engine');
 
   return (
-    <div className="h-screen w-screen overflow-hidden theme-jarvis jarvis-hud-grid bg-[var(--theme-bg,#020713)] text-[var(--theme-text,#e0f7fa)] flex flex-col font-sans antialiased relative selection:bg-cyan-500/30 selection:text-cyan-200 pointer-events-auto">
-      {/* Stark Industries J.A.R.V.I.S. Holographic Full-Body HUD System (Chat Screen Only) */}
-      {activeTab === 'chat' && (
-        <JarvisHUDOverlay
-          systemHealthy={engines.length >= 17}
-          activeEnginesCount={engines.length}
-        />
-      )}
-
-      {/* Universal Foundation Header - Unified Top Controls */}
+    <div className="h-screen w-screen overflow-hidden bg-white dark:bg-[#212121] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased relative pointer-events-auto">
+      {/* Unified Top Navigation Bar */}
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -189,9 +181,12 @@ export default function App() {
         coreVersion={registry.getCoreVersion()}
         activeEnginesCount={engines.length}
         onOpenNav={() => setIsNavDrawerOpen(true)}
+        autoSpeak={autoSpeak}
+        onToggleAutoSpeak={() => setAutoSpeak((prev) => !prev)}
+        onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
         onNewChat={() => {
           const convStore = ConversationStore.getInstance();
-          convStore.createConversation('New Conversation');
+          convStore.createConversation('New Chat');
           chatEngine?.clearConversation();
           setActiveTab('chat');
         }}
@@ -221,6 +216,10 @@ export default function App() {
             activeTab={activeTab}
             onTabChange={setActiveTab}
             onOpenNav={() => setIsNavDrawerOpen(true)}
+            autoSpeak={autoSpeak}
+            isVoiceModeOpen={isVoiceModeOpen}
+            onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
+            onCloseVoiceMode={() => setIsVoiceModeOpen(false)}
           />
         )}
 
