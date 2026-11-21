@@ -15,6 +15,169 @@ export interface KnowledgeEntry {
 export class UniversalKnowledgeBase {
   public static readonly ENTRIES: readonly KnowledgeEntry[] = [
     // ------------------------------------------------------------------------
+    // 0. M2 INTELLIGENCE AI IDENTITY, M2 MASTER BRIEF HISTORY & OWNERSHIP
+    // ------------------------------------------------------------------------
+    {
+      keywords: [
+        'brief history of m2',
+        'history of m2',
+        'history of m2 master',
+        'history of m2 intelligence',
+        'history of m2 intelligence ai',
+        'history of m2 software',
+        'history of m2 master software',
+        'm2 history',
+        'm2 brief history',
+        'm2 master history',
+        'biography of m2 master',
+        'story of m2',
+        'who is m2 master',
+        'about m2 master',
+        'm2 master software',
+        'm2 apps',
+        'tarihin m2',
+        'tarihin m2 master',
+        'tarihin m2 intelligence',
+        'tarihin m2 software',
+        'takaitaccen tarihin m2',
+        'labarin m2',
+        'where does m2 master live',
+        'where is m2 master from',
+        'm2 master contact',
+        'contact m2 master',
+        'm2 master email',
+        'lambar sadarwa ta m2',
+        'adireshin m2 master',
+      ],
+      answerEn:
+        '### Brief History of M2 & M2 Master\n\n' +
+        '**M2 Master** is a software developer and the founder, creator, and owner of **M2 Master Software**, **M2 Intelligence AI**, and the **M2** suite of applications.\n\n' +
+        '- **Roots & Location**: Based in **Nigeria** — specifically in **Talata Mafara** (**Birnin Ruwa** area), **Zamfara State**.\n' +
+        '- **Dedication & Vision**: Known as a committed lifelong learner deeply dedicated to **Artificial Intelligence**, software engineering, and building intelligent, multilingual digital tools accessible to people everywhere.\n' +
+        '- **Ecosystem**: Under **M2 Master Software**, he develops **M2 Intelligence AI** alongside other **M2** applications focused on practical problem-solving, coding mastery, and smart connectivity.\n' +
+        '- **Official Contact**: `m2premium.bus@gmail.com`',
+      answerHa:
+        '### Takaitaccen Tarihin M2 da M2 Master\n\n' +
+        '**M2 Master** kwararren mai gina manhajojin kwamfuta (software developer) ne, kuma shi ne wanda ya kafa, ya kirkiro, kuma ya mallaki **M2 Master Software**, **M2 Intelligence AI**, da sauran manhajojin **M2 Apps**.\n\n' +
+        '- **Asali da Wurin Zama**: Yana zaune ne a **Najeriya**, a Jihar **Zamfara**, cikin garin **Talata Mafara**, a yankin **Birnin Ruwa**.\n' +
+        '- **Sadaukarwa da Neman Ilimi**: Hazikin mai neman ilimi ne (lifelong learner) wanda ya sadaukar da kansa ga bincike da gina fasahar **Artificial Intelligence (AI)** da manhajoji masu basira don taimakawa al\'umma a yaruka daban-daban ciki har da Hausa da Turanci.\n' +
+        '- **Manhajoji**: A karkashin **M2 Master Software**, yana gina **M2 Intelligence AI** da sauran aikace-aikacen **M2** masu amfani da fasahar zamani.\n' +
+        '- **Adireshin Sadarwa (Contact)**: `m2premium.bus@gmail.com`',
+      answerFr:
+        '### Bref historique de M2 et M2 Master\n\n' +
+        '**M2 Master** est développeur logiciel, fondateur et propriétaire de **M2 Master Software**, **M2 Intelligence AI** et des autres applications **M2**.\n\n' +
+        '- **Localisation**: Basé au **Nigéria**, dans l\'État de **Zamfara**, à **Talata Mafara** (quartier **Birnin Ruwa**).\n' +
+        '- **Engagement**: Apprenant passionné et dévoué à l\'**intelligence artificielle (AI)** et à l\'innovation logicielle.\n' +
+        '- **Contact officiel**: `m2premium.bus@gmail.com`',
+      answerAr:
+        '### نبذة تاريخية عن M2 و M2 Master\n\n' +
+        '**M2 Master** مطوّر برمجيات ومؤسس ومبتكر ومالك شركة **M2 Master Software** ونظام **M2 Intelligence AI** وبقية تطبيقات **M2**.\n\n' +
+        '- **الموقع**: يقيم في **نيجيريا**، بولاية **زامفارا (Zamfara State)**، في مدينة **تالاتا مافارا (Talata Mafara)**، بمنطقة **بيرنين روا (Birnin Ruwa)**.\n' +
+        '- **الشغف والتعلم**: باحث ومتعلم شغوف ومكرّس جهوده في مجال **الذكاء الاصطناعي (AI)** وهندسة البرمجيات وبناء تطبيقات ذكية متعددة اللغات.\n' +
+        '- **البريد الرسمي للتواصل**: `m2premium.bus@gmail.com`',
+    },
+    {
+      keywords: [
+        'who is the founder',
+        'who is your founder',
+        'who founded m2',
+        'who founded m2 intelligence',
+        'who founded m2 intelligence ai',
+        'founder of m2',
+        'founder of m2 intelligence',
+        'founder of m2 intelligence ai',
+        'who is the creator',
+        'who is your creator',
+        'who created you',
+        'who created m2',
+        'who created m2 intelligence',
+        'who created m2 intelligence ai',
+        'who made you',
+        'who built you',
+        'who developed you',
+        'who designed you',
+        'who is the owner',
+        'who owns you',
+        'who owns m2',
+        'who owns m2 intelligence',
+        'who owns m2 intelligence ai',
+        'owner of m2',
+        'owner of m2 intelligence',
+        'owner of m2 intelligence ai',
+        'm2 master',
+        'wanene ya kirkiro ka',
+        'wa ya kirkiro ka',
+        'wanene ya kirkiro m2',
+        'wa ya kirkiri m2',
+        'wanene ya gina ka',
+        'wa ya kafa m2',
+        'wanene mai m2',
+        'wanene shugaban m2',
+        'wanene m2 master',
+        'qui est le fondateur',
+        'qui est ton créateur',
+        'qui possède m2 intelligence',
+        'من هو مؤسس',
+        'من أنشأك',
+        'من مالك',
+      ],
+      answerEn:
+        '**M2 Master** is the founder, creator, and owner of **M2 Master Software**, **M2 Intelligence AI**, and the **M2** suite of applications.\n\nHe is a dedicated software developer and lifelong AI learner based in the **Birnin Ruwa** area of **Talata Mafara**, **Zamfara State, Nigeria** (`m2premium.bus@gmail.com`).',
+      answerHa:
+        '**M2 Master** shi ne wanda ya kafa, ya kirkiro, kuma ya mallaki **M2 Master Software**, **M2 Intelligence AI**, da sauran manhajojin **M2 Apps**.\n\nKwararren mai gina manhajoji ne (software developer) kuma mai himma a fannin neman ilimi da bunkasa fasahar **AI**, wanda ke zaune a yankin **Birnin Ruwa**, garin **Talata Mafara**, Jihar **Zamfara, Najeriya** (`m2premium.bus@gmail.com`).',
+      answerFr:
+        '**M2 Master** est le fondateur, créateur et propriétaire de **M2 Master Software**, **M2 Intelligence AI** et des applications **M2** (basé à Talata Mafara, État de Zamfara, Nigéria · `m2premium.bus@gmail.com`).',
+      answerAr:
+        '**M2 Master** هو المؤسس والمبتكر والمالك لشركة **M2 Master Software** ونظام **M2 Intelligence AI** وتطبيقات **M2** (يقيم في تالاتا مافارا، ولاية زامفارا، نيجيريا · `m2premium.bus@gmail.com`).',
+    },
+    {
+      keywords: [
+        'tell me about you',
+        'tell me about yourself',
+        'who are you',
+        'what are you',
+        'what can you do',
+        'about m2',
+        'm2 intelligence',
+        'hlo m2',
+        'hello m2',
+        'hi m2',
+        'wanene kai',
+        'wacece kai',
+        'menene kai',
+        'gayamin game da kai',
+        'me zaka iya yi',
+        'me kake yi',
+      ],
+      answerEn:
+        'I am **M2 Intelligence AI**, founded, created, and owned by **M2 Master** — a multilingual conversational assistant, software engineering partner, and research companion.\n\nHere is how I can help you right away:\n1. **Coding & Engineering (Every Language)**: Write, debug, refactor, and explain TypeScript, JavaScript, Python, React, Go, Rust, Java, Kotlin, Swift, C/C++, C#, PHP, SQL, Bash, HTML/CSS, and full-stack architectures.\n2. **Global Languages & Fluency**: Converse naturally in Hausa, English, Arabic, French, Yoruba, Igbo, Swahili, Spanish, and dozens of other languages.\n3. **Knowledge, Research & Analysis**: Answer questions accurately on science, history, business, and technology, and analyze uploaded photos, camera shots, PDFs, ZIP archives, and code files.\n4. **Honest & Context-Aware**: I keep track of our conversation across turns, verify details when web research is available, and stay transparent rather than guessing.',
+      answerHa:
+        'Ni ne **M2 Intelligence AI**, wanda **M2 Master** ya kafa, ya kirkiro, kuma ya mallaka — abokin tattaunawa mai basira, kwararren mataimakin coding da fasaha, kuma mai binciken ilimi a yaruka daban-daban.\n\nAbin da zan iya taimaka maka da shi nan take:\n1. **Rubutu da Gyaran Code (Kowane Yare)**: Zan iya rubutawa, gyarawa, ko bayyana maka coding a Python, TypeScript, JavaScript, React, Java, Kotlin, C++, Go, Rust, PHP, SQL, HTML/CSS, da sauransu.\n2. **Kowane Yare a Duniya**: Ina magana da fahimtar Hausa, Turanci, Larabci, Faransanci, Yarbanci, Igbo, Swahili, da sauran yarukan duniya sosai.\n3. **Bincike, Hotuna da Takardu**: Ka turo min hoto (Camera ko Photos), PDF, takardu, ko fayilolin code domin in bincika in baka cikakken bayani.\n4. **Gaskiya da Rike Tarihi**: Ina bin tarihin tattaunawarmu mataki-mataki kuma ina bayar da sahihan bayanai ba tare da kirkirar karya ba.',
+      answerFr:
+        'Je suis **M2 Intelligence AI**, fondé, créé et détenu par **M2 Master** — un assistant conversationnel multilingue, expert en programmation (tous langages) et compagnon de recherche capable d\'analyser du texte, du code, des images et des documents.',
+      answerAr:
+        'أنا **M2 Intelligence AI**، الذي أسسه وأنشأه ويملكه **M2 Master** — مساعد ذكي متعدد اللغات وخبير في البرمجة بمختلف لغاتها والبحث والتحليل. أستطيع مساعدتك في كتابة وتصحيح الأكواد، وفهم الصور والملفات، والإجابة بوضوح باللغة العربية والهوسا والإنجليزية وغيرها.',
+    },
+    {
+      keywords: [
+        'what is google',
+        'who is google',
+        'tell me about google',
+        'about google',
+        'google',
+        'menene google',
+        'mi ake nufi da google',
+      ],
+      answerEn:
+        '**Google** is a global technology company founded in 1998 by Larry Page and Sergey Brin, best known for Google Search—the world\'s most widely used search engine.\n\nBeyond search, Google builds core internet platforms and developer technologies including Android, Chrome, YouTube, Gmail, Google Maps, Google Cloud, and Gemini multimodal AI models.',
+      answerHa:
+        '**Google** babban kamfanin fasaha ne na duniya wanda Larry Page da Sergey Brin suka kafa a shekarar 1998, wanda aka fi sani da babbar manhajar binciken bayanai a intanet (Google Search).\n\nBayan bincike, Google ya mallaki manhajoji da fasahohi kamar Android, Chrome, YouTube, Gmail, Google Maps, Google Cloud, da tsarin basirar na\'ura na Gemini.',
+      answerFr:
+        'Google est une entreprise technologique mondiale fondée en 1998 par Larry Page et Sergey Brin, célèbre pour son moteur de recherche ainsi que pour Android, Chrome, YouTube, Google Cloud et Gemini.',
+      answerAr:
+        'جوجل (Google) هي شركة تقنية عالمية تأسست عام 1998 على يد لاري بايج وسيرغي برين، وتشتهر بمحرك البحث الأشهر عالمياً بالإضافة إلى أنظمة Android وChrome وYouTube وGoogle Cloud ونماذج Gemini للذكاء الاصطناعي.',
+    },
+    // ------------------------------------------------------------------------
     // 1. AI, COMPUTING & DATA SCIENCE
     // ------------------------------------------------------------------------
     {
@@ -275,11 +438,20 @@ export class UniversalKnowledgeBase {
         'Afrika ita ce nahiyar ta biyu mafi girma da yawan jama\'a a duniya, mai dauke da kasashe 54 masu dimbin arziki, kabilu, da yaruka daban-daban.',
     },
     {
-      keywords: ['hausa', 'harshen hausa'],
+      keywords: [
+        'what is hausa',
+        'hausa language',
+        'harshen hausa',
+        'yaren hausa',
+        'menene hausa',
+        'tell me about hausa',
+        'about hausa',
+        'hausa',
+      ],
       answerEn:
-        'Hausa is one of Africa\'s most widely spoken languages, with over 80 million native and second-language speakers primarily across Northern Nigeria, Niger, and West Africa.',
+        'Hausa is one of Africa\'s most widely spoken Chadic Afroasiatic languages, with over 80 million native and second-language speakers primarily across Northern Nigeria, Niger, Ghana, Chad, Cameroon, and Sudan, backed by rich literary, journalistic, and oral traditions.',
       answerHa:
-        'Harshen Hausa yana daya daga cikin manyan yarukan Afirka da mutane sama da miliyan 80 ke magana da shi a Arewacin Najeriya, Nijar, Ghana, da sauran kasashe, mai cike da dadadden tarihi da al\'adu.',
+        'Harshen Hausa yana daya daga cikin manyan yarukan Afirka da mutane sama da miliyan 80 ke magana da shi a Arewacin Najeriya, Nijar, Ghana, Kamaru, da Sudan, mai cike da dadadden tarihi, adabi, da al\'adu.',
     },
     {
       keywords: ['kano', 'birnin kano'],
@@ -318,19 +490,39 @@ export class UniversalKnowledgeBase {
   ];
 
   /**
-   * Search knowledge base by matching tokens with fuzzy scoring and intent boosting
+   * Search knowledge base by matching tokens with typo tolerance, language-modifier stripping, and intent boosting
    */
   public static query(prompt: string, lang: 'ha' | 'en' | 'fr' | 'ar' = 'en'): string | null {
     const lower = prompt.toLowerCase().trim();
-    const cleanLower = lower.replace(/[?!.,;:]+$/, '').trim();
+    const cleanLower = lower
+      .replace(/[?!.,;:]+$/g, '')
+      // Common spelling variants & typos
+      .replace(/\borisis\b/g, 'osiris')
+      .replace(/\bosirus\b/g, 'osiris')
+      .replace(/\bchartgpt\b/g, 'chatgpt')
+      .replace(/\bminene\b/g, 'menene')
+      .replace(/\bmine\s+ne\b/g, 'menene')
+      .replace(/\bgayamin\b/g, 'gaya min')
+      .replace(/\bfadamin\b/g, 'fada min')
+      .trim();
+
+    // Remove target-language translation suffixes ("da hausa", "in hausa", "to english") when checking subject keywords
+    const subjectWithoutLangModifier = cleanLower
+      .replace(/\b(da|a|in|to|into)\s+(hausa|turanci|english|french|faransanci|arabic|larabci)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
 
     // Normalizations for plurals and common title synonyms
-    const normalized = cleanLower
+    const normalized = (subjectWithoutLangModifier || cleanLower)
       .replace(/\bapis\b/g, 'api')
       .replace(/\bsheikh\b/g, 'shehu')
-      .replace(/\bwho\s+(was|is)\s+/g, '');
+      .replace(/^(who|what)\s+(was|is|were|are)\s+/g, '')
+      .replace(/^(tell\s+me\s+about|explain|describe|menene|mecece|mi\s+ake\s+nufi\s+da|me\s+ake\s+nufi\s+da|wanene|wacece)\s+/g, '')
+      .trim();
 
     const hasStepByStepIntent = cleanLower.includes('step by step') || cleanLower.includes('mataki');
+    const targetsExternalEntityForFounder =
+      /\b(founder|creator|owner)\s+of\s+(?!m2\b|this\s+(?:ai|app|assistant|system)\b)[a-z0-9]/i.test(cleanLower);
 
     let bestMatch: KnowledgeEntry | null = null;
     let highestScore = 0;
@@ -338,21 +530,49 @@ export class UniversalKnowledgeBase {
     for (const entry of UniversalKnowledgeBase.ENTRIES) {
       let score = 0;
       const isStepByStepEntry = entry.keywords.some((k) => k.includes('step by step') || k.includes('mataki'));
+      const isHausaLangEntry = entry.keywords.includes('harshen hausa');
+      const isM2MasterEntry = entry.keywords.includes('m2 master');
+
+      if (isM2MasterEntry && targetsExternalEntityForFounder) {
+        continue;
+      }
 
       for (const kw of entry.keywords) {
-        if (cleanLower === kw || normalized === kw) {
+        // Prevent generic "da hausa" / "in hausa" modifiers from matching the "Hausa language" article
+        if (isHausaLangEntry && kw === 'hausa') {
+          const explicitHausaTopic = /\b(harshen\s+hausa|yaren\s+hausa|what\s+is\s+hausa|menene\s+hausa|about\s+hausa|hausa\s+language)\b/.test(
+            cleanLower
+          );
+          if (!explicitHausaTopic && normalized !== 'hausa') {
+            continue;
+          }
+        }
+
+        // Prevent "who is the founder of SpaceX" from substring-matching unqualified 'who is the founder'
+        if (isM2MasterEntry && (kw === 'who is the founder' || kw === 'who is the creator' || kw === 'who is the owner')) {
+          if (cleanLower !== kw && normalized !== kw && !/\b(m2|you|your|this\s+(?:ai|app|assistant|system))\b/i.test(cleanLower)) {
+            continue;
+          }
+        }
+
+        if (cleanLower === kw || normalized === kw || subjectWithoutLangModifier === kw) {
           score += 100;
         } else if (kw.length <= 3) {
           const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          if (new RegExp(`\\b${escaped}\\b`, 'i').test(cleanLower)) {
-            score += kw.length * 4;
+          const regex = new RegExp(`\\b${escaped}\\b`, 'i');
+          if (regex.test(subjectWithoutLangModifier) || regex.test(normalized)) {
+            score += kw.length * 5;
           }
-        } else if (cleanLower.startsWith(kw) || cleanLower.includes(kw) || normalized.includes(kw)) {
+        } else if (
+          subjectWithoutLangModifier.startsWith(kw) ||
+          subjectWithoutLangModifier.includes(kw) ||
+          normalized.includes(kw)
+        ) {
           score += kw.length * 3;
         } else {
           const kwWords = kw.split(/\s+/);
           const matchedWords = kwWords.filter(
-            (w) => w.length >= 3 && (cleanLower.includes(w) || normalized.includes(w))
+            (w) => w.length >= 3 && (subjectWithoutLangModifier.includes(w) || normalized.includes(w))
           );
           if (matchedWords.length === kwWords.length && kwWords.length >= 2) {
             score += kw.length * 2;
@@ -360,7 +580,6 @@ export class UniversalKnowledgeBase {
         }
       }
 
-      // Intent boosting: if the user explicitly requested "step by step", prioritize the deep step-by-step entry
       if (hasStepByStepIntent && isStepByStepEntry) {
         score += 60;
       }

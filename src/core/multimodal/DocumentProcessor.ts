@@ -23,19 +23,37 @@ export class DocumentProcessor {
     let pageCount = 1;
     let format: DocumentMetadata['documentFormat'] = 'text';
 
-    if (mimeType.includes('pdf') || name.toLowerCase().endsWith('.pdf')) {
+    const lowerName = name.toLowerCase();
+    const codeExtensions = [
+      '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.java', '.kt', '.kts',
+      '.swift', '.c', '.cpp', '.cc', '.cxx', '.h', '.hpp', '.cs', '.go', '.rs',
+      '.rb', '.php', '.html', '.htm', '.css', '.scss', '.sass', '.sql', '.sh',
+      '.bash', '.zsh', '.dart', '.sol', '.yaml', '.yml', '.toml', '.xml', '.r',
+      '.lua', '.scala', '.pl', '.vue', '.svelte', '.graphql', '.proto', '.env'
+    ];
+    const isCodeFile =
+      codeExtensions.some((ext) => lowerName.endsWith(ext)) ||
+      mimeType.includes('javascript') ||
+      mimeType.includes('typescript') ||
+      mimeType.includes('python') ||
+      mimeType.includes('x-sh');
+
+    if (mimeType.includes('pdf') || lowerName.endsWith('.pdf')) {
       format = 'pdf';
       const extracted = this.extractPdfTextAndPages(data);
       textContent = extracted.text;
       pageCount = extracted.pages;
-    } else if (mimeType.includes('markdown') || name.toLowerCase().endsWith('.md')) {
+    } else if (mimeType.includes('markdown') || lowerName.endsWith('.md')) {
       format = 'markdown';
       textContent = isBuffer ? new TextDecoder('utf-8').decode(data as ArrayBuffer) : (data as string);
-    } else if (mimeType.includes('json') || name.toLowerCase().endsWith('.json')) {
+    } else if (mimeType.includes('json') || lowerName.endsWith('.json')) {
       format = 'json';
       textContent = isBuffer ? new TextDecoder('utf-8').decode(data as ArrayBuffer) : (data as string);
-    } else if (mimeType.includes('csv') || name.toLowerCase().endsWith('.csv')) {
+    } else if (mimeType.includes('csv') || lowerName.endsWith('.csv')) {
       format = 'csv';
+      textContent = isBuffer ? new TextDecoder('utf-8').decode(data as ArrayBuffer) : (data as string);
+    } else if (isCodeFile) {
+      format = 'code';
       textContent = isBuffer ? new TextDecoder('utf-8').decode(data as ArrayBuffer) : (data as string);
     } else {
       format = 'text';

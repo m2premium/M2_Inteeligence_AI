@@ -392,8 +392,8 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
   return (
     <div className="space-y-4">
       {/* 1. TOP HERO & PIVOT CONTROLLER BANNER */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-4 border-b border-stone-100 dark:border-stone-800">
+      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 mb-4 border-b border-stone-300 dark:border-stone-800">
           <div className="flex items-start space-x-3">
             <div className="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0 mt-0.5">
               <TableIcon className="w-5 h-5" />
@@ -403,11 +403,11 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                 <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100">
                   Interactive Pivot Table Analysis
                 </h2>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border border-cyan-600/30 dark:border-cyan-800">
                   Live Matrix
                 </span>
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 Cross-tabulate data by selecting your category to group on and the numeric metric to aggregate.
               </p>
             </div>
@@ -419,8 +419,8 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
               onClick={() => setShowPercentages((prev) => !prev)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs ${
                 showPercentages
-                  ? 'bg-cyan-500 text-white border-cyan-500 shadow-sm'
-                  : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-750'
+                  ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
+                  : 'bg-stone-300/75 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:bg-stone-300 dark:hover:bg-stone-800'
               }`}
               title="Toggle % of Grand Total"
             >
@@ -432,12 +432,12 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
               onClick={() => setShowHeatmap((prev) => !prev)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs ${
                 showHeatmap
-                  ? 'bg-cyan-50 dark:bg-cyan-950/70 border-cyan-400 dark:border-cyan-700 text-cyan-800 dark:text-cyan-200'
-                  : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+                  ? 'bg-cyan-500/15 dark:bg-cyan-950/70 border-cyan-500/50 dark:border-cyan-700 text-cyan-900 dark:text-cyan-200'
+                  : 'bg-stone-300/75 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:bg-stone-300 dark:hover:bg-stone-800'
               }`}
               title="Toggle Heatmap Color Gradient"
             >
-              <Sparkles className="w-3.5 h-3.5 text-cyan-500" />
+              <Sparkles className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
               <span>Heatmap</span>
             </button>
 
@@ -445,27 +445,27 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
               onClick={() => setShowChart((prev) => !prev)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs ${
                 showChart
-                  ? 'bg-blue-50 dark:bg-blue-950/70 border-blue-400 dark:border-blue-700 text-blue-800 dark:text-blue-200'
-                  : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+                  ? 'bg-blue-500/15 dark:bg-blue-950/70 border-blue-500/50 dark:border-blue-700 text-blue-900 dark:text-blue-200'
+                  : 'bg-stone-300/75 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:bg-stone-300 dark:hover:bg-stone-800'
               }`}
               title="Toggle Linked Pivot Chart"
             >
-              <BarChart3 className="w-3.5 h-3.5 text-blue-500" />
+              <BarChart3 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Chart</span>
             </button>
 
             <button
               onClick={handleCopyTable}
-              className="px-3 py-1.5 text-xs font-medium rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-300 transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 text-xs font-medium rounded-xl border border-stone-400/50 dark:border-stone-700 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs"
               title="Copy Pivot Table as TSV for Excel/Sheets"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-stone-400" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />}
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
 
             <button
               onClick={handleExportCsv}
-              className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-stone-950 transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs"
               title="Export Pivot Table as CSV"
             >
               <Download className="w-3.5 h-3.5" />
@@ -475,10 +475,10 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
         </div>
 
         {/* 2. PIVOT FIELD SELECTION WELLS */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-stone-50 dark:bg-stone-850/60 p-3.5 rounded-xl border border-stone-200/80 dark:border-stone-800">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-stone-300/55 dark:bg-[#181818] p-3.5 rounded-xl border border-stone-400/50 dark:border-stone-700">
           {/* Well 1: Category to Analyse On (Rows) */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-stone-700 dark:text-stone-300 flex items-center space-x-1.5">
+            <label className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center space-x-1.5">
               <Rows className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
               <span>Category to Analyse On (Rows):</span>
             </label>
@@ -486,7 +486,7 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
               <select
                 value={rowDimension}
                 onChange={(e) => setRowDimension(e.target.value)}
-                className="w-full text-xs font-semibold bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-lg py-2 pl-2.5 pr-8 appearance-none focus:ring-2 focus:ring-cyan-500 focus:outline-none transition cursor-pointer shadow-2xs"
+                className="w-full text-xs font-semibold bg-stone-200 dark:bg-[#141414] border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg py-2 pl-2.5 pr-8 appearance-none focus:ring-2 focus:ring-cyan-500 focus:outline-none transition cursor-pointer shadow-2xs"
               >
                 <optgroup label="Categorical Dimensions">
                   {categoricalColumns.map((col) => (
@@ -507,16 +507,16 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                   </optgroup>
                 )}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 absolute right-2.5 top-2.5 pointer-events-none" />
             </div>
-            <div className="text-[10px] text-stone-500 dark:text-stone-400">
+            <div className="text-[10px] text-stone-600 dark:text-stone-400">
               Primary grouping dimension
             </div>
           </div>
 
           {/* Well 2: Secondary Category (Columns / Breakdown) */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-stone-700 dark:text-stone-300 flex items-center space-x-1.5">
+            <label className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center space-x-1.5">
               <Columns className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Secondary Category (Columns):</span>
             </label>
@@ -524,7 +524,7 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
               <select
                 value={colDimension}
                 onChange={(e) => setColDimension(e.target.value)}
-                className="w-full text-xs font-semibold bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-lg py-2 pl-2.5 pr-8 appearance-none focus:ring-2 focus:ring-blue-500 focus:outline-none transition cursor-pointer shadow-2xs"
+                className="w-full text-xs font-semibold bg-stone-200 dark:bg-[#141414] border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg py-2 pl-2.5 pr-8 appearance-none focus:ring-2 focus:ring-blue-500 focus:outline-none transition cursor-pointer shadow-2xs"
               >
                 <option value="none">(None - Single Breakdown)</option>
                 <optgroup label="Categorical Dimensions">
@@ -548,16 +548,16 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                   </optgroup>
                 )}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 absolute right-2.5 top-2.5 pointer-events-none" />
             </div>
-            <div className="text-[10px] text-stone-500 dark:text-stone-400">
+            <div className="text-[10px] text-stone-600 dark:text-stone-400">
               Cross-tabulation columns
             </div>
           </div>
 
           {/* Well 3: Data to Analyse (Value Metric) */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-stone-700 dark:text-stone-300 flex items-center space-x-1.5">
+            <label className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center space-x-1.5">
               <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Data to Analyse (Metric):</span>
             </label>
@@ -565,7 +565,7 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
               <select
                 value={valueMetric}
                 onChange={(e) => setValueMetric(e.target.value)}
-                className="w-full text-xs font-semibold bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-lg py-2 pl-2.5 pr-8 appearance-none focus:ring-2 focus:ring-emerald-500 focus:outline-none transition cursor-pointer shadow-2xs"
+                className="w-full text-xs font-semibold bg-stone-200 dark:bg-[#141414] border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg py-2 pl-2.5 pr-8 appearance-none focus:ring-2 focus:ring-emerald-500 focus:outline-none transition cursor-pointer shadow-2xs"
               >
                 <optgroup label="Numeric Metrics">
                   {numericColumns.map((col) => (
@@ -586,16 +586,16 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                   </optgroup>
                 )}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-stone-400 absolute right-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 absolute right-2.5 top-2.5 pointer-events-none" />
             </div>
-            <div className="text-[10px] text-stone-500 dark:text-stone-400">
+            <div className="text-[10px] text-stone-600 dark:text-stone-400">
               Numeric values to calculate
             </div>
           </div>
 
           {/* Well 4: Aggregation Function */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-stone-700 dark:text-stone-300 flex items-center space-x-1.5">
+            <label className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center space-x-1.5">
               <Sigma className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
               <span>Calculation (Aggregation):</span>
             </label>
@@ -609,8 +609,8 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                     onClick={() => setAggFunc(fn)}
                     className={`py-2 text-[11px] font-bold uppercase rounded-lg border transition-all active:scale-95 duration-150 cursor-pointer ${
                       isActive
-                        ? 'bg-purple-600 border-purple-600 text-white shadow-xs'
-                        : 'bg-white dark:bg-stone-800 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100'
+                        ? 'bg-stone-900 dark:bg-stone-100 border-stone-900 dark:border-stone-100 text-white dark:text-stone-900 shadow-xs'
+                        : 'bg-stone-200 dark:bg-[#141414] border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
                     }`}
                     title={`Calculate ${fn.toUpperCase()}`}
                   >
@@ -619,7 +619,7 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                 );
               })}
             </div>
-            <div className="text-[10px] text-stone-500 dark:text-stone-400">
+            <div className="text-[10px] text-stone-600 dark:text-stone-400">
               Formula: {aggFunc.toUpperCase()}({valueMetric})
             </div>
           </div>
@@ -628,50 +628,50 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
 
       {/* 3. PIVOT KPI SUMMARY STATS CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3.5 shadow-xs">
-          <div className="text-[11px] font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-3.5 shadow-xs">
+          <div className="text-[11px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">
             Grand Total ({aggFunc.toUpperCase()})
           </div>
           <div className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-1">
             {formatCell(pivotResult.grandTotal)}
           </div>
-          <div className="text-[10px] text-cyan-600 dark:text-cyan-400 mt-0.5">
+          <div className="text-[10px] text-cyan-700 dark:text-cyan-400 mt-0.5">
             Across {pivotResult.rowCount} distinct {rowDimension} categories
           </div>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3.5 shadow-xs">
-          <div className="text-[11px] font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-3.5 shadow-xs">
+          <div className="text-[11px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">
             Peak Category
           </div>
           <div className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-1 truncate">
             {formatCell(pivotResult.maxValue)}
           </div>
-          <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">
+          <div className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5 truncate">
             Highest category contribution
           </div>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3.5 shadow-xs">
-          <div className="text-[11px] font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-3.5 shadow-xs">
+          <div className="text-[11px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">
             Category Baseline
           </div>
           <div className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-1">
             {formatCell(pivotResult.minValue)}
           </div>
-          <div className="text-[10px] text-stone-500 dark:text-stone-400 mt-0.5">
+          <div className="text-[10px] text-stone-600 dark:text-stone-400 mt-0.5">
             Lowest category contribution
           </div>
         </div>
 
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3.5 shadow-xs">
-          <div className="text-[11px] font-medium text-stone-500 dark:text-stone-400 uppercase tracking-wider">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-3.5 shadow-xs">
+          <div className="text-[11px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">
             Matrix Dimensions
           </div>
           <div className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-1">
             {pivotResult.rowCount} × {colDimension !== 'none' ? pivotResult.colKeys.length : 1}
           </div>
-          <div className="text-[10px] text-purple-600 dark:text-purple-400 mt-0.5">
+          <div className="text-[10px] text-purple-700 dark:text-purple-400 mt-0.5">
             {colDimension !== 'none' ? `${pivotResult.colKeys.length} column split` : 'Single category vector'}
           </div>
         </div>
@@ -679,15 +679,15 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
 
       {/* 4. LINKED PIVOT VISUALIZER CHART (OPTIONAL COLLAPSIBLE) */}
       {showChart && (
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-stone-100 dark:border-stone-800">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-stone-300 dark:border-stone-800">
             <div className="flex items-center space-x-2">
-              <BarChart3 className="w-4 h-4 text-cyan-500" />
+              <BarChart3 className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               <h3 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100">
                 Pivot Visualizer: {aggFunc.toUpperCase()} of {valueMetric.replace(/_/g, ' ')} by {rowDimension}
               </h3>
             </div>
-            <span className="text-[10px] uppercase font-mono text-stone-400">
+            <span className="text-[10px] uppercase font-mono text-stone-600 dark:text-stone-400">
               Top {Math.min(15, displayedRowKeys.length)} Categories
             </span>
           </div>
@@ -695,12 +695,12 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
           <div className="w-full h-[240px] sm:h-[280px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.15} />
-                <XAxis dataKey="category" stroke="#94a3b8" fontSize={11} interval={0} angle={-25} textAnchor="end" />
-                <YAxis stroke="#94a3b8" fontSize={11} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.2} />
+                <XAxis dataKey="category" stroke="#78716c" fontSize={11} interval={0} angle={-25} textAnchor="end" />
+                <YAxis stroke="#78716c" fontSize={11} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#1c1917',
+                    backgroundColor: '#141414',
                     color: '#f5f5f4',
                     borderRadius: '8px',
                     border: '1px solid #44403c',
@@ -733,55 +733,55 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
       )}
 
       {/* 5. THE PIVOT TABLE GRID */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl shadow-xs overflow-hidden flex flex-col">
         {/* Table Search & Filter Bar */}
-        <div className="p-3 sm:p-4 border-b border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-stone-50/70 dark:bg-stone-850/40">
+        <div className="p-3 sm:p-4 border-b border-stone-300 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-stone-300/75 dark:bg-[#111111]">
           <div className="flex items-center space-x-2">
             <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 absolute left-2.5 top-2.5 pointer-events-none" />
               <input
                 type="text"
                 placeholder={`Search ${rowDimension}...`}
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                className="w-full text-xs bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500 shadow-2xs"
+                className="w-full text-xs bg-stone-200 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500 shadow-2xs"
               />
             </div>
             {searchFilter && (
               <button
                 onClick={() => setSearchFilter('')}
-                className="text-[11px] text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 underline cursor-pointer"
+                className="text-[11px] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 underline cursor-pointer"
               >
                 Clear
               </button>
             )}
           </div>
 
-          <div className="text-xs text-stone-500 dark:text-stone-400 flex items-center space-x-2">
+          <div className="text-xs text-stone-600 dark:text-stone-400 flex items-center space-x-2">
             <span>
               Showing <strong>{displayedRowKeys.length}</strong> of {pivotResult.rowCount} categories
             </span>
             <span>•</span>
-            <span className="font-mono text-[11px] text-cyan-600 dark:text-cyan-400">
+            <span className="font-mono text-[11px] text-cyan-700 dark:text-cyan-400">
               Sorted by: {sortCol} ({sortAsc ? 'ASC' : 'DESC'})
             </span>
           </div>
         </div>
 
         {/* Scrollable Pivot Matrix */}
-        <div className="overflow-x-auto max-h-[500px] divide-y divide-stone-200 dark:divide-stone-800">
+        <div className="overflow-x-auto max-h-[500px] divide-y divide-stone-300 dark:divide-stone-800">
           <table className="w-full text-left border-collapse text-xs">
             {/* Table Header */}
-            <thead className="bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 sticky top-0 z-10 shadow-2xs">
+            <thead className="bg-stone-300/75 dark:bg-[#111111] text-stone-800 dark:text-stone-200 sticky top-0 z-10 shadow-2xs">
               <tr>
                 {/* Row Category Header */}
                 <th
                   onClick={() => handleSort('category')}
-                  className="px-3.5 py-2.5 font-bold uppercase tracking-wider text-[11px] cursor-pointer hover:bg-stone-200 dark:hover:bg-stone-750 transition-colors select-none sticky left-0 bg-stone-100 dark:bg-stone-800 z-20 border-r border-stone-200 dark:border-stone-700 min-w-[160px]"
+                  className="px-3.5 py-2.5 font-bold uppercase tracking-wider text-[11px] cursor-pointer hover:bg-stone-300 dark:hover:bg-stone-800 transition-colors select-none sticky left-0 bg-stone-300 dark:bg-[#111111] z-20 border-r border-stone-300 dark:border-stone-800 min-w-[160px]"
                 >
                   <div className="flex items-center justify-between">
                     <span>{rowDimension}</span>
-                    <ArrowUpDown className="w-3 h-3 text-stone-400" />
+                    <ArrowUpDown className="w-3 h-3 text-stone-500 dark:text-stone-400" />
                   </div>
                 </th>
 
@@ -789,11 +789,11 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                 {colDimension === 'none' ? (
                   <th
                     onClick={() => handleSort('total')}
-                    className="px-3.5 py-2.5 font-bold uppercase tracking-wider text-[11px] text-right cursor-pointer hover:bg-stone-200 dark:hover:bg-stone-750 transition-colors select-none min-w-[120px]"
+                    className="px-3.5 py-2.5 font-bold uppercase tracking-wider text-[11px] text-right cursor-pointer hover:bg-stone-300 dark:hover:bg-stone-800 transition-colors select-none min-w-[120px]"
                   >
                     <div className="flex items-center justify-end space-x-1">
                       <span>{aggFunc.toUpperCase()} of {valueMetric}</span>
-                      <ArrowUpDown className="w-3 h-3 text-stone-400" />
+                      <ArrowUpDown className="w-3 h-3 text-stone-500 dark:text-stone-400" />
                     </div>
                   </th>
                 ) : (
@@ -801,13 +801,13 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                     <th
                       key={cKey}
                       onClick={() => handleSort(cKey)}
-                      className="px-3.5 py-2.5 font-bold uppercase tracking-wider text-[11px] text-right cursor-pointer hover:bg-stone-200 dark:hover:bg-stone-750 transition-colors select-none min-w-[110px]"
+                      className="px-3.5 py-2.5 font-bold uppercase tracking-wider text-[11px] text-right cursor-pointer hover:bg-stone-300 dark:hover:bg-stone-800 transition-colors select-none min-w-[110px]"
                     >
                       <div className="flex items-center justify-end space-x-1">
                         <span className="truncate max-w-[120px]" title={cKey}>
                           {cKey}
                         </span>
-                        <ArrowUpDown className="w-3 h-3 text-stone-400" />
+                        <ArrowUpDown className="w-3 h-3 text-stone-500 dark:text-stone-400" />
                       </div>
                     </th>
                   ))
@@ -817,11 +817,11 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                 {colDimension !== 'none' && (
                   <th
                     onClick={() => handleSort('total')}
-                    className="px-3.5 py-2.5 font-bold uppercase tracking-wider text-[11px] text-right bg-stone-200/70 dark:bg-stone-750/90 text-stone-900 dark:text-stone-100 cursor-pointer hover:bg-stone-300 dark:hover:bg-stone-700 transition-colors select-none min-w-[120px] border-l border-stone-300 dark:border-stone-700"
+                    className="px-3.5 py-2.5 font-bold uppercase tracking-wider text-[11px] text-right bg-stone-300 dark:bg-[#181818] text-stone-900 dark:text-stone-100 cursor-pointer hover:bg-stone-300/90 dark:hover:bg-stone-800 transition-colors select-none min-w-[120px] border-l border-stone-300 dark:border-stone-800"
                   >
                     <div className="flex items-center justify-end space-x-1">
                       <span>Total</span>
-                      <ArrowUpDown className="w-3 h-3 text-stone-500" />
+                      <ArrowUpDown className="w-3 h-3 text-stone-500 dark:text-stone-400" />
                     </div>
                   </th>
                 )}
@@ -829,12 +829,12 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
             </thead>
 
             {/* Table Body */}
-            <tbody className="divide-y divide-stone-100 dark:divide-stone-800/60 bg-white dark:bg-stone-900">
+            <tbody className="divide-y divide-stone-300/70 dark:divide-stone-800 bg-stone-200 dark:bg-[#141414]">
               {displayedRowKeys.length === 0 ? (
                 <tr>
                   <td
                     colSpan={colDimension === 'none' ? 2 : pivotResult.colKeys.length + 2}
-                    className="px-4 py-8 text-center text-stone-500 dark:text-stone-400"
+                    className="px-4 py-8 text-center text-stone-600 dark:text-stone-400"
                   >
                     No categories found matching &quot;{searchFilter}&quot;
                   </td>
@@ -847,15 +847,15 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                   return (
                     <tr
                       key={rKey}
-                      className="hover:bg-cyan-50/40 dark:hover:bg-cyan-950/20 transition-colors group"
+                      className="hover:bg-stone-300/40 dark:hover:bg-stone-800/40 transition-colors group"
                     >
                       {/* Row Label */}
-                      <td className="px-3.5 py-2 font-medium text-stone-900 dark:text-stone-100 sticky left-0 bg-white dark:bg-stone-900 group-hover:bg-cyan-50/40 dark:group-hover:bg-cyan-950/20 z-1 border-r border-stone-200 dark:border-stone-800">
+                      <td className="px-3.5 py-2 font-medium text-stone-900 dark:text-stone-100 sticky left-0 bg-stone-200 dark:bg-[#141414] group-hover:bg-stone-300/40 dark:group-hover:bg-stone-800/40 z-1 border-r border-stone-300 dark:border-stone-800">
                         <div className="flex items-center justify-between space-x-2">
                           <span className="font-semibold truncate max-w-[180px]" title={rKey}>
                             {rKey}
                           </span>
-                          <span className="text-[10px] text-stone-400 font-mono">
+                          <span className="text-[10px] text-stone-600 dark:text-stone-400 font-mono">
                             {rowPct}%
                           </span>
                         </div>
@@ -864,7 +864,7 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                       {/* Values */}
                       {colDimension === 'none' ? (
                         <td
-                          className="px-3.5 py-2 font-mono text-right text-stone-800 dark:text-stone-200 transition-colors"
+                          className="px-3.5 py-2 font-mono text-right text-stone-900 dark:text-stone-100 transition-colors"
                           style={getCellStyle(rowTotal)}
                         >
                           <div className="flex items-center justify-end space-x-2">
@@ -877,7 +877,7 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                           return (
                             <td
                               key={cKey}
-                              className="px-3.5 py-2 font-mono text-right text-stone-800 dark:text-stone-200 transition-colors"
+                              className="px-3.5 py-2 font-mono text-right text-stone-900 dark:text-stone-100 transition-colors"
                               style={getCellStyle(val)}
                             >
                               <span>{formatCell(val)}</span>
@@ -888,7 +888,7 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
 
                       {/* Row Total (for multi-column) */}
                       {colDimension !== 'none' && (
-                        <td className="px-3.5 py-2 font-mono font-bold text-right text-stone-900 dark:text-stone-100 bg-stone-50 dark:bg-stone-850 border-l border-stone-200 dark:border-stone-800">
+                        <td className="px-3.5 py-2 font-mono font-bold text-right text-stone-900 dark:text-stone-100 bg-stone-300/55 dark:bg-[#181818] border-l border-stone-300 dark:border-stone-800">
                           {formatCell(rowTotal)}
                         </td>
                       )}
@@ -899,14 +899,14 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
             </tbody>
 
             {/* Grand Total Footer */}
-            <tfoot className="bg-stone-100 dark:bg-stone-800 border-t-2 border-stone-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100 sticky bottom-0 z-10 shadow-lg">
+            <tfoot className="bg-stone-300 dark:bg-[#111111] border-t-2 border-stone-300 dark:border-stone-700 font-bold text-stone-900 dark:text-stone-100 sticky bottom-0 z-10 shadow-lg">
               <tr>
-                <td className="px-3.5 py-2.5 uppercase tracking-wider text-[11px] sticky left-0 bg-stone-100 dark:bg-stone-800 z-20 border-r border-stone-200 dark:border-stone-700">
+                <td className="px-3.5 py-2.5 uppercase tracking-wider text-[11px] sticky left-0 bg-stone-300 dark:bg-[#111111] z-20 border-r border-stone-300 dark:border-stone-800">
                   Grand Total
                 </td>
 
                 {colDimension === 'none' ? (
-                  <td className="px-3.5 py-2.5 font-mono text-right text-cyan-600 dark:text-cyan-400 font-bold">
+                  <td className="px-3.5 py-2.5 font-mono text-right text-cyan-700 dark:text-cyan-400 font-bold">
                     {formatCell(pivotResult.grandTotal)}
                   </td>
                 ) : (
@@ -921,7 +921,7 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
                 )}
 
                 {colDimension !== 'none' && (
-                  <td className="px-3.5 py-2.5 font-mono text-right text-cyan-600 dark:text-cyan-400 font-bold bg-stone-200/60 dark:bg-stone-750 border-l border-stone-300 dark:border-stone-700">
+                  <td className="px-3.5 py-2.5 font-mono text-right text-cyan-700 dark:text-cyan-400 font-bold bg-stone-300 dark:bg-[#181818] border-l border-stone-300 dark:border-stone-800">
                     {formatCell(pivotResult.grandTotal)}
                   </td>
                 )}

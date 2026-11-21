@@ -185,6 +185,21 @@ export class SyncEngine {
     };
   }
 
+  public purgeOfflineQueue(): number {
+    const count = this.queue.length;
+    this.queue = [];
+    this.status = {
+      ...this.status,
+      state: 'idle',
+      pendingQueueCount: 0,
+    };
+    this.persistQueue();
+    if (count > 0) {
+      this.logger.log('info', 'SyncEngine', `Purged ${count} queued location record(s) on deregistration.`);
+    }
+    return count;
+  }
+
   public async flushOfflineQueue(): Promise<{
     flushedCount: number;
     remainingCount: number;
@@ -195,7 +210,7 @@ export class SyncEngine {
       return { flushedCount: 0, remainingCount: 0, success: true };
     }
 
-    const batch = this.queue.map((q) => ({ ...q, connectivityStatus: 'reconnected_batch' as const }));
+    const batch = this.queue.map((q) => this.withEventId(q, 'reconnected_batch'));
     const res = await this.api.request<{ success: boolean; acceptedCount: number; lastSyncedAt: number }>({
       method: 'POST',
       path: '/locations',

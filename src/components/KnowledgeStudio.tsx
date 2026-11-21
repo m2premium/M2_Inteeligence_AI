@@ -200,33 +200,33 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
     switch (status) {
       case 'VERIFIED':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800">
             <CheckCircle2 className="w-3 h-3 mr-1" /> VERIFIED
           </span>
         );
       case 'SOURCE_SUPPORTED':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-800 border border-blue-300">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/15 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-600/30 dark:border-blue-800">
             <BookOpen className="w-3 h-3 mr-1" /> SOURCE-SUPPORTED
           </span>
         );
       case 'USER_PROVIDED':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800 border border-purple-300">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/15 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-600/30 dark:border-purple-800">
             <Tag className="w-3 h-3 mr-1" /> USER-PROVIDED
           </span>
         );
       case 'AI_GENERATED':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-600/30 dark:border-amber-800">
             <Sparkles className="w-3 h-3 mr-1" /> AI-GENERATED
           </span>
         );
       case 'UNVERIFIED':
       default:
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-stone-100 text-stone-700 border border-stone-300">
-            <AlertTriangle className="w-3 h-3 mr-1 text-stone-500" /> UNVERIFIED
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-stone-300/75 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-400/50 dark:border-stone-700">
+            <AlertTriangle className="w-3 h-3 mr-1 text-stone-600 dark:text-stone-400" /> UNVERIFIED
           </span>
         );
     }
@@ -235,54 +235,54 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center space-x-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-900 text-white font-mono">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-mono">
                 Layer 04
               </span>
-              <h2 className="text-xl font-bold text-stone-900 tracking-tight">
+              <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
                 M2 Knowledge & Research Engine
               </h2>
-              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800">
                 Phase 4 Certified
               </span>
             </div>
-            <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+            <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 leading-relaxed">
               Model-agnostic autonomous research lifecycle with multi-source provider abstraction, robots.txt authorization, cross-source contradiction detection, and cryptographic citation provenance.
             </p>
           </div>
 
           {/* Quick Metrics */}
           <div className="flex items-center space-x-3 text-xs">
-            <div className="px-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200 text-stone-700 flex items-center space-x-1.5">
-              <Database className="w-4 h-4 text-stone-500" />
-              <span>Records: <strong>{knowledgeEngine.getKnowledgeIndex().getAllRecords().length}</strong></span>
+            <div className="px-3 py-1.5 rounded-lg bg-stone-200 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 flex items-center space-x-1.5">
+              <Database className="w-4 h-4 text-stone-600 dark:text-stone-400" />
+              <span>Records: <strong className="text-stone-900 dark:text-stone-100">{knowledgeEngine.getKnowledgeIndex().getAllRecords().length}</strong></span>
             </div>
 
             <button
               onClick={toggleOnlineMode}
               className={`px-3 py-1.5 rounded-lg border flex items-center space-x-1.5 font-medium transition-colors ${
                 isOnline
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  : 'bg-amber-50 border-amber-200 text-amber-800'
+                  ? 'bg-emerald-500/15 dark:bg-emerald-950/60 border-emerald-600/30 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-amber-500/15 dark:bg-amber-950/40 border-amber-500/50 dark:border-amber-700 text-amber-800 dark:text-amber-300'
               }`}
             >
-              {isOnline ? <Wifi className="w-4 h-4 text-emerald-600" /> : <WifiOff className="w-4 h-4 text-amber-600" />}
+              {isOnline ? <Wifi className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> : <WifiOff className="w-4 h-4 text-amber-700 dark:text-amber-400" />}
               <span>{isOnline ? 'Online Mode' : 'Offline Mode (Cached)'}</span>
             </button>
           </div>
         </div>
 
         {/* Sub-Navigation Tabs */}
-        <div className="flex overflow-x-auto no-scrollbar space-x-1 border-b border-stone-200 mt-6 pt-2 text-xs font-medium">
+        <div className="flex overflow-x-auto no-scrollbar space-x-1 border-b border-stone-400/50 dark:border-stone-800 mt-6 pt-2 text-xs font-medium">
           <button
             onClick={() => setActiveSubTab('lifecycle')}
             className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
               activeSubTab === 'lifecycle'
-                ? 'border-stone-900 text-stone-900 font-semibold'
-                : 'border-transparent text-stone-500 hover:text-stone-800'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -293,8 +293,8 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
             onClick={() => setActiveSubTab('providers')}
             className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
               activeSubTab === 'providers'
-                ? 'border-stone-900 text-stone-900 font-semibold'
-                : 'border-transparent text-stone-500 hover:text-stone-800'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
             }`}
           >
             <Globe className="w-3.5 h-3.5" />
@@ -305,8 +305,8 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
             onClick={() => setActiveSubTab('ingestion')}
             className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
               activeSubTab === 'ingestion'
-                ? 'border-stone-900 text-stone-900 font-semibold'
-                : 'border-transparent text-stone-500 hover:text-stone-800'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -317,8 +317,8 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
             onClick={() => setActiveSubTab('search')}
             className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
               activeSubTab === 'search'
-                ? 'border-stone-900 text-stone-900 font-semibold'
-                : 'border-transparent text-stone-500 hover:text-stone-800'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
             }`}
           >
             <Search className="w-3.5 h-3.5" />
@@ -329,8 +329,8 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
             onClick={() => setActiveSubTab('facts_conflicts')}
             className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
               activeSubTab === 'facts_conflicts'
-                ? 'border-stone-900 text-stone-900 font-semibold'
-                : 'border-transparent text-stone-500 hover:text-stone-800'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
@@ -341,8 +341,8 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
             onClick={() => setActiveSubTab('graph')}
             className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
               activeSubTab === 'graph'
-                ? 'border-stone-900 text-stone-900 font-semibold'
-                : 'border-transparent text-stone-500 hover:text-stone-800'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
             }`}
           >
             <GitBranch className="w-3.5 h-3.5" />
@@ -353,8 +353,8 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
             onClick={() => setActiveSubTab('cache_sync')}
             className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
               activeSubTab === 'cache_sync'
-                ? 'border-stone-900 text-stone-900 font-semibold'
-                : 'border-transparent text-stone-500 hover:text-stone-800'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
             }`}
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -367,8 +367,8 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
       {activeSubTab === 'lifecycle' && (
         <div className="space-y-6">
           {/* Query Bar */}
-          <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
-            <label className="block text-xs font-semibold text-stone-800">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
+            <label className="block text-xs font-semibold text-stone-900 dark:text-stone-100">
               Execute Controlled Research Directive:
             </label>
             <div className="flex flex-col sm:flex-row gap-3">
@@ -377,12 +377,12 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
                 placeholder="Enter research topic (e.g., Quantum Fault-Tolerant Surface Codes)..."
-                className="flex-1 px-3.5 py-2 text-xs border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-900 bg-stone-50/50"
+                className="flex-1 px-3.5 py-2 text-xs border border-stone-400/60 dark:border-stone-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-600 bg-stone-300/55 dark:bg-[#181818] text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400"
               />
               <button
                 onClick={runResearchDirective}
                 disabled={isResearching || !queryInput.trim()}
-                className="px-5 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 transition-colors disabled:opacity-50"
+                className="px-5 py-2 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 transition-colors disabled:opacity-50"
               >
                 {isResearching ? (
                   <>
@@ -401,12 +401,12 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
 
           {/* 11-Stage Stepper Track */}
           {activeSession && (
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-stone-900 uppercase tracking-wider">
+                <span className="text-xs font-bold text-stone-900 dark:text-stone-100 uppercase tracking-wider">
                   11-Stage Research State Machine
                 </span>
-                <span className="text-[11px] font-mono text-stone-500">
+                <span className="text-[11px] font-mono text-stone-600 dark:text-stone-400">
                   Session ID: {activeSession.sessionId}
                 </span>
               </div>
@@ -421,10 +421,10 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                       key={st.id}
                       className={`p-2 rounded-lg border text-center transition-all ${
                         isCurrent
-                          ? 'bg-stone-900 text-white border-stone-900 ring-2 ring-stone-900/20 shadow-xs'
+                          ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100 ring-2 ring-stone-900/20 dark:ring-stone-100/20 shadow-xs'
                           : stepDone
-                          ? 'bg-emerald-50/60 text-emerald-900 border-emerald-200'
-                          : 'bg-stone-50 text-stone-400 border-stone-200'
+                          ? 'bg-emerald-500/15 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-800'
+                          : 'bg-stone-300/55 dark:bg-[#181818] text-stone-600 dark:text-stone-400 border-stone-400/50 dark:border-stone-800'
                       }`}
                     >
                       <div className="text-[10px] font-mono font-semibold">Stage {idx + 1}</div>
@@ -446,28 +446,28 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
               <div className="lg:col-span-2 space-y-6">
                 {/* Contradiction Alert (Exposed prominently!) */}
                 {activeSession.contradictionsFound.length > 0 && (
-                  <div className="bg-amber-50 border border-amber-300 rounded-xl p-5 space-y-3">
-                    <div className="flex items-center space-x-2 text-amber-900 font-bold text-sm">
-                      <ShieldAlert className="w-5 h-5 text-amber-700" />
+                  <div className="bg-amber-500/15 dark:bg-amber-950/40 border border-amber-500/50 dark:border-amber-700 rounded-xl p-5 space-y-3">
+                    <div className="flex items-center space-x-2 text-amber-950 dark:text-amber-200 font-bold text-sm">
+                      <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400" />
                       <span>CRITICAL INVARIANT: Cross-Source Contradiction Exposed</span>
                     </div>
-                    <p className="text-xs text-amber-800 leading-relaxed">
+                    <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
                       The engine detected <strong>{activeSession.contradictionsFound.length} conflicting claim(s)</strong> across independent sources. In accordance with epistemic integrity rules, the discrepancy is exposed rather than silently chosen:
                     </p>
                     <div className="space-y-2 mt-2">
                       {activeSession.contradictionsFound.map((contra) => (
                         <div
                           key={contra.contradictionId}
-                          className="bg-white/80 p-3 rounded-lg border border-amber-200 text-xs space-y-1.5"
+                          className="bg-stone-200/90 dark:bg-[#141414] p-3 rounded-lg border border-amber-500/40 dark:border-amber-800 text-xs space-y-1.5"
                         >
-                          <div className="font-semibold text-amber-950">Topic: {contra.topic}</div>
-                          <div className="text-stone-700">
-                            <strong>Claim A:</strong> "{contra.claimA.assertion}" <span className="text-[10px] text-stone-500">({contra.claimA.sourceTitle} - {contra.claimA.sourceTier})</span>
+                          <div className="font-semibold text-amber-950 dark:text-amber-200">Topic: {contra.topic}</div>
+                          <div className="text-stone-800 dark:text-stone-200">
+                            <strong>Claim A:</strong> "{contra.claimA.assertion}" <span className="text-[10px] text-stone-600 dark:text-stone-400">({contra.claimA.sourceTitle} - {contra.claimA.sourceTier})</span>
                           </div>
-                          <div className="text-stone-700">
-                            <strong>Claim B:</strong> "{contra.claimB.assertion}" <span className="text-[10px] text-stone-500">({contra.claimB.sourceTitle} - {contra.claimB.sourceTier})</span>
+                          <div className="text-stone-800 dark:text-stone-200">
+                            <strong>Claim B:</strong> "{contra.claimB.assertion}" <span className="text-[10px] text-stone-600 dark:text-stone-400">({contra.claimB.sourceTitle} - {contra.claimB.sourceTier})</span>
                           </div>
-                          <div className="text-[11px] text-amber-800 italic pt-1 border-t border-amber-100">
+                          <div className="text-[11px] text-amber-900 dark:text-amber-300 italic pt-1 border-t border-amber-500/30 dark:border-amber-800/60">
                             Resolution Status: Discrepancy logged. Both claims preserved with provenance headers.
                           </div>
                         </div>
@@ -477,44 +477,44 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                 )}
 
                 {/* Synthesized Briefing */}
-                <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-                    <h3 className="text-sm font-bold text-stone-900 flex items-center space-x-2">
-                      <FileCheck className="w-4 h-4 text-emerald-600" />
+                <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                      <FileCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                       <span>Synthesized Executive Research Briefing</span>
                     </h3>
-                    <span className="text-[11px] font-mono text-stone-400">
+                    <span className="text-[11px] font-mono text-stone-600 dark:text-stone-400">
                       Markdown / APA Grounded
                     </span>
                   </div>
 
-                  <div className="prose prose-stone text-xs text-stone-700 leading-relaxed space-y-3">
-                    <pre className="whitespace-pre-wrap font-sans text-xs bg-stone-50 p-4 rounded-lg border border-stone-200 text-stone-800 leading-relaxed">
+                  <div className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed space-y-3">
+                    <pre className="whitespace-pre-wrap font-sans text-xs bg-stone-300/55 dark:bg-[#181818] p-4 rounded-lg border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 leading-relaxed">
                       {activeSession.synthesizedBriefing || 'Generating executive briefing...'}
                     </pre>
                   </div>
                 </div>
 
                 {/* Extracted Structured Claims */}
-                <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-                    <h3 className="text-sm font-bold text-stone-900">
+                <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
                       Extracted Fact Claims ({activeSession.extractedFacts.length})
                     </h3>
-                    <span className="text-[11px] text-stone-500">Multi-source verified knowledge</span>
+                    <span className="text-[11px] text-stone-600 dark:text-stone-400">Multi-source verified knowledge</span>
                   </div>
 
                   <div className="space-y-2">
                     {activeSession.extractedFacts.map((f) => (
                       <div
                         key={f.claimId}
-                        className="p-3 rounded-lg border border-stone-200 bg-stone-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        className="p-3 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                       >
                         <div>
-                          <div className="font-semibold text-stone-900">
-                            {f.subject} <span className="font-mono text-stone-500 font-normal">[{f.predicate}]</span> {f.objectValue}
+                          <div className="font-semibold text-stone-900 dark:text-stone-100">
+                            {f.subject} <span className="font-mono text-stone-600 dark:text-stone-400 font-normal">[{f.predicate}]</span> {f.objectValue}
                           </div>
-                          <div className="text-[10px] text-stone-500 mt-0.5">
+                          <div className="text-[10px] text-stone-600 dark:text-stone-400 mt-0.5">
                             Source: {f.sourceTitle} · Tier: {f.sourceTier}
                           </div>
                         </div>
@@ -534,9 +534,9 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
               {/* Right Col: Discovered Sources & Citations */}
               <div className="space-y-6">
                 {/* Discovered Sources with SHA-256 Checksums */}
-                <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
-                  <h3 className="text-xs font-bold text-stone-900 uppercase tracking-wider flex items-center space-x-1.5">
-                    <Globe className="w-4 h-4 text-stone-600" />
+                <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
+                  <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100 uppercase tracking-wider flex items-center space-x-1.5">
+                    <Globe className="w-4 h-4 text-stone-600 dark:text-stone-400" />
                     <span>Discovered Sources ({activeSession.discoveredSources.length})</span>
                   </h3>
 
@@ -544,18 +544,18 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                     {activeSession.discoveredSources.map((s) => (
                       <div
                         key={s.id}
-                        className="p-3 rounded-lg border border-stone-200 bg-white text-xs space-y-1.5 hover:border-stone-400 transition-colors"
+                        className="p-3 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] text-xs space-y-1.5 hover:border-stone-500 dark:hover:border-stone-500 transition-colors"
                       >
-                        <div className="font-semibold text-stone-900 leading-snug">{s.title}</div>
-                        <div className="text-[10px] font-mono text-stone-500 truncate">{s.url}</div>
-                        <div className="flex items-center justify-between text-[10px] text-stone-500 pt-1 border-t border-stone-100">
-                          <span className="font-medium text-stone-700">{s.sourceTier}</span>
-                          <span className="font-semibold text-emerald-700">
+                        <div className="font-semibold text-stone-900 dark:text-stone-100 leading-snug">{s.title}</div>
+                        <div className="text-[10px] font-mono text-stone-600 dark:text-stone-400 truncate">{s.url}</div>
+                        <div className="flex items-center justify-between text-[10px] text-stone-600 dark:text-stone-400 pt-1 border-t border-stone-400/40 dark:border-stone-700">
+                          <span className="font-medium text-stone-800 dark:text-stone-200">{s.sourceTier}</span>
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                             {(s.reliabilityScore * 100).toFixed(0)}% Reliable
                           </span>
                         </div>
                         {s.contentHashSha256 && (
-                          <div className="text-[9px] font-mono text-stone-400 truncate">
+                          <div className="text-[9px] font-mono text-stone-600 dark:text-stone-400 truncate">
                             SHA256: {s.contentHashSha256}
                           </div>
                         )}
@@ -565,9 +565,9 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                 </div>
 
                 {/* Provenance Citations */}
-                <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
-                  <h3 className="text-xs font-bold text-stone-900 uppercase tracking-wider flex items-center space-x-1.5">
-                    <Hash className="w-4 h-4 text-stone-600" />
+                <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
+                  <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100 uppercase tracking-wider flex items-center space-x-1.5">
+                    <Hash className="w-4 h-4 text-stone-600 dark:text-stone-400" />
                     <span>Generated Provenance Citations ({activeSession.citationsGenerated.length})</span>
                   </h3>
 
@@ -575,15 +575,15 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                     {activeSession.citationsGenerated.slice(0, 5).map((c) => (
                       <div
                         key={c.citationId}
-                        className="p-2.5 rounded-lg border border-stone-200 bg-stone-50/50 text-[11px] space-y-1"
+                        className="p-2.5 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] text-[11px] space-y-1"
                       >
-                        <div className="font-semibold text-stone-800">
+                        <div className="font-semibold text-stone-900 dark:text-stone-100">
                           [{c.citationId}] {c.sourceTitle}
                         </div>
-                        <div className="text-[10px] text-stone-500">
+                        <div className="text-[10px] text-stone-600 dark:text-stone-400">
                           Retrieved: {new Date(c.retrievalTimestamp).toLocaleTimeString()}
                         </div>
-                        <div className="text-[9px] font-mono text-stone-400 truncate">
+                        <div className="text-[9px] font-mono text-stone-600 dark:text-stone-400 truncate">
                           Hash: {c.contentHashSha256.slice(0, 16)}...
                         </div>
                       </div>
@@ -600,12 +600,12 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
       {activeSubTab === 'providers' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Provider Registry */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-sm font-bold text-stone-900">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
                 Registered Search Provider Adapters
               </h3>
-              <span className="text-xs font-mono text-stone-500">
+              <span className="text-xs font-mono text-stone-600 dark:text-stone-400">
                 {knowledgeEngine.getSearchProviderRegistry().listProviders().length} Active Adapters
               </span>
             </div>
@@ -614,19 +614,19 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
               {knowledgeEngine.getSearchProviderRegistry().listProviders().map((p) => (
                 <div
                   key={p.id}
-                  className="p-4 rounded-xl border border-stone-200 bg-stone-50/40 space-y-2 text-xs"
+                  className="p-4 rounded-xl border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] space-y-2 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-stone-900">{p.name}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <span className="font-bold text-stone-900 dark:text-stone-100">{p.name}</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800">
                       {p.enabled ? 'ENABLED' : 'DISABLED'}
                     </span>
                   </div>
-                  <p className="text-stone-600 text-[11px] leading-relaxed">{p.description}</p>
-                  <div className="flex flex-wrap gap-2 text-[10px] text-stone-500 pt-1">
-                    <span className="bg-white px-2 py-0.5 rounded border">Tier: <strong>{p.defaultTier}</strong></span>
-                    <span className="bg-white px-2 py-0.5 rounded border">Rate Limit: <strong>{p.rateLimitPerMinute}/min</strong></span>
-                    <span className="bg-white px-2 py-0.5 rounded border">Semantic: <strong>{p.supportsSemanticSearch ? 'Yes' : 'No'}</strong></span>
+                  <p className="text-stone-700 dark:text-stone-300 text-[11px] leading-relaxed">{p.description}</p>
+                  <div className="flex flex-wrap gap-2 text-[10px] text-stone-700 dark:text-stone-300 pt-1">
+                    <span className="bg-stone-200 dark:bg-[#141414] px-2 py-0.5 rounded border border-stone-400/50 dark:border-stone-700">Tier: <strong>{p.defaultTier}</strong></span>
+                    <span className="bg-stone-200 dark:bg-[#141414] px-2 py-0.5 rounded border border-stone-400/50 dark:border-stone-700">Rate Limit: <strong>{p.rateLimitPerMinute}/min</strong></span>
+                    <span className="bg-stone-200 dark:bg-[#141414] px-2 py-0.5 rounded border border-stone-400/50 dark:border-stone-700">Semantic: <strong>{p.supportsSemanticSearch ? 'Yes' : 'No'}</strong></span>
                   </div>
                 </div>
               ))}
@@ -634,30 +634,30 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
           </div>
 
           {/* Authorized Connector Policy Tester */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-sm font-bold text-stone-900">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
                 Authorized Source Connector Policy Tester
               </h3>
-              <span className="text-xs text-stone-500">Enforces robots.txt & paywall rules</span>
+              <span className="text-xs text-stone-600 dark:text-stone-400">Enforces robots.txt & paywall rules</span>
             </div>
 
-            <p className="text-xs text-stone-600 leading-relaxed">
-              All external and internal requests pass through the authorized connector. The connector automatically parses <code className="bg-stone-100 px-1 py-0.5 rounded font-mono text-stone-800">robots.txt</code>, enforces per-domain rate limits, and <strong>strictly refuses to bypass paywalls or authentication barriers</strong>.
+            <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
+              All external and internal requests pass through the authorized connector. The connector automatically parses <code className="bg-stone-300/75 dark:bg-stone-800 px-1 py-0.5 rounded font-mono text-stone-900 dark:text-stone-100">robots.txt</code>, enforces per-domain rate limits, and <strong>strictly refuses to bypass paywalls or authentication barriers</strong>.
             </p>
 
             <div className="space-y-3">
-              <label className="block text-xs font-semibold text-stone-700">Test Target URL:</label>
+              <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200">Test Target URL:</label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={testUrl}
                   onChange={(e) => setTestUrl(e.target.value)}
-                  className="flex-1 px-3 py-1.5 text-xs border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-900 font-mono"
+                  className="flex-1 px-3 py-1.5 text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-600 font-mono"
                 />
                 <button
                   onClick={() => handleTestConnector(testUrl)}
-                  className="px-4 py-1.5 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800"
+                  className="px-4 py-1.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200"
                 >
                   Verify Access
                 </button>
@@ -670,7 +670,7 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                     setTestUrl('https://arxiv.org/abs/2401.08992');
                     handleTestConnector('https://arxiv.org/abs/2401.08992');
                   }}
-                  className="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700"
+                  className="px-2 py-1 rounded bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200"
                 >
                   Allowed: arXiv.org
                 </button>
@@ -679,7 +679,7 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                     setTestUrl('https://disallowed-site.org/private/doc');
                     handleTestConnector('https://disallowed-site.org/private/doc');
                   }}
-                  className="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700"
+                  className="px-2 py-1 rounded bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200"
                 >
                   Robots Disallow: disallowed-site.org
                 </button>
@@ -688,7 +688,7 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                     setTestUrl('https://paywalled-news.example/premium/story');
                     handleTestConnector('https://paywalled-news.example/premium/story');
                   }}
-                  className="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700"
+                  className="px-2 py-1 rounded bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200"
                 >
                   Paywall Block: paywalled-news.example
                 </button>
@@ -696,8 +696,8 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
 
               {connectorResult && (
                 <div className="mt-4">
-                  <div className="text-xs font-semibold text-stone-700 mb-1">Connector Audit Log:</div>
-                  <pre className="p-3 bg-stone-900 text-emerald-400 font-mono text-[11px] rounded-lg overflow-x-auto">
+                  <div className="text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">Connector Audit Log:</div>
+                  <pre className="p-3 bg-[#111111] border border-stone-800 text-emerald-400 font-mono text-[11px] rounded-lg overflow-x-auto">
                     {connectorResult}
                   </pre>
                 </div>
@@ -709,59 +709,59 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
 
       {/* TAB 3: Local Ingestion & Chunking */}
       {activeSubTab === 'ingestion' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-5">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-            <h3 className="text-sm font-bold text-stone-900">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+            <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
               Local File Ingestion & Token Chunking Sandbox
             </h3>
-            <span className="text-xs text-stone-500">MIME Parsing + Semantic Overlap + SHA256</span>
+            <span className="text-xs text-stone-600 dark:text-stone-400">MIME Parsing + Semantic Overlap + SHA256</span>
           </div>
 
-          <p className="text-xs text-stone-600 leading-relaxed">
+          <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
             Ingest local markdown, text, or structured JSON files. The parser extracts sections, estimates tokens, generates chunks with configurable overlap, and creates an immutable cryptographic SHA-256 hash.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-stone-700 mb-1">Filename:</label>
+              <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">Filename:</label>
               <input
                 type="text"
                 value={ingestFilename}
                 onChange={(e) => setIngestFilename(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-900"
+                className="w-full px-3 py-1.5 text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-600"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-stone-700 mb-1">Source Tier:</label>
-              <div className="text-xs py-1.5 px-3 bg-stone-100 rounded-lg text-stone-700 font-medium">
+              <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">Source Tier:</label>
+              <div className="text-xs py-1.5 px-3 bg-stone-300/60 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg text-stone-800 dark:text-stone-200 font-medium">
                 USER_SUPPLIED_DOCUMENT (Trust Score ~0.70)
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1">Document Content:</label>
+            <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">Document Content:</label>
             <textarea
               rows={6}
               value={ingestContent}
               onChange={(e) => setIngestContent(e.target.value)}
-              className="w-full p-3 text-xs font-mono border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-900 bg-stone-50/40"
+              className="w-full p-3 text-xs font-mono border border-stone-400/60 dark:border-stone-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-600 bg-stone-300/55 dark:bg-[#181818] text-stone-900 dark:text-stone-100"
             />
           </div>
 
           <div className="flex items-center space-x-3">
             <button
               onClick={handleIngestDocument}
-              className="px-5 py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 transition-colors"
+              className="px-5 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors"
             >
               Parse, Chunk & Index Document
             </button>
           </div>
 
           {ingestStatus && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg text-xs flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="p-3 bg-emerald-500/15 dark:bg-emerald-950/60 border border-emerald-600/30 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 rounded-lg text-xs flex items-center space-x-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
               <span>{ingestStatus}</span>
             </div>
           )}
@@ -770,12 +770,12 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
 
       {/* TAB 4: Hybrid Sparse/Dense Search */}
       {activeSubTab === 'search' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-5">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-            <h3 className="text-sm font-bold text-stone-900">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+            <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
               Hybrid Sparse-Dense Search Console
             </h3>
-            <span className="text-xs text-stone-500">BM25 Lexical + Cosine Vector Similarity</span>
+            <span className="text-xs text-stone-600 dark:text-stone-400">BM25 Lexical + Cosine Vector Similarity</span>
           </div>
 
           <div className="space-y-3">
@@ -785,19 +785,19 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search knowledge corpus..."
-                className="flex-1 px-3.5 py-2 text-xs border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-900"
+                className="flex-1 px-3.5 py-2 text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-stone-600"
               />
               <button
                 onClick={handleExecuteHybridSearch}
-                className="px-5 py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800"
+                className="px-5 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200"
               >
                 Execute Hybrid Search
               </button>
             </div>
 
             {/* Semantic Weight Slider */}
-            <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
-              <div className="flex justify-between text-xs font-medium text-stone-700">
+            <div className="p-4 bg-stone-300/55 dark:bg-[#181818] rounded-xl border border-stone-400/50 dark:border-stone-700 space-y-2">
+              <div className="flex justify-between text-xs font-medium text-stone-800 dark:text-stone-200">
                 <span>BM25 Keyword Frequency ({((1 - semanticWeight) * 100).toFixed(0)}%)</span>
                 <span>Semantic Weight Balance</span>
                 <span>Dense Vector Similarity ({(semanticWeight * 100).toFixed(0)}%)</span>
@@ -809,34 +809,34 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                 step={0.1}
                 value={semanticWeight}
                 onChange={(e) => setSemanticWeight(parseFloat(e.target.value))}
-                className="w-full accent-stone-900 cursor-pointer"
+                className="w-full accent-stone-900 dark:accent-stone-100 cursor-pointer"
               />
             </div>
 
             {/* Results list */}
             {searchResults.length > 0 && (
               <div className="space-y-3 mt-4">
-                <div className="text-xs font-bold text-stone-800">
+                <div className="text-xs font-bold text-stone-900 dark:text-stone-100">
                   Search Results ({searchResults.length} matches):
                 </div>
                 {searchResults.map((r, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-xl border border-stone-200 bg-white space-y-2 text-xs shadow-xs"
+                    className="p-4 rounded-xl border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] space-y-2 text-xs shadow-xs"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-stone-900 text-sm">{r.record.title}</span>
+                      <span className="font-bold text-stone-900 dark:text-stone-100 text-sm">{r.record.title}</span>
                       <div className="flex items-center space-x-2">
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-stone-100 font-mono font-semibold">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-stone-300 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-mono font-semibold">
                           Score: {(r.combinedScore * 100).toFixed(1)}%
                         </span>
                         {renderStatusBadge(r.verificationStatus)}
                       </div>
                     </div>
-                    <p className="text-stone-600 text-xs italic bg-stone-50 p-2.5 rounded-lg border border-stone-100">
+                    <p className="text-stone-700 dark:text-stone-300 text-xs italic bg-stone-200/80 dark:bg-[#141414] p-2.5 rounded-lg border border-stone-400/40 dark:border-stone-800">
                       "{r.matchedSnippet}"
                     </p>
-                    <div className="flex items-center space-x-4 text-[10px] text-stone-400 font-mono">
+                    <div className="flex items-center space-x-4 text-[10px] text-stone-600 dark:text-stone-400 font-mono">
                       <span>Source: {r.record.source}</span>
                       <span>·</span>
                       <span>Keyword: {(r.keywordScore * 100).toFixed(0)}%</span>
@@ -853,60 +853,60 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
 
       {/* TAB 5: Facts & Contradiction Detection */}
       {activeSubTab === 'facts_conflicts' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-5">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-            <h3 className="text-sm font-bold text-stone-900">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+            <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
               Cross-Source Fact Comparison & Contradiction Detection
             </h3>
-            <span className="text-xs font-semibold text-emerald-700">
+            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               Epistemic Honesty Guarantee
             </span>
           </div>
 
-          <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200 text-xs text-blue-900 leading-relaxed">
+          <div className="p-4 rounded-xl bg-blue-500/15 dark:bg-blue-950/40 border border-blue-600/30 dark:border-blue-800 text-xs text-blue-950 dark:text-blue-200 leading-relaxed">
             <strong>Core Invariant:</strong> When independent sources contradict each other (e.g. numeric discrepancies such as 15 mK vs 25 mK, or direct semantic negations), the engine is strictly forbidden from silently picking one. It exposes the disagreement explicitly to the user with full source citations.
           </div>
 
           <div className="space-y-4">
-            <div className="text-xs font-bold text-stone-800">
+            <div className="text-xs font-bold text-stone-900 dark:text-stone-100">
               Demonstration Discrepancy Case: Operating Temperature Under RF Load
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl border border-stone-200 bg-stone-50/50 space-y-2 text-xs">
+              <div className="p-4 rounded-xl border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-stone-900">Source A: Tech News Industry Report</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-800">
+                  <span className="font-bold text-stone-900 dark:text-stone-100">Source A: Tech News Industry Report</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/15 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-600/30 dark:border-blue-800">
                     REPUTABLE_NEWS_MEDIA
                   </span>
                 </div>
-                <p className="text-stone-700 italic">
+                <p className="text-stone-800 dark:text-stone-200 italic">
                   "Quantum hardware operates at 15 millikelvin in commercial dilution refrigerators."
                 </p>
-                <div className="text-[10px] text-stone-500 font-mono">
+                <div className="text-[10px] text-stone-600 dark:text-stone-400 font-mono">
                   Reliability: 82% · Published: 2026-02-10
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2 text-xs">
+              <div className="p-4 rounded-xl border border-amber-500/50 dark:border-amber-700 bg-amber-500/10 dark:bg-amber-950/30 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-stone-900">Source B: CryoLab Community Benchmark</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-800">
+                  <span className="font-bold text-stone-900 dark:text-stone-100">Source B: CryoLab Community Benchmark</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/15 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-600/30 dark:border-purple-800">
                     COMMUNITY_KNOWLEDGE_BASE
                   </span>
                 </div>
-                <p className="text-stone-700 italic">
+                <p className="text-stone-800 dark:text-stone-200 italic">
                   "Laboratory measurements demonstrate mixing chamber operating temperature rises to 25 millikelvin under continuous RF drive."
                 </p>
-                <div className="text-[10px] text-stone-500 font-mono">
+                <div className="text-[10px] text-stone-600 dark:text-stone-400 font-mono">
                   Reliability: 68% · Published: 2026-02-14
                 </div>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-amber-300 bg-amber-50/80 text-xs text-amber-900 space-y-1.5">
+            <div className="p-4 rounded-xl border border-amber-500/50 dark:border-amber-700 bg-amber-500/15 dark:bg-amber-950/40 text-xs text-amber-950 dark:text-amber-200 space-y-1.5">
               <div className="font-bold flex items-center space-x-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-700" />
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <span>Exposed Discrepancy Report:</span>
               </div>
               <p className="text-[11px] leading-relaxed">
@@ -919,12 +919,12 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
 
       {/* TAB 6: Knowledge Graph & Provenance */}
       {activeSubTab === 'graph' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-5">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-            <h3 className="text-sm font-bold text-stone-900">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+            <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
               Knowledge Graph & Entity Relations
             </h3>
-            <span className="text-xs font-mono text-stone-500">
+            <span className="text-xs font-mono text-stone-600 dark:text-stone-400">
               {knowledgeEngine.getKnowledgeGraph().getGraphSnapshot().nodes.length} Nodes ·{' '}
               {knowledgeEngine.getKnowledgeGraph().getGraphSnapshot().edges.length} Edges
             </span>
@@ -933,18 +933,18 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Graph Nodes */}
             <div className="space-y-3">
-              <div className="text-xs font-bold text-stone-800">Indexed Graph Entities & Facts:</div>
+              <div className="text-xs font-bold text-stone-900 dark:text-stone-100">Indexed Graph Entities & Facts:</div>
               <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
                 {knowledgeEngine.getKnowledgeGraph().getGraphSnapshot().nodes.map((node) => (
                   <div
                     key={node.id}
-                    className="p-3 rounded-lg border border-stone-200 bg-stone-50/50 flex items-center justify-between text-xs"
+                    className="p-3 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] flex items-center justify-between text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-stone-900">{node.label}</div>
-                      <div className="text-[10px] text-stone-500 font-mono">ID: {node.id}</div>
+                      <div className="font-semibold text-stone-900 dark:text-stone-100">{node.label}</div>
+                      <div className="text-[10px] text-stone-600 dark:text-stone-400 font-mono">ID: {node.id}</div>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-stone-200 text-stone-700 uppercase">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-stone-300 dark:bg-stone-800 text-stone-800 dark:text-stone-200 uppercase">
                       {node.type}
                     </span>
                   </div>
@@ -954,25 +954,25 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
 
             {/* Graph Relations (Edges) */}
             <div className="space-y-3">
-              <div className="text-xs font-bold text-stone-800">Relational Semantics (Edges):</div>
+              <div className="text-xs font-bold text-stone-900 dark:text-stone-100">Relational Semantics (Edges):</div>
               <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
                 {knowledgeEngine.getKnowledgeGraph().getGraphSnapshot().edges.map((edge) => (
                   <div
                     key={edge.id}
-                    className="p-3 rounded-lg border border-stone-200 bg-white text-xs space-y-1"
+                    className="p-3 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] text-xs space-y-1"
                   >
                     <div className="flex items-center space-x-2">
-                      <span className="font-mono text-stone-600 truncate">{edge.sourceNodeId}</span>
-                      <ArrowRight className="w-3 h-3 text-stone-400 shrink-0" />
-                      <span className="font-mono text-stone-600 truncate">{edge.targetNodeId}</span>
+                      <span className="font-mono text-stone-700 dark:text-stone-300 truncate">{edge.sourceNodeId}</span>
+                      <ArrowRight className="w-3 h-3 text-stone-500 dark:text-stone-400 shrink-0" />
+                      <span className="font-mono text-stone-700 dark:text-stone-300 truncate">{edge.targetNodeId}</span>
                     </div>
                     <div className="flex items-center justify-between text-[10px]">
                       <span className={`font-semibold uppercase ${
-                        edge.relation === 'contradicts' ? 'text-amber-700' : 'text-emerald-700'
+                        edge.relation === 'contradicts' ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'
                       }`}>
                         Relation: {edge.relation}
                       </span>
-                      <span className="text-stone-400">Conf: {(edge.confidence * 100).toFixed(0)}%</span>
+                      <span className="text-stone-600 dark:text-stone-400">Conf: {(edge.confidence * 100).toFixed(0)}%</span>
                     </div>
                   </div>
                 ))}
@@ -986,32 +986,32 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
       {activeSubTab === 'cache_sync' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Cache & Sync Status */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-sm font-bold text-stone-900">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
                 Offline Knowledge Cache & Online Sync
               </h3>
-              <span className="text-xs text-stone-500">TTL & Storage Quota</span>
+              <span className="text-xs text-stone-600 dark:text-stone-400">TTL & Storage Quota</span>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 rounded-lg bg-stone-50 border border-stone-200 text-center">
-                <div className="text-lg font-bold text-stone-900">{cacheStats.totalItems}</div>
-                <div className="text-[10px] text-stone-500 mt-0.5">Total Cached Items</div>
+              <div className="p-3 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-center">
+                <div className="text-lg font-bold text-stone-900 dark:text-stone-100">{cacheStats.totalItems}</div>
+                <div className="text-[10px] text-stone-600 dark:text-stone-400 mt-0.5">Total Cached Items</div>
               </div>
-              <div className="p-3 rounded-lg bg-stone-50 border border-stone-200 text-center">
-                <div className="text-lg font-bold text-emerald-700">{cacheStats.offlineAvailableCount}</div>
-                <div className="text-[10px] text-stone-500 mt-0.5">Offline Available</div>
+              <div className="p-3 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-center">
+                <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400">{cacheStats.offlineAvailableCount}</div>
+                <div className="text-[10px] text-stone-600 dark:text-stone-400 mt-0.5">Offline Available</div>
               </div>
-              <div className="p-3 rounded-lg bg-stone-50 border border-stone-200 text-center">
-                <div className="text-lg font-bold text-stone-900">{(cacheStats.estimatedBytes / 1024).toFixed(1)} KB</div>
-                <div className="text-[10px] text-stone-500 mt-0.5">Estimated Payload</div>
+              <div className="p-3 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-center">
+                <div className="text-lg font-bold text-stone-900 dark:text-stone-100">{(cacheStats.estimatedBytes / 1024).toFixed(1)} KB</div>
+                <div className="text-[10px] text-stone-600 dark:text-stone-400 mt-0.5">Estimated Payload</div>
               </div>
             </div>
 
-            <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 text-xs space-y-2">
-              <div className="font-semibold text-stone-800">Pending Online Sync Queue:</div>
-              <div className="text-stone-500 text-[11px]">
+            <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 text-xs space-y-2">
+              <div className="font-semibold text-stone-900 dark:text-stone-100">Pending Online Sync Queue:</div>
+              <div className="text-stone-600 dark:text-stone-400 text-[11px]">
                 {knowledgeEngine.getSyncManager().getPendingSyncQueue().length} pending action(s) queued for synchronization.
               </div>
               <button
@@ -1020,7 +1020,7 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
                   refreshCacheStats();
                 }}
                 disabled={!isOnline}
-                className="px-3 py-1.5 bg-stone-900 text-white rounded text-xs font-semibold hover:bg-stone-800 disabled:opacity-50"
+                className="px-3 py-1.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 disabled:opacity-50"
               >
                 Trigger Online Synchronization
               </button>
@@ -1028,30 +1028,30 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
           </div>
 
           {/* Versioning & Schema Migration */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-sm font-bold text-stone-900">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
                 Knowledge Versioning & Rollback
               </h3>
-              <span className="text-xs text-stone-500">Phase 1 Rollback Baseline</span>
+              <span className="text-xs text-stone-600 dark:text-stone-400">Phase 1 Rollback Baseline</span>
             </div>
 
-            <p className="text-xs text-stone-600 leading-relaxed">
+            <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
               Every document revision generates a cryptographically signed snapshot. If an ingested revision is corrupted or invalid, it can be immediately rolled back to any previous version.
             </p>
 
-            <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
-              <div className="text-xs font-bold text-stone-800">Architecture Spec Baseline History:</div>
+            <div className="p-4 rounded-xl bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 space-y-3">
+              <div className="text-xs font-bold text-stone-900 dark:text-stone-100">Architecture Spec Baseline History:</div>
               <div className="space-y-2">
                 {knowledgeEngine.getVersioning().getVersionHistory('seed-foundation-spec').map((v) => (
                   <div
                     key={v.version}
-                    className="p-2.5 rounded bg-white border border-stone-200 text-xs flex items-center justify-between"
+                    className="p-2.5 rounded bg-stone-200 dark:bg-[#141414] border border-stone-400/50 dark:border-stone-700 text-xs text-stone-800 dark:text-stone-200 flex items-center justify-between"
                   >
                     <div>
-                      <span className="font-mono font-bold text-stone-900">v{v.version}</span> - {v.changeSummary}
+                      <span className="font-mono font-bold text-stone-900 dark:text-stone-100">v{v.version}</span> - {v.changeSummary}
                     </div>
-                    <span className="text-[10px] text-stone-400 font-mono">
+                    <span className="text-[10px] text-stone-600 dark:text-stone-400 font-mono">
                       {new Date(v.createdAt).toLocaleTimeString()}
                     </span>
                   </div>

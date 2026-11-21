@@ -25,6 +25,8 @@ export class LocalNeuralSynthesizer {
     const lower = prompt.toLowerCase();
     const hausaMarkers = [
       /\bmenene\b/,
+      /\bminene\b/,
+      /\bmine\s+ne\b/,
       /\bmecece\b/,
       /\bmi\s+ake\s+nufi\b/,
       /\bme\s+ake\s+nufi\b/,
@@ -33,9 +35,11 @@ export class LocalNeuralSynthesizer {
       /\bya\s+kuke\b/,
       /\bina\b/,
       /\bwane\b/,
+      /\bwanene\b/,
       /\bwace\b/,
       /\bshin\b/,
       /\bzaka\s+iya\b/,
+      /\bza\s+ka\s+iya\b/,
       /\bza\s+ku\s+iya\b/,
       /\btaimaka\b/,
       /\bgina\b/,
@@ -63,6 +67,28 @@ export class LocalNeuralSynthesizer {
       /\ba\s+saukake\b/,
       /\bsaukake\b/,
       /\bmalam\b/,
+      /\bgayamin\b/,
+      /\bgaya\s+min\b/,
+      /\bfadamin\b/,
+      /\bfada\s+min\b/,
+      /\bda\s+hausa\b/,
+      /\ba\s+hausa\b/,
+      /\byi\s+min\b/,
+      /\byi\s+mana\b/,
+      /\bbayani\b/,
+      /\byare\b/,
+      /\byaren\b/,
+      /\bharshen\b/,
+      /\bkomi\b/,
+      /\bkome\b/,
+      /\bbincike\b/,
+      /\btarihi\b/,
+      /\btarihin\b/,
+      /\blabari\b/,
+      /\blabarin\b/,
+      /\badireshi\b/,
+      /\badireshin\b/,
+      /\bsadarwa\b/,
     ];
     return hausaMarkers.some((regex) => regex.test(lower));
   }
@@ -179,16 +205,16 @@ export class LocalNeuralSynthesizer {
 
     // ========================================================================
     // 0.5 UNIVERSAL GREETINGS & CASUAL INTERACTION
-    // Handles "hl", "hi", "hello", "hey", "sannu", "slm", "salam", "ina kwana", etc.
+    // Handles "hl", "hlo m2", "hi", "hello", "hey", "sannu", "slm", "salam", etc.
     // ========================================================================
     const isGreeting =
-      /^(hl|hlo|helo|hy|hii+|helloo+|hi|hello|hey|greetings|howdy|sup|yo|good\s+(morning|afternoon|evening|day)|sannu|barka|ina\s+kwana|ina\s+wuni|salama|slm|salam|assalam(u)?(\s+alaikum)?|yaya\s+dai|yaya\s+kake|bonjour|salut|marhaba)[\s!.?]*$/i.test(
+      /^(hl|hlo|helo|hy|hii+|helloo+|hi|hello|hey|greetings|howdy|sup|yo|good\s+(morning|afternoon|evening|day)|sannu|barka|ina\s+kwana|ina\s+wuni|salama|slm|salam|assalam(u)?(\s+alaikum)?|yaya\s+dai|yaya\s+kake|bonjour|salut|marhaba)(\s+m2(\s+intelligence(\s+ai)?)?)?[\s!.?]*$/i.test(
         lower
       );
 
     if (isGreeting) {
       if (isHausaLang || /^(sannu|barka|ina\s+kwana|ina\s+wuni|salama|slm|salam|yaya\s+dai|yaya\s+kake)/i.test(lower)) {
-        return 'Sannu! Barka da zuwa. Ni ne M2 Intelligence AI. Yaya zan iya taimaka maka a yau? Za ka iya tambayar kowane irin bayani ko fanni da kake so a Hausa ko Turanci.';
+        return 'Sannu! Barka da zuwa. Ni ne M2 Intelligence AI. Yaya zan iya taimaka maka a yau? Za ka iya tambayar kowane irin bayani, coding, ko bincike a Hausa, Turanci, ko wani yare.';
       }
       if (isFr || /^(bonjour|salut)/i.test(lower)) {
         return 'Bonjour ! Je suis M2 Intelligence AI. Comment puis-je vous aider aujourd\'hui ? N\'hésitez pas à me poser vos questions.';
@@ -196,7 +222,98 @@ export class LocalNeuralSynthesizer {
       if (isAr || /^(marhaba|salam|assalam)/i.test(lower)) {
         return 'مرحباً بك! أنا M2 Intelligence AI. كيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن أي موضوع باللغة التي تفضلها.';
       }
-      return 'Hello! I am M2 Intelligence AI. How can I help you today? You can ask me any question about technology, science, coding, history, or general knowledge in English, Hausa, or other languages.';
+      return 'Hello! I am M2 Intelligence AI. How can I help you today? Feel free to ask about coding in any language, general knowledge, research, or chat in English, Hausa, Arabic, French, and more.';
+    }
+
+    // ========================================================================
+    // 0.6 FOUNDER, CREATOR, OWNER & BRIEF HISTORY RECOGNITION ("M2 Master")
+    // ========================================================================
+    const isBriefHistoryOrBioQuery =
+      /\b(brief\s+history|history\s+of|biography|backstory|story\s+of|tarihi|tarihin|labarin|contact|email|where\s+(?:does|is)\s+m2|birnin\s+ruwa|talata\s+mafara|zamfara|m2\s+master\s+software|m2\s+apps)\b/i.test(
+        lower
+      ) &&
+      /\b(m2|m2\s+master|m2\s+intelligence|m2\s+software|m2\s+apps|founder|creator|owner)\b/i.test(lower);
+
+    if (isBriefHistoryOrBioQuery) {
+      return UniversalKnowledgeBase.query('brief history of m2', lang)!;
+    }
+
+    const targetsExternalFounderEntity =
+      /\b(founder|creator|owner)\s+of\s+(?!m2\b|this\s+(?:ai|app|assistant|system)\b)[a-z0-9]/i.test(lower);
+    const isFounderCreatorOwnerQuery =
+      !targetsExternalFounderEntity &&
+      /\b(founder|creator|owner|created\s+you|made\s+you|built\s+you|developed\s+you|designed\s+you|owns?\s+(you|m2)|founded\s+(you|m2)|m2\s+master|kirkiro\s+ka|kirkiri\s+m2|ya\s+kafa\s+m2|ya\s+gina\s+ka|mai\s+m2|fondateur|créateur|مؤسس|أنشأك|مالك)\b/i.test(
+        lower
+      );
+
+    if (isFounderCreatorOwnerQuery) {
+      return UniversalKnowledgeBase.query('who is the founder of m2 intelligence ai', lang)!;
+    }
+
+    // ========================================================================
+    // 0.7 STRUCTURED CMD INSTRUCTION GENERATOR (Hausa & English)
+    // ========================================================================
+    const isCmdInstructionRequest =
+      raw.length <= 320 &&
+      (/\b(cmd\s+instruction|cmd\s+insurrection|command\s+instruction)\b/i.test(lower) ||
+        (/\b(cmd|m2-cmd)\b/i.test(lower) &&
+          /\b(write|create|generate|draft|make|build|design|give|rubuta|rubutawa|hada|tsara|bada|yin|saka)\b/i.test(
+            lower
+          )));
+
+    if (isCmdInstructionRequest) {
+      const cleanedTopic = raw
+        .replace(
+          /\b(write|create|generate|draft|make|build|design|give|me|please|for|about|on|a|an|the|cmd|command|instruction|insurrection|rubuta|rubutawa|hada|tsara|bada|min|mana|maka|akan|game\s+da|na|ta|cikin|kamar|yadda|zaka|iya)\b/gi,
+          ' '
+        )
+        .replace(/[?!.,;:]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const topicLabel = cleanedTopic.length >= 2 ? cleanedTopic : 'Application Feature Upgrade';
+      const slug = topicLabel
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 36) || 'FEATURE-UPGRADE';
+
+      const cmdBlock = [
+        '```cmd',
+        `**M2-CMD-${slug}-001**`,
+        'Version: v1.0.0',
+        '',
+        `Summary: Structured implementation instruction for ${topicLabel}, designed to upgrade existing functionality cleanly while preserving system stability.`,
+        '',
+        'Core Engineering Rules:',
+        '- Do not create duplicate files, services, connectors, or functions.',
+        '- Inspect the existing codebase first before modifying anything.',
+        '- If a function or module already exists, upgrade it in place or skip it.',
+        '- Preserve all existing application functionality.',
+        '',
+        '1. Inspect Existing Architecture & Dependencies',
+        `   - Locate existing modules, contracts, and state handlers related to ${topicLabel}.`,
+        '   - Reuse existing interfaces and configuration patterns instead of introducing parallel abstractions.',
+        '',
+        '2. Core Function Implementation & Upgrade',
+        `   - Implement or upgrade each required function for ${topicLabel} one by one cleanly.`,
+        '   - Ensure strict input validation, clear error handling, and clean type safety across every modified function.',
+        '   - If a helper or target function is already complete and compliant, skip rewriting it.',
+        '',
+        '3. Integration & State Consistency',
+        '   - Connect the upgraded functions into the active UI, API, and runtime lifecycle without breaking existing flows.',
+        '   - Keep all configuration, permissions, and state synchronization atomic and predictable.',
+        '',
+        '4. Read-Only Verification',
+        `   - Perform a read-only verification based strictly on the ${topicLabel} changes and commands executed.`,
+        '   - Verify compilation, type-checking, linting, and existing behavior without leaving test side effects or duplicate files behind.',
+        '```',
+      ].join('\n');
+
+      if (isHausaLang) {
+        return `Ga cikakken **CMD Instruction** da aka tsara mataki-mataki:\n\n${cmdBlock}`;
+      }
+      return `Here is your structured **CMD Instruction**:\n\n${cmdBlock}`;
     }
 
     // ========================================================================
@@ -232,7 +349,7 @@ export class LocalNeuralSynthesizer {
 
       // Who are you?
       if (lower.includes('kai wanene') || lower.includes('wacece kai') || lower.includes('menene kai')) {
-        return 'Ni ne M2 Intelligence AI, mataimaki na fasaha wanda zai iya taimaka maka da amsa tambayoyi, rubuta code, da bincike.';
+        return 'Ni ne M2 Intelligence AI, wanda M2 Master ya kafa, ya kirkiro, kuma ya mallaka. Zan iya taimaka maka da amsa tambayoyi, rubuta code, da bincike.';
       }
     }
 
@@ -299,10 +416,13 @@ export class LocalNeuralSynthesizer {
       lower === 'who are you?' ||
       lower === 'who are you' ||
       lower === 'what are you?' ||
+      lower === 'what are you' ||
       lower === 'what is your name?' ||
-      lower === 'what is your name'
+      lower === 'what is your name' ||
+      lower.includes('tell me about you') ||
+      lower.includes('tell me about yourself')
     ) {
-      return 'I am M2 Intelligence AI, an intelligent assistant designed to help you with reasoning, coding, analysis, and answering questions.';
+      return UniversalKnowledgeBase.query('tell me about you', lang)!;
     }
 
     if (lower.includes('thank you') || lower === 'thanks' || lower === 'thanks!') {
@@ -361,8 +481,37 @@ export class LocalNeuralSynthesizer {
 
     const lastContext = findLastTopicText().toLowerCase();
 
-    // Target language translation request ("Explain that in Hausa")
-    if (/\b(in\s+hausa|to\s+hausa|da\s+hausa)\b/i.test(lower)) {
+    // Target language translation request ("Gayamin da hausa", "Explain that in Hausa", "Fassara zuwa Hausa")
+    const isHausaFollowUp =
+      /^(please\s+)?(explain\s+(that|it|this)\s+)?(in\s+hausa|to\s+hausa|da\s+hausa|a\s+hausa|gaya\s*min\s+da\s+hausa|fada\s*min\s+da\s+hausa|fassara(\s+(zuwa|ta))?\s+hausa)[\s.!?]*$/i.test(
+        lower
+      );
+    if (isHausaFollowUp || /\b(in\s+hausa|to\s+hausa|da\s+hausa)\b/i.test(lower)) {
+      if (
+        lastContext.includes('brief history') ||
+        lastContext.includes('talata mafara') ||
+        lastContext.includes('birnin ruwa') ||
+        lastContext.includes('m2 master software')
+      ) {
+        return UniversalKnowledgeBase.query('brief history of m2', 'ha')!;
+      }
+      if (
+        lastContext.includes('m2 master') ||
+        lastContext.includes('founder') ||
+        lastContext.includes('creator') ||
+        lastContext.includes('owner of')
+      ) {
+        return UniversalKnowledgeBase.query('who is the founder of m2 intelligence ai', 'ha')!;
+      }
+      if (lastContext.includes('m2 intelligence') || lastContext.includes('how i can help') || lastContext.includes('tell me about you')) {
+        return UniversalKnowledgeBase.query('tell me about you', 'ha')!;
+      }
+      if (lastContext.includes('osiris') || lastContext.includes('orisis') || lastContext.includes('duat')) {
+        return UniversalKnowledgeBase.query('osiris', 'ha')!;
+      }
+      if (lastContext.includes('google') && !lastContext.includes('google assistant')) {
+        return UniversalKnowledgeBase.query('google', 'ha')!;
+      }
       if (lastContext.includes('machine learning') && (lastContext.includes('artificial intelligence') || lastContext.includes('ai'))) {
         return UniversalKnowledgeBase.query('bambanci tsakanin ai da machine learning', 'ha')!;
       }
@@ -374,6 +523,10 @@ export class LocalNeuralSynthesizer {
       }
       if (lastContext.includes('api')) {
         return UniversalKnowledgeBase.query('how an api works step by step', 'ha')!;
+      }
+      if (lastContext.length > 0) {
+        const kbPrior = UniversalKnowledgeBase.query(lastContext, 'ha');
+        if (kbPrior) return kbPrior;
       }
     }
 
@@ -443,7 +596,7 @@ export class LocalNeuralSynthesizer {
     const cleanSubject = raw.replace(/[?!.,;:]+$/, '').trim();
     const strippedSubject = cleanSubject
       .replace(
-        /^(i\s+want\s+to\s+know\s+more\s+about|i\s+would\s+like\s+to\s+know\s+more\s+about|tell\s+me\s+more\s+about|can\s+you\s+tell\s+me\s+about|who\s+(was|is|were|are)|what\s+(was|is|were|are)|tell\s+me\s+about|explain|describe|can\s+you\s+explain|wanene|wacece|menene|mecece)\s+/i,
+        /^(i\s+want\s+to\s+know\s+more\s+about|i\s+would\s+like\s+to\s+know\s+more\s+about|tell\s+me\s+more\s+about|can\s+you\s+tell\s+me\s+about|who\s+(was|is|were|are)|what\s+(was|is|were|are)|whats|tell\s+me\s+about|explain|describe|can\s+you\s+explain|wanene|wacece|menene|minene|mine\s+ne|mecece|mi\s+ake\s+nufi\s+da|me\s+ake\s+nufi\s+da)\s+/i,
         ''
       )
       .trim();
@@ -459,22 +612,38 @@ export class LocalNeuralSynthesizer {
     }
 
     // ========================================================================
-    // 6. DIRECT FALLBACK SYNTHESIS (Zero generic clarification loops)
+    // 5.5 CLARIFICATION FOR RANDOM / UNINTELLIGIBLE INPUTS ("Ugg", "Gfffd")
+    // ========================================================================
+    const knownShortTokens = new Set(['ai', 'ml', 'ui', 'ux', 'os', 'db', 'js', 'ts', 'go', 'c', 'c#', 'r', 'sql', 'api', 'css', 'php', 'llm']);
+    const isSingleShortWord = /^[a-z]+$/i.test(cleanSubject) && cleanSubject.length <= 7 && !knownShortTokens.has(cleanSubject.toLowerCase());
+    const looksLikeRandomSmash =
+      isSingleShortWord &&
+      (!/[aeiouy]/i.test(cleanSubject) || /(.)\1{2,}|^[bcdfghjklmnpqrstvwxz]{3,}|^ugg$|^gfffd$/i.test(cleanSubject));
+
+    if (looksLikeRandomSmash) {
+      if (isHausaLang || (lastContext && LocalNeuralSynthesizer.isHausa(lastContext))) {
+        return `Ban fahimci abin da **"${cleanSubject}"** ke nufi ba. Don Allah ka dan bayyana abin da kake son taimako a kai—ko coding a kowane yare, tambayar ilimi, ko bincike a Hausa ko Turanci?`;
+      }
+      return `I didn't quite catch what **"${cleanSubject}"** refers to—could you clarify what you would like help with? You can ask me to write or debug code in any language, explain a topic, analyze an uploaded file or photo, or converse in Hausa, English, Arabic, French, and more.`;
+    }
+
+    // ========================================================================
+    // 6. DIRECT FALLBACK SYNTHESIS (Zero generic canned filler loops)
     // ========================================================================
     const subject = strippedSubject || cleanSubject;
 
     if (isHausaLang) {
-      return `Game da **${subject}**: Wannan batu ne mai muhimmanci a fannin fasaha da ilimi.\n\n- **Tushen Fahimta**: Ana amfani da ${subject} wajen tsara hanyoyin magance matsaloli ko inganta aiki a tsari mai inganci.\n- **Amfani a Aikace**: Ya fi bayar da sakamako mai kyau idan aka hada fahimtar ka'idojinsa da gwaji a zahiri.\n\nIdan kana son misalin code, kwatanci da wani fanni, ko fassara zuwa wani mataki, ka fadi abin da kake bukata kai tsaye.`;
+      return `Game da **${subject}**: Zan iya taimaka maka da cikakken bayani ko misali a kan wannan batu.\n\n- **Hanyar Fahimta**: Ana duba tushen ${subject}, yadda yake aiki mataki-mataki, da kuma amfaninsa a zahiri.\n- **Mataki na Gaba**: Idan kana bukatar misalin coding, kwatanci mai sauki, ko takamaiman bayani a kan wani bangare na ${subject}, ka sanar da ni.`;
     }
 
     if (isFr) {
-      return `Voici l'essentiel sur **${subject}** :\n\n- **Principe clé** : ${subject} regroupe des concepts et méthodes utilisés pour structurer, automatiser ou optimiser des tâches concrètes.\n- **Application pratique** : Sa mise en œuvre repose sur la définition claire des objectifs, l'analyse des données d'entrée et la validation des résultats.`;
+      return `Voici un aperçu direct de **${subject}** :\n\n- **Principe clé** : ${subject} repose sur des concepts et méthodes pratiques utilisés pour résoudre des problèmes ou concevoir des systèmes efficaces.\n- **Suite** : Précisez si vous souhaitez un exemple concret, du code ou une explication étape par étape.`;
     }
 
     if (isAr) {
-      return `إليك ملخصاً مباشراً حول **${subject}**:\n\n- **الفكرة الأساسية**: يرتبط هذا الموضوع بفهم الآليات والمبادئ العملية التي تساعد على حل المشكلات وبناء الأنظمة بكفاءة.\n- **التطبيق العملي**: يمكن الاستفادة منه عبر تقسيم الهدف إلى خطوات واضحة مدعومة بأمثلة وتجارب عملية.`;
+      return `إليك ملخصاً مباشراً حول **${subject}**:\n\n- **الفكرة الأساسية**: يرتبط هذا الموضوع بفهم الآليات والمبادئ العملية التي تساعد على حل المشكلات وبناء الأنظمة بكفاءة.\n- **الخطوة التالية**: أخبرني إذا كنت تريد مثالاً عملياً، أو كوداً برمجياً، أو شرحاً تفصيلياً خطوة بخطوة.`;
     }
 
-    return `Here is a clear overview of **${subject}**:\n\n- **Core Concept**: ${subject} refers to the principles, methods, and practical workflows used to understand or solve problems in this area.\n- **How It Is Applied**: In practice, it works best by breaking goals into structured steps, testing assumptions with real examples, and iterating based on measurable outcomes.\n- **Next Step**: Let me know if you want concrete code, a step-by-step walkthrough, or a comparison with a related approach.`;
+    return `To help you effectively with **${subject}**:\n\n- **Core Overview**: Breaking **${subject}** down starts with defining the goal, the underlying rules or architecture, and practical real-world usage.\n- **How We Can Dive Deeper**: Let me know if you want production code in a specific language, a step-by-step walkthrough, or a focused breakdown of one part.`;
   }
 }

@@ -15,7 +15,7 @@ interface VisualizationStudioProps {
 
 export const VisualizationStudio: React.FC<VisualizationStudioProps> = () => {
   return (
-    <div className="w-full h-full flex flex-col min-h-0 overflow-y-auto bg-stone-50 dark:bg-stone-950">
+    <div className="w-full h-full flex flex-col min-h-0 overflow-y-auto bg-stone-200/40 dark:bg-[#0c0c0c]">
       <PivotAnalysisWorkspace />
     </div>
   );

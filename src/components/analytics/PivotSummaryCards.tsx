@@ -99,10 +99,10 @@ export const PivotSummaryCards: React.FC<PivotSummaryCardsProps> = ({
         return (
           <div
             key={card.id}
-            className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-3 shadow-xs space-y-1"
+            className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-3 shadow-xs space-y-1"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 truncate">
+              <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 truncate">
                 {card.label}
               </span>
               <div className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${card.bg} ${card.color}`}>
@@ -112,7 +112,7 @@ export const PivotSummaryCards: React.FC<PivotSummaryCardsProps> = ({
             <div className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100 truncate">
               {card.value}
             </div>
-            <p className="text-[10px] text-stone-400 dark:text-stone-500 truncate">
+            <p className="text-[10px] text-stone-600 dark:text-stone-400 truncate">
               {card.subtext}
             </p>
           </div>

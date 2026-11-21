@@ -63,14 +63,14 @@ export class ErrorBoundary extends React.Component {
   public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-stone-50 dark:bg-stone-950 p-4 text-stone-900 dark:text-stone-100">
-          <div className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-6 shadow-lg text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center mx-auto">
+        <div className="min-h-screen w-full flex items-center justify-center bg-stone-200 dark:bg-[#111111] p-4 text-stone-900 dark:text-stone-100">
+          <div className="max-w-md w-full bg-stone-300/60 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-6 shadow-lg text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-base font-bold">Something went wrong</h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
                 {this.state.error?.message || 'An unexpected error occurred in the workspace.'}
               </p>
             </div>

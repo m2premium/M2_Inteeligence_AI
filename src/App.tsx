@@ -120,16 +120,16 @@ export default function App() {
 
   if (bootstrapError) {
     return (
-      <div className="min-h-screen bg-stone-100 flex items-center justify-center p-4">
-        <div className="bg-white border border-rose-200 rounded-xl p-6 max-w-md w-full shadow-sm">
-          <div className="flex items-center space-x-2 text-rose-700 mb-2">
+      <div className="min-h-screen bg-stone-200 dark:bg-[#111111] flex items-center justify-center p-4">
+        <div className="bg-stone-300/75 dark:bg-[#181818] border border-rose-500/40 dark:border-rose-800 rounded-xl p-6 max-w-md w-full shadow-sm">
+          <div className="flex items-center space-x-2 text-rose-700 dark:text-rose-400 mb-2">
             <AlertCircle className="w-5 h-5" />
             <h2 className="text-base font-semibold">M2 Bootstrap Failure</h2>
           </div>
-          <p className="text-xs text-stone-600 leading-relaxed">{bootstrapError}</p>
+          <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">{bootstrapError}</p>
           <button
             onClick={() => window.location.reload()}
-            className="mt-4 w-full py-2 bg-stone-900 text-white text-xs font-semibold rounded-lg hover:bg-stone-800 transition-colors"
+            className="mt-4 w-full py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold rounded-lg hover:opacity-90 transition-colors"
           >
             Retry Bootstrap
           </button>
@@ -140,12 +140,12 @@ export default function App() {
 
   if (!isBootstrapped) {
     return (
-      <div className="min-h-screen bg-stone-50 flex flex-col items-center justify-center p-4 text-stone-700">
-        <div className="w-10 h-10 rounded-lg bg-stone-900 text-white flex items-center justify-center font-semibold text-sm mb-3">
+      <div className="min-h-screen bg-stone-200 dark:bg-[#111111] flex flex-col items-center justify-center p-4 text-stone-800 dark:text-stone-200">
+        <div className="w-10 h-10 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-semibold text-sm mb-3">
           M2
         </div>
-        <div className="flex items-center space-x-2 text-xs font-medium text-stone-600">
-          <Loader2 className="w-4 h-4 animate-spin text-stone-900" />
+        <div className="flex items-center space-x-2 text-xs font-medium text-stone-700 dark:text-stone-300">
+          <Loader2 className="w-4 h-4 animate-spin text-stone-900 dark:text-stone-100" />
           <span>Bootstrapping 17 Foundation Layers in Dependency Order...</span>
         </div>
       </div>
@@ -172,7 +172,11 @@ export default function App() {
   const optimizationEngine = registry.getEngine<IOptimizationEngine>('optimization_engine');
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-white dark:bg-[#212121] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased relative pointer-events-auto">
+    <div
+      className={`h-screen w-screen overflow-hidden text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased relative pointer-events-auto ${
+        activeTab === 'chat' ? 'bg-white dark:bg-[#212121]' : 'bg-stone-200 dark:bg-[#111111]'
+      }`}
+    >
       {/* Unified Top Navigation Bar */}
       <Header
         activeTab={activeTab}
@@ -206,9 +210,16 @@ export default function App() {
         className={`flex-1 w-full min-h-0 relative z-10 pointer-events-auto flex flex-col ${
           activeTab === 'chat'
             ? 'h-full overflow-hidden p-0'
-            : 'max-w-7xl mx-auto p-3 sm:p-5 lg:p-6 overflow-y-auto'
+            : 'overflow-y-auto'
         }`}
       >
+        <div
+          className={
+            activeTab === 'chat'
+              ? 'flex-1 w-full h-full min-h-0 flex flex-col'
+              : 'w-full max-w-7xl mx-auto p-3 sm:p-5 lg:p-6'
+          }
+        >
 
         {activeTab === 'chat' && chatEngine && (
           <ChatInterface
@@ -295,6 +306,7 @@ export default function App() {
         )}
 
         {activeTab === 'docs' && <DocViewer />}
+        </div>
       </main>
 
       {/* Universal Global Navigation Drawer */}

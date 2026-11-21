@@ -364,6 +364,19 @@ export interface StageTiming {
   readonly durationMs: number;
 }
 
+export interface GroundingSource {
+  readonly title: string;
+  readonly uri: string;
+}
+
+export interface StreamChunkUpdate {
+  readonly thought?: string;
+  readonly text?: string;
+  readonly isThinking?: boolean;
+  readonly modelId?: string;
+  readonly sources?: readonly GroundingSource[];
+}
+
 export interface InferenceRequest {
   readonly prompt: string;
   readonly systemInstruction?: string;
@@ -374,7 +387,15 @@ export interface InferenceRequest {
   readonly history?: readonly { readonly role: string; readonly content: string }[];
   readonly attachments?: readonly import('./multimodal.js').MultimodalAttachment[];
   readonly voiceMode?: boolean;
+  readonly modelTier?: 'standard' | 'deep_reasoning' | 'fast_flash';
+  readonly reasoningDepth?: 'concise' | 'balanced' | 'comprehensive';
+  readonly enableWebGrounding?: boolean;
+  readonly enableAdaptiveLearning?: boolean;
+  readonly thinkHarder?: boolean;
+  readonly activePlugins?: readonly string[];
+  readonly userEmail?: string;
   readonly onToken?: (fullTextSoFar: string) => void;
+  readonly onStreamChunk?: (update: StreamChunkUpdate) => void;
   readonly abortSignal?: AbortSignal;
 }
 
@@ -422,6 +443,8 @@ export interface AdapterConfigValidation {
 
 export interface ModelAdapterResponse {
   readonly text: string;
+  readonly thinkingContent?: string;
+  readonly sources?: readonly GroundingSource[];
   readonly modelId: string;
   readonly tokenUsage: {
     readonly promptTokens: number;

@@ -177,13 +177,13 @@ export const PivotExportModal: React.FC<PivotExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-sm">
       <div
-        className="relative w-full max-w-md bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+        className="relative w-full max-w-md bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50/70 dark:bg-stone-950/40">
+        <div className="px-5 py-4 border-b border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
           <div className="flex items-center space-x-2.5">
             <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
               <Download className="w-4 h-4" />
@@ -192,7 +192,7 @@ export const PivotExportModal: React.FC<PivotExportModalProps> = ({
               <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
                 Export Pivot Analysis
               </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
+              <p className="text-xs text-stone-600 dark:text-stone-400">
                 Download verified analytical matrix output
               </p>
             </div>
@@ -201,7 +201,7 @@ export const PivotExportModal: React.FC<PivotExportModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Close export modal"
-            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-300 dark:hover:bg-stone-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -210,7 +210,7 @@ export const PivotExportModal: React.FC<PivotExportModalProps> = ({
         {/* Content */}
         <div className="p-5 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-2">
+            <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-2">
               Select Export Format
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -229,15 +229,15 @@ export const PivotExportModal: React.FC<PivotExportModalProps> = ({
                     onClick={() => setFormat(item.id as ExportFormat)}
                     className={`p-3 rounded-xl border text-left flex flex-col space-y-1 transition cursor-pointer ${
                       isSel
-                        ? 'bg-cyan-50 dark:bg-cyan-950/60 border-cyan-500 text-cyan-900 dark:text-cyan-100 ring-1 ring-cyan-400'
-                        : 'bg-stone-50 dark:bg-stone-800/40 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-stone-300'
+                        ? 'bg-cyan-500/15 dark:bg-cyan-950/60 border-cyan-500 text-cyan-900 dark:text-cyan-100 ring-1 ring-cyan-400'
+                        : 'bg-stone-300/55 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:border-stone-500 dark:hover:border-stone-600'
                     }`}
                   >
                     <div className="flex items-center space-x-2">
                       <Icon className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                       <span className="text-xs font-bold">{item.label}</span>
                     </div>
-                    <span className="text-[10px] text-stone-500 dark:text-stone-400">
+                    <span className="text-[10px] text-stone-600 dark:text-stone-400">
                       {item.desc}
                     </span>
                   </button>
@@ -246,7 +246,7 @@ export const PivotExportModal: React.FC<PivotExportModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center space-x-2 pt-2 border-t border-stone-100 dark:border-stone-800">
+          <div className="flex items-center space-x-2 pt-2 border-t border-stone-300 dark:border-stone-800">
             <input
               type="checkbox"
               id="chk-metadata"
@@ -254,15 +254,15 @@ export const PivotExportModal: React.FC<PivotExportModalProps> = ({
               onChange={(e) => setIncludeMetadata(e.target.checked)}
               className="rounded text-cyan-600 focus:ring-cyan-500 cursor-pointer"
             />
-            <label htmlFor="chk-metadata" className="text-xs text-stone-600 dark:text-stone-400 cursor-pointer">
+            <label htmlFor="chk-metadata" className="text-xs text-stone-700 dark:text-stone-300 cursor-pointer">
               Include data provenance and audit metadata header
             </label>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50/50 dark:bg-stone-950/40">
-          <span className="text-xs text-stone-500 dark:text-stone-400">
+        <div className="px-5 py-3.5 border-t border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
+          <span className="text-xs text-stone-600 dark:text-stone-400">
             {result.summary.filteredRecordCount.toLocaleString()} records exported
           </span>
 

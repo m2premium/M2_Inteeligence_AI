@@ -346,34 +346,34 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
   const getEpistemicBadge = (status: MemoryVerificationStatus) => {
     switch (status) {
       case 'VERIFIED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">VERIFIED</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800">VERIFIED</span>;
       case 'SOURCE_SUPPORTED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-100 text-sky-800 border border-sky-200">SOURCE-SUPPORTED</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-500/15 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-600/30 dark:border-sky-800">SOURCE-SUPPORTED</span>;
       case 'USER_PROVIDED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">USER-PROVIDED</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-600/30 dark:border-amber-800">USER-PROVIDED</span>;
       case 'INFERRED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800 border border-purple-200">INFERRED</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-500/15 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-600/30 dark:border-purple-800">INFERRED</span>;
       case 'CONFLICTING':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200 font-semibold animate-pulse">CONFLICTING</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-600/30 dark:border-rose-800 font-semibold animate-pulse">CONFLICTING</span>;
       case 'OUTDATED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-600 border border-stone-200 line-through">OUTDATED</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-stone-300/75 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-400/50 dark:border-stone-700 line-through">OUTDATED</span>;
       default:
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200">UNVERIFIED</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-stone-300/75 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-400/50 dark:border-stone-700">UNVERIFIED</span>;
     }
   };
 
   const getTierBadge = (tier: MemoryTier) => {
     const tierColors: Record<MemoryTier, string> = {
-      working: 'bg-stone-100 text-stone-700 border-stone-300',
-      short_term: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-      long_term: 'bg-blue-50 text-blue-700 border-blue-200',
-      episodic: 'bg-teal-50 text-teal-700 border-teal-200',
-      semantic: 'bg-violet-50 text-violet-700 border-violet-200',
-      user_provided: 'bg-amber-50 text-amber-700 border-amber-200',
-      research_derived: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      working: 'bg-stone-300/75 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border-stone-400/50 dark:border-stone-700',
+      short_term: 'bg-indigo-500/15 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-600/30 dark:border-indigo-800',
+      long_term: 'bg-blue-500/15 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-600/30 dark:border-blue-800',
+      episodic: 'bg-teal-500/15 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-600/30 dark:border-teal-800',
+      semantic: 'bg-violet-500/15 dark:bg-violet-950/60 text-violet-800 dark:text-violet-300 border-violet-600/30 dark:border-violet-800',
+      user_provided: 'bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-600/30 dark:border-amber-800',
+      research_derived: 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-800',
     };
     return (
-      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono border ${tierColors[tier] || 'bg-stone-100 text-stone-700'}`}>
+      <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono border ${tierColors[tier] || 'bg-stone-300/75 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border-stone-400/50 dark:border-stone-700'}`}>
         {tier}
       </span>
     );
@@ -382,41 +382,41 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
   return (
     <div className="space-y-6">
       {/* Studio Header */}
-      <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-stone-900 text-white rounded-lg">
+            <div className="p-2.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg">
               <Brain className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h1 className="text-xl font-bold text-stone-900">Layer 05: Memory & Controlled Self-Learning</h1>
-                <span className="px-2 py-0.5 bg-stone-100 text-stone-700 text-xs font-semibold rounded border border-stone-300">Phase 5</span>
+                <h1 className="text-xl font-bold text-stone-900 dark:text-stone-100">Layer 05: Memory & Controlled Self-Learning</h1>
+                <span className="px-2 py-0.5 bg-stone-200 dark:bg-[#181818] text-stone-800 dark:text-stone-200 text-xs font-semibold rounded border border-stone-400/50 dark:border-stone-700">Phase 5</span>
               </div>
-              <p className="text-xs text-stone-600 mt-0.5">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 Multi-tier persistent memory with controlled 9-stage self-learning, non-silent conflict exposure, and zero model-weight tampering.
               </p>
             </div>
           </div>
 
           <div className="flex items-center space-x-2">
-            <div className="flex items-center px-3 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-xs space-x-2">
+            <div className="flex items-center px-3 py-1.5 bg-stone-200 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg text-xs space-x-2">
               <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-              <span className="font-medium text-stone-700">{isOnline ? 'Online Synced' : 'Offline Queue'}</span>
+              <span className="font-medium text-stone-800 dark:text-stone-200">{isOnline ? 'Online Synced' : 'Offline Queue'}</span>
             </div>
             <button
               onClick={() => {
                 backupSync.setOnline(!isOnline);
                 setIsOnline(!isOnline);
               }}
-              className="p-2 hover:bg-stone-100 text-stone-600 rounded-lg border border-stone-200 text-xs flex items-center space-x-1"
+              className="p-2 bg-stone-200 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-lg border border-stone-400/50 dark:border-stone-700 text-xs flex items-center space-x-1"
               title="Toggle Online/Offline State"
             >
-              {isOnline ? <Wifi className="w-4 h-4 text-emerald-600" /> : <WifiOff className="w-4 h-4 text-amber-600" />}
+              {isOnline ? <Wifi className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> : <WifiOff className="w-4 h-4 text-amber-700 dark:text-amber-400" />}
             </button>
             <button
               onClick={refreshAll}
-              className="p-2 hover:bg-stone-100 text-stone-600 rounded-lg border border-stone-200"
+              className="p-2 bg-stone-200 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-lg border border-stone-400/50 dark:border-stone-700"
               title="Refresh Engine State"
             >
               <RefreshCw className="w-4 h-4" />
@@ -426,42 +426,42 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
         {/* Status Notification */}
         {statusMessage && (
-          <div className="mt-4 p-3 bg-stone-50 border border-stone-200 rounded-lg text-xs text-stone-800 flex items-center justify-between">
+          <div className="mt-4 p-3 bg-stone-200 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 flex items-center justify-between">
             <span className="font-mono">{statusMessage}</span>
-            <button onClick={() => setStatusMessage(null)} className="text-stone-500 hover:text-stone-800 ml-2">×</button>
+            <button onClick={() => setStatusMessage(null)} className="text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 ml-2">×</button>
           </div>
         )}
 
         {/* Metrics Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mt-5 pt-5 border-t border-stone-100 text-xs">
-          <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-            <span className="text-stone-500 block text-[11px]">Total Memory Items</span>
-            <span className="text-lg font-bold text-stone-900">{items.length}</span>
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mt-5 pt-5 border-t border-stone-400/50 dark:border-stone-800 text-xs">
+          <div className="p-3 bg-stone-200 dark:bg-[#141414] rounded-lg border border-stone-400/50 dark:border-stone-800">
+            <span className="text-stone-600 dark:text-stone-400 block text-[11px]">Total Memory Items</span>
+            <span className="text-lg font-bold text-stone-900 dark:text-stone-100">{items.length}</span>
           </div>
-          <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-            <span className="text-stone-500 block text-[11px]">Learned Concepts</span>
-            <span className="text-lg font-bold text-stone-900">{concepts.length}</span>
+          <div className="p-3 bg-stone-200 dark:bg-[#141414] rounded-lg border border-stone-400/50 dark:border-stone-800">
+            <span className="text-stone-600 dark:text-stone-400 block text-[11px]">Learned Concepts</span>
+            <span className="text-lg font-bold text-stone-900 dark:text-stone-100">{concepts.length}</span>
           </div>
-          <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-            <span className="text-stone-500 block text-[11px]">Active Disputes</span>
-            <span className={`text-lg font-bold ${disputes.length > 0 ? 'text-rose-600' : 'text-stone-900'}`}>{disputes.length}</span>
+          <div className="p-3 bg-stone-200 dark:bg-[#141414] rounded-lg border border-stone-400/50 dark:border-stone-800">
+            <span className="text-stone-600 dark:text-stone-400 block text-[11px]">Active Disputes</span>
+            <span className={`text-lg font-bold ${disputes.length > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-stone-900 dark:text-stone-100'}`}>{disputes.length}</span>
           </div>
-          <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-            <span className="text-stone-500 block text-[11px]">Gated Proposals</span>
-            <span className={`text-lg font-bold ${gatedProposals.length > 0 ? 'text-amber-600' : 'text-stone-900'}`}>{gatedProposals.length}</span>
+          <div className="p-3 bg-stone-200 dark:bg-[#141414] rounded-lg border border-stone-400/50 dark:border-stone-800">
+            <span className="text-stone-600 dark:text-stone-400 block text-[11px]">Gated Proposals</span>
+            <span className={`text-lg font-bold ${gatedProposals.length > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-stone-900 dark:text-stone-100'}`}>{gatedProposals.length}</span>
           </div>
-          <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-            <span className="text-stone-500 block text-[11px]">Verified Facts</span>
-            <span className="text-lg font-bold text-emerald-600">{items.filter(i => i.verificationStatus === 'VERIFIED').length}</span>
+          <div className="p-3 bg-stone-200 dark:bg-[#141414] rounded-lg border border-stone-400/50 dark:border-stone-800">
+            <span className="text-stone-600 dark:text-stone-400 block text-[11px]">Verified Facts</span>
+            <span className="text-lg font-bold text-emerald-700 dark:text-emerald-400">{items.filter(i => i.verificationStatus === 'VERIFIED').length}</span>
           </div>
-          <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-            <span className="text-stone-500 block text-[11px]">Neural Weight Tampering</span>
-            <span className="text-lg font-bold text-emerald-600">0 (Forbidden)</span>
+          <div className="p-3 bg-stone-200 dark:bg-[#141414] rounded-lg border border-stone-400/50 dark:border-stone-800">
+            <span className="text-stone-600 dark:text-stone-400 block text-[11px]">Neural Weight Tampering</span>
+            <span className="text-lg font-bold text-emerald-700 dark:text-emerald-400">0 (Forbidden)</span>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 mt-6 border-b border-stone-200 pb-2">
+        <div className="flex flex-wrap gap-2 mt-6 border-b border-stone-400/50 dark:border-stone-800 pb-2">
           {[
             { id: 'self_learning', label: 'Controlled Self-Learning Pipeline', icon: <Sparkles className="w-4 h-4" /> },
             { id: 'explorer', label: 'Multi-Tier Memory Stores', icon: <Database className="w-4 h-4" /> },
@@ -475,8 +475,8 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
               onClick={() => setActiveTab(tab.id as StudioTab)}
               className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-stone-900 text-white'
-                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                  : 'bg-stone-200 dark:bg-[#181818] text-stone-700 dark:text-stone-300 border border-stone-400/40 dark:border-stone-700 hover:bg-stone-300 dark:hover:bg-stone-800'
               }`}
             >
               {tab.icon}
@@ -489,42 +489,42 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
       {/* TAB 1: CONTROLLED SELF-LEARNING PIPELINE */}
       {activeTab === 'self_learning' && (
         <div className="space-y-6">
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-stone-900 flex items-center space-x-2">
-                  <Sparkles className="w-5 h-5 text-amber-500" />
+                <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                  <Sparkles className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                   <span>Controlled 9-Stage Self-Learning State Machine</span>
                 </h2>
-                <p className="text-xs text-stone-600 mt-0.5">
+                <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                   RESEARCH → EXTRACT → CROSS-CHECK → VERIFY → EVALUATE → LEARN/ASSIMILATE → STORE → INDEX → UPDATE KNOWLEDGE
                 </p>
               </div>
 
               {/* Presets */}
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-stone-500 font-medium">Load Preset:</span>
+                <span className="text-stone-600 dark:text-stone-400 font-medium">Load Preset:</span>
                 <button
                   onClick={() => loadPreset('scientific')}
-                  className="px-2.5 py-1 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded border border-stone-300"
+                  className="px-2.5 py-1 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 rounded border border-stone-400/50 dark:border-stone-700"
                 >
                   Standard Safe Fact
                 </button>
                 <button
                   onClick={() => loadPreset('sensitive_security')}
-                  className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-800 rounded border border-rose-200"
+                  className="px-2.5 py-1 bg-rose-500/15 dark:bg-rose-950/60 hover:bg-rose-500/25 text-rose-800 dark:text-rose-300 rounded border border-rose-600/30 dark:border-rose-800"
                 >
                   Security Critical (Triggers Gate)
                 </button>
                 <button
                   onClick={() => loadPreset('financial')}
-                  className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded border border-amber-200"
+                  className="px-2.5 py-1 bg-amber-500/15 dark:bg-amber-950/60 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 rounded border border-amber-600/30 dark:border-amber-800"
                 >
                   Financial Wire Policy
                 </button>
                 <button
                   onClick={() => loadPreset('contradiction')}
-                  className="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded border border-purple-200"
+                  className="px-2.5 py-1 bg-purple-500/15 dark:bg-purple-950/60 hover:bg-purple-500/25 text-purple-800 dark:text-purple-300 rounded border border-purple-600/30 dark:border-purple-800"
                 >
                   Contradictory Claim
                 </button>
@@ -534,50 +534,50 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
             {/* Input Form */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Topic Designation</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Topic Designation</label>
                 <input
                   type="text"
                   value={learningTopic}
                   onChange={e => setLearningTopic(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg text-xs"
                   placeholder="e.g., Sparse Attention Transformers"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Proposed Category</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Proposed Category</label>
                 <input
                   type="text"
                   value={learningCategory}
                   onChange={e => setLearningCategory(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg text-xs"
                   placeholder="e.g., Deep Learning Architecture"
                 />
               </div>
               <div className="md:col-span-2 space-y-1">
-                <label className="font-semibold text-stone-700">Researched Proposition / Finding Body</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Researched Proposition / Finding Body</label>
                 <textarea
                   value={learningFinding}
                   onChange={e => setLearningFinding(e.target.value)}
                   rows={2}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg text-xs"
                   placeholder="Enter the factual statement to verify and assimilate..."
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Source Title</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Source Title</label>
                 <input
                   type="text"
                   value={learningSourceTitle}
                   onChange={e => setLearningSourceTitle(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Source Tier</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Source Tier</label>
                 <select
                   value={learningSourceTier}
                   onChange={e => setLearningSourceTier(e.target.value)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg text-xs"
                 >
                   <option value="Academic Peer-Reviewed Archive">Academic Peer-Reviewed Archive</option>
                   <option value="Official Technical Specification">Official Technical Specification</option>
@@ -592,7 +592,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
               <button
                 onClick={() => handleExecuteLearning()}
                 disabled={isExecutingLearning}
-                className="px-4 py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 disabled:opacity-50 flex items-center space-x-2"
+                className="px-4 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 disabled:opacity-50 flex items-center space-x-2"
               >
                 {isExecutingLearning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 <span>Execute 9-Stage Self-Learning Pipeline</span>
@@ -602,31 +602,31 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
           {/* Gated Proposals Section (if any) */}
           {gatedProposals.length > 0 && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-3">
-              <div className="flex items-center space-x-2 text-amber-900 font-semibold text-sm">
-                <Lock className="w-5 h-5 text-amber-700" />
+            <div className="bg-amber-500/15 dark:bg-amber-950/40 border border-amber-500/50 dark:border-amber-700 rounded-xl p-5 space-y-3">
+              <div className="flex items-center space-x-2 text-amber-950 dark:text-amber-200 font-semibold text-sm">
+                <Lock className="w-5 h-5 text-amber-700 dark:text-amber-400" />
                 <span>Active Safety Gate: Pending Operator Authorization ({gatedProposals.length})</span>
               </div>
-              <p className="text-xs text-amber-800">
+              <p className="text-xs text-amber-900 dark:text-amber-300">
                 The Controlled Self-Learning engine intercepted sensitive, high-impact, or security-critical knowledge. These findings are blocked from trusted long-term memory until verified by an authorized operator.
               </p>
 
               <div className="space-y-2 pt-2">
                 {gatedProposals.map(prop => (
-                  <div key={prop.learningId} className="bg-white p-3 rounded-lg border border-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+                  <div key={prop.learningId} className="bg-stone-200/90 dark:bg-[#141414] p-3 rounded-lg border border-amber-500/40 dark:border-amber-800 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
                     <div>
                       <div className="flex items-center space-x-2">
-                        <span className="font-bold text-stone-900">{prop.topic}</span>
-                        <span className="px-1.5 py-0.5 bg-rose-100 text-rose-800 rounded font-semibold text-[10px]">
+                        <span className="font-bold text-stone-900 dark:text-stone-100">{prop.topic}</span>
+                        <span className="px-1.5 py-0.5 bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 rounded font-semibold text-[10px]">
                           {prop.riskAssessment.category.toUpperCase()} [{prop.riskAssessment.level.toUpperCase()}]
                         </span>
                       </div>
-                      <p className="text-stone-600 text-[11px] mt-1 line-clamp-1">{prop.auditTrail.split('\n')[1] || prop.topic}</p>
+                      <p className="text-stone-700 dark:text-stone-300 text-[11px] mt-1 line-clamp-1">{prop.auditTrail.split('\n')[1] || prop.topic}</p>
                     </div>
                     <div className="flex items-center space-x-2 shrink-0">
                       <button
                         onClick={() => handleApproveGated(prop.learningId)}
-                        className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded font-medium text-xs flex items-center space-x-1"
+                        className="px-3 py-1.5 bg-emerald-700 dark:bg-emerald-600 hover:bg-emerald-800 dark:hover:bg-emerald-500 text-white rounded font-medium text-xs flex items-center space-x-1"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
                         <span>Authorize & Assimilate</span>
@@ -640,22 +640,22 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
           {/* Latest Execution Report Visualizer */}
           {latestReport && (
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-stone-900 flex items-center space-x-2">
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
                     <span>Pipeline Execution Outcome:</span>
                     <span className={`px-2 py-0.5 rounded text-xs font-semibold uppercase ${
                       latestReport.finalStatus === 'assimilated'
-                        ? 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                         : latestReport.finalStatus === 'gated_pending_permission'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-rose-100 text-rose-800'
+                        ? 'bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                        : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
                     }`}>
                       {latestReport.finalStatus}
                     </span>
                   </h3>
-                  <p className="text-xs text-stone-500 mt-0.5">Topic: {latestReport.topic} | ID: {latestReport.learningId}</p>
+                  <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">Topic: {latestReport.topic} | ID: {latestReport.learningId}</p>
                 </div>
                 <div>{getEpistemicBadge(latestReport.assignedVerificationStatus)}</div>
               </div>
@@ -667,31 +667,31 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                     key={idx}
                     className={`p-3 rounded-lg border ${
                       stage.status === 'passed'
-                        ? 'bg-stone-50 border-stone-200'
+                        ? 'bg-stone-300/55 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700'
                         : stage.status === 'pending_permission'
-                        ? 'bg-amber-50 border-amber-200'
-                        : 'bg-rose-50 border-rose-200'
+                        ? 'bg-amber-500/15 dark:bg-amber-950/40 border-amber-500/50 dark:border-amber-700'
+                        : 'bg-rose-500/15 dark:bg-rose-950/40 border-rose-500/50 dark:border-rose-700'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold text-stone-800 text-[11px]">{idx + 1}. {stage.stage}</span>
+                      <span className="font-semibold text-stone-900 dark:text-stone-100 text-[11px]">{idx + 1}. {stage.stage}</span>
                       {stage.status === 'passed' ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                       ) : stage.status === 'pending_permission' ? (
-                        <Lock className="w-3.5 h-3.5 text-amber-600" />
+                        <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                       ) : (
-                        <XCircle className="w-3.5 h-3.5 text-rose-600" />
+                        <XCircle className="w-3.5 h-3.5 text-rose-700 dark:text-rose-400" />
                       )}
                     </div>
-                    <p className="text-stone-600 text-[11px] leading-relaxed">{stage.message}</p>
+                    <p className="text-stone-700 dark:text-stone-300 text-[11px] leading-relaxed">{stage.message}</p>
                   </div>
                 ))}
               </div>
 
               {/* Audit Trail */}
               <div className="pt-2">
-                <span className="text-xs font-semibold text-stone-700 block mb-1">Cryptographic Audit Trail</span>
-                <pre className="p-3 bg-stone-900 text-stone-100 rounded-lg text-[11px] font-mono whitespace-pre-wrap">
+                <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block mb-1">Cryptographic Audit Trail</span>
+                <pre className="p-3 bg-[#111111] border border-stone-800 text-stone-100 rounded-lg text-[11px] font-mono whitespace-pre-wrap">
                   {latestReport.auditTrail}
                 </pre>
               </div>
@@ -703,16 +703,18 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
       {/* TAB 2: MULTI-TIER MEMORY STORES */}
       {activeTab === 'explorer' && (
         <div className="space-y-4">
-          <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-stone-500 font-medium">Filter Tier:</span>
+                <span className="text-stone-600 dark:text-stone-400 font-medium">Filter Tier:</span>
                 {['all', 'working', 'short_term', 'long_term', 'episodic', 'semantic', 'user_provided', 'research_derived'].map(t => (
                   <button
                     key={t}
                     onClick={() => setSelectedTier(t)}
                     className={`px-2.5 py-1 rounded text-xs transition-colors ${
-                      selectedTier === t ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                      selectedTier === t
+                        ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                        : 'bg-stone-300/75 dark:bg-[#181818] text-stone-700 dark:text-stone-300 border border-stone-400/40 dark:border-stone-700 hover:bg-stone-300 dark:hover:bg-stone-800'
                     }`}
                   >
                     {t}
@@ -724,7 +726,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                 <select
                   value={statusFilter}
                   onChange={e => setStatusFilter(e.target.value)}
-                  className="px-2.5 py-1.5 border border-stone-300 rounded-lg text-xs bg-white text-stone-700"
+                  className="px-2.5 py-1.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100"
                 >
                   <option value="all">All Verification Statuses</option>
                   <option value="VERIFIED">VERIFIED</option>
@@ -737,7 +739,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
                 <button
                   onClick={() => setShowAddModal(true)}
-                  className="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-semibold flex items-center space-x-1"
+                  className="px-3 py-1.5 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded-lg text-xs font-semibold flex items-center space-x-1"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
                   <span>Store Item</span>
@@ -746,10 +748,10 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
             </div>
 
             {/* Items Table */}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border border-stone-300 dark:border-stone-800">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-stone-200 text-stone-500 bg-stone-50">
+                  <tr className="border-b border-stone-300 dark:border-stone-800 text-stone-700 dark:text-stone-300 bg-stone-300/75 dark:bg-[#111111]">
                     <th className="p-3">Key / ID</th>
                     <th className="p-3">Tier</th>
                     <th className="p-3">Epistemic Status</th>
@@ -759,35 +761,35 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                     <th className="p-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-stone-300/70 dark:divide-stone-800">
                   {filteredItems.map(item => (
                     <tr
                       key={item.id}
                       onClick={() => setSelectedItem(item)}
-                      className={`hover:bg-stone-50 cursor-pointer transition-colors ${
-                        selectedItem?.id === item.id ? 'bg-stone-50 font-medium' : ''
+                      className={`hover:bg-stone-300/45 dark:hover:bg-[#1c1c1c] cursor-pointer transition-colors ${
+                        selectedItem?.id === item.id ? 'bg-stone-300/60 dark:bg-[#181818] font-medium' : ''
                       }`}
                     >
                       <td className="p-3">
-                        <div className="font-mono text-stone-900 font-medium">{item.key}</div>
-                        <div className="text-stone-500 text-[11px] line-clamp-1">{item.content}</div>
+                        <div className="font-mono text-stone-900 dark:text-stone-100 font-medium">{item.key}</div>
+                        <div className="text-stone-600 dark:text-stone-400 text-[11px] line-clamp-1">{item.content}</div>
                       </td>
                       <td className="p-3">{getTierBadge(item.tier)}</td>
                       <td className="p-3">{getEpistemicBadge(item.verificationStatus)}</td>
-                      <td className="p-3 font-mono text-stone-700">{(item.confidenceScore * 100).toFixed(0)}%</td>
-                      <td className="p-3 font-mono text-stone-700">{(item.importanceScore * 100).toFixed(0)}%</td>
-                      <td className="p-3 font-mono text-stone-500">v{item.version}</td>
+                      <td className="p-3 font-mono text-stone-800 dark:text-stone-200">{(item.confidenceScore * 100).toFixed(0)}%</td>
+                      <td className="p-3 font-mono text-stone-800 dark:text-stone-200">{(item.importanceScore * 100).toFixed(0)}%</td>
+                      <td className="p-3 font-mono text-stone-600 dark:text-stone-400">v{item.version}</td>
                       <td className="p-3 text-right space-x-1" onClick={e => e.stopPropagation()}>
                         <button
                           onClick={() => handleFeedback(item.id, 'positive')}
-                          className="p-1 text-emerald-600 hover:bg-emerald-50 rounded"
+                          className="p-1 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15 rounded"
                           title="Positive Reinforcement"
                         >
                           <ThumbsUp className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleFeedback(item.id, 'negative')}
-                          className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                          className="p-1 text-rose-700 dark:text-rose-400 hover:bg-rose-500/15 rounded"
                           title="Negative Penalty"
                         >
                           <ThumbsDown className="w-3.5 h-3.5" />
@@ -798,7 +800,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                             setCorrectionContent(item.content);
                             setShowCorrectionModal(true);
                           }}
-                          className="p-1 text-stone-600 hover:bg-stone-100 rounded"
+                          className="p-1 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800 rounded"
                           title="Apply Explicit Correction"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
@@ -808,7 +810,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                   ))}
                   {filteredItems.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="p-6 text-center text-stone-500">
+                      <td colSpan={7} className="p-6 text-center text-stone-600 dark:text-stone-400">
                         No memory items match the selected tier or verification filters.
                       </td>
                     </tr>
@@ -820,10 +822,10 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
           {/* Item Inspector Drawer */}
           {selectedItem && (
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
                 <div className="flex items-center space-x-2">
-                  <span className="font-bold text-stone-900 text-sm">{selectedItem.key}</span>
+                  <span className="font-bold text-stone-900 dark:text-stone-100 text-sm">{selectedItem.key}</span>
                   {getTierBadge(selectedItem.tier)}
                   {getEpistemicBadge(selectedItem.verificationStatus)}
                 </div>
@@ -833,13 +835,13 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                       setCorrectionContent(selectedItem.content);
                       setShowCorrectionModal(true);
                     }}
-                    className="px-2.5 py-1 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded text-xs font-medium"
+                    className="px-2.5 py-1 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded text-xs font-medium"
                   >
                     Submit Correction
                   </button>
                   <button
                     onClick={() => handleInvalidate(selectedItem.id)}
-                    className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-xs font-medium"
+                    className="px-2.5 py-1 bg-rose-500/15 dark:bg-rose-950/60 hover:bg-rose-500/25 border border-rose-600/30 dark:border-rose-800 text-rose-800 dark:text-rose-300 rounded text-xs font-medium"
                   >
                     Invalidate
                   </button>
@@ -848,17 +850,17 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="space-y-2">
-                  <span className="font-semibold text-stone-700 block">Content Payload</span>
-                  <p className="p-3 bg-stone-50 rounded-lg border border-stone-200 text-stone-800 leading-relaxed font-sans">
+                  <span className="font-semibold text-stone-800 dark:text-stone-200 block">Content Payload</span>
+                  <p className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 leading-relaxed font-sans">
                     {selectedItem.content}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <span className="font-semibold text-stone-700 block">Provenance & Cryptographic Metadata</span>
-                  <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 space-y-1 font-mono text-[11px] text-stone-700">
+                  <span className="font-semibold text-stone-800 dark:text-stone-200 block">Provenance & Cryptographic Metadata</span>
+                  <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 space-y-1 font-mono text-[11px] text-stone-800 dark:text-stone-200">
                     <div>Source Type: <span className="font-bold">{selectedItem.provenance.sourceType}</span></div>
-                    <div>Source Ref: <span className="text-stone-500">{selectedItem.provenance.sourceRef}</span></div>
+                    <div>Source Ref: <span className="text-stone-600 dark:text-stone-400">{selectedItem.provenance.sourceRef}</span></div>
                     {selectedItem.provenance.sourceTitle && <div>Source Title: {selectedItem.provenance.sourceTitle}</div>}
                     <div>Author / Agent: {selectedItem.provenance.authorOrAgentId}</div>
                     <div className="truncate">SHA-256: {selectedItem.provenance.contentHashSha256}</div>
@@ -869,17 +871,17 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
               {/* Version History & Rollback */}
               {versioningManager.getVersionHistory(selectedItem.id).length > 0 && (
-                <div className="pt-2 border-t border-stone-100 text-xs">
-                  <span className="font-semibold text-stone-800 block mb-2">Version Snapshots & Atomic Rollback</span>
+                <div className="pt-2 border-t border-stone-300 dark:border-stone-800 text-xs">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100 block mb-2">Version Snapshots & Atomic Rollback</span>
                   <div className="flex flex-wrap gap-2">
                     {versioningManager.getVersionHistory(selectedItem.id).map(snap => (
-                      <div key={snap.version} className="p-2 bg-stone-50 rounded border border-stone-200 flex items-center space-x-2 text-[11px]">
-                        <span className="font-bold font-mono">v{snap.version}</span>
-                        <span className="text-stone-500">{snap.changeNote}</span>
+                      <div key={snap.version} className="p-2 bg-stone-300/55 dark:bg-[#181818] rounded border border-stone-400/50 dark:border-stone-700 flex items-center space-x-2 text-[11px]">
+                        <span className="font-bold font-mono text-stone-900 dark:text-stone-100">v{snap.version}</span>
+                        <span className="text-stone-600 dark:text-stone-400">{snap.changeNote}</span>
                         {snap.version !== selectedItem.version && (
                           <button
                             onClick={() => handleRollback(selectedItem.id, snap.version)}
-                            className="px-2 py-0.5 bg-stone-200 hover:bg-stone-300 text-stone-800 rounded text-[10px]"
+                            className="px-2 py-0.5 bg-stone-300 dark:bg-stone-800 hover:bg-stone-400/60 dark:hover:bg-stone-700 text-stone-900 dark:text-stone-100 rounded text-[10px]"
                           >
                             Rollback
                           </button>
@@ -896,13 +898,13 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
       {/* TAB 3: HYBRID RETRIEVAL CONSOLE */}
       {activeTab === 'retrieval' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-stone-900 flex items-center space-x-2">
-              <Search className="w-5 h-5 text-stone-700" />
+            <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+              <Search className="w-5 h-5 text-stone-700 dark:text-stone-300" />
               <span>Hybrid Lexical BM25 + Dense Neural Vector Retrieval</span>
             </h2>
-            <p className="text-xs text-stone-600 mt-0.5">
+            <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
               Combines inverted keyword token matches with Phase 2 Deep Neural cosine embedding similarities, recency decay, and importance weighting.
             </p>
           </div>
@@ -916,12 +918,12 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                   setSearchQuery(e.target.value);
                   handleSearch(e.target.value);
                 }}
-                className="flex-1 px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                className="flex-1 px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg text-xs"
                 placeholder="Query memory (e.g. 'sparse attention', 'GPT-2 architecture', 'user tone preference')..."
               />
               <button
                 onClick={() => handleSearch(searchQuery)}
-                className="px-4 py-2 bg-stone-900 text-white rounded-lg font-semibold hover:bg-stone-800 flex items-center justify-center space-x-1"
+                className="px-4 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 flex items-center justify-center space-x-1"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Search</span>
@@ -929,11 +931,11 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
             </div>
 
             {/* Slider */}
-            <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 flex flex-col md:flex-row md:items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
-                <Sliders className="w-4 h-4 text-stone-600" />
-                <span className="font-semibold text-stone-800">Lexical vs. Semantic Balance:</span>
-                <span className="font-mono text-stone-600">
+                <Sliders className="w-4 h-4 text-stone-600 dark:text-stone-400" />
+                <span className="font-semibold text-stone-900 dark:text-stone-100">Lexical vs. Semantic Balance:</span>
+                <span className="font-mono text-stone-700 dark:text-stone-300">
                   {((1 - semanticWeight) * 100).toFixed(0)}% Keyword BM25 / {(semanticWeight * 100).toFixed(0)}% Dense Vector
                 </span>
               </div>
@@ -948,7 +950,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                   setSemanticWeight(val);
                   handleSearch(searchQuery, val);
                 }}
-                className="w-48 cursor-pointer"
+                className="w-48 accent-stone-900 dark:accent-stone-100 cursor-pointer"
               />
             </div>
           </div>
@@ -956,25 +958,25 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
           {/* Results List */}
           <div className="space-y-2 pt-2">
             {searchResults.map((res, idx) => (
-              <div key={idx} className="p-4 bg-stone-50 border border-stone-200 rounded-lg space-y-2 text-xs">
+              <div key={idx} className="p-4 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <span className="font-bold font-mono text-stone-900">{res.item.key}</span>
+                    <span className="font-bold font-mono text-stone-900 dark:text-stone-100">{res.item.key}</span>
                     {getTierBadge(res.item.tier)}
                     {getEpistemicBadge(res.item.verificationStatus)}
                   </div>
-                  <div className="flex items-center space-x-3 font-mono text-[11px] text-stone-600">
+                  <div className="flex items-center space-x-3 font-mono text-[11px] text-stone-700 dark:text-stone-300">
                     <span>Rank Score: <strong>{(res.combinedScore * 100).toFixed(1)}%</strong></span>
                     <span>Lexical: {(res.keywordScore * 100).toFixed(0)}%</span>
                     <span>Semantic: {(res.semanticScore * 100).toFixed(0)}%</span>
                     <span>Recency: {(res.recencyScore * 100).toFixed(0)}%</span>
                   </div>
                 </div>
-                <p className="text-stone-700 leading-relaxed font-sans">{res.matchedSnippet}</p>
+                <p className="text-stone-800 dark:text-stone-200 leading-relaxed font-sans">{res.matchedSnippet}</p>
               </div>
             ))}
             {searchQuery && searchResults.length === 0 && !isSearching && (
-              <p className="text-center p-6 text-stone-500 text-xs">No matching memory items found for query.</p>
+              <p className="text-center p-6 text-stone-600 dark:text-stone-400 text-xs">No matching memory items found for query.</p>
             )}
           </div>
         </div>
@@ -982,13 +984,13 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
       {/* TAB 4: DISPUTES & NON-SILENT CONFLICTS */}
       {activeTab === 'conflicts' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-stone-900 flex items-center space-x-2">
-              <AlertTriangle className="w-5 h-5 text-rose-600" />
+            <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+              <AlertTriangle className="w-5 h-5 text-rose-700 dark:text-rose-400" />
               <span>Non-Silent Contradictions & Conflict Adjudication</span>
             </h2>
-            <p className="text-xs text-stone-600 mt-0.5">
+            <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
               Strict Epistemic Mandate: Opposing or contradictory statements are NEVER silently overwritten or discarded.
               They are exposed side-by-side with full source citations.
             </p>
@@ -996,23 +998,23 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
           <div className="space-y-3 pt-2 text-xs">
             {disputes.map(dispute => (
-              <div key={dispute.disputeId} className="p-4 bg-rose-50/50 border border-rose-200 rounded-xl space-y-3">
+              <div key={dispute.disputeId} className="p-4 bg-rose-500/15 dark:bg-rose-950/35 border border-rose-500/40 dark:border-rose-800 rounded-xl space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <span className="font-bold text-rose-900 uppercase text-[11px]">Conflict Type: {dispute.conflictType.replace(/_/g, ' ')}</span>
-                    <span className="px-1.5 py-0.5 bg-rose-200 text-rose-800 rounded font-mono text-[10px]">{dispute.disputeId}</span>
+                    <span className="font-bold text-rose-900 dark:text-rose-200 uppercase text-[11px]">Conflict Type: {dispute.conflictType.replace(/_/g, ' ')}</span>
+                    <span className="px-1.5 py-0.5 bg-rose-500/20 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 rounded font-mono text-[10px]">{dispute.disputeId}</span>
                   </div>
-                  <span className="text-stone-500 font-mono text-[11px]">{dispute.status.toUpperCase()}</span>
+                  <span className="text-stone-600 dark:text-stone-400 font-mono text-[11px]">{dispute.status.toUpperCase()}</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="p-3 bg-white rounded-lg border border-rose-200 space-y-1">
-                    <span className="font-semibold text-stone-700 block text-[11px]">Existing Memory State</span>
-                    <p className="text-stone-800 leading-relaxed font-sans">{dispute.existingContent}</p>
+                  <div className="p-3 bg-stone-200/90 dark:bg-[#181818] rounded-lg border border-rose-500/30 dark:border-rose-800 space-y-1">
+                    <span className="font-semibold text-stone-800 dark:text-stone-200 block text-[11px]">Existing Memory State</span>
+                    <p className="text-stone-900 dark:text-stone-100 leading-relaxed font-sans">{dispute.existingContent}</p>
                   </div>
-                  <div className="p-3 bg-white rounded-lg border border-rose-200 space-y-1">
-                    <span className="font-semibold text-stone-700 block text-[11px]">Incoming Researched Claim</span>
-                    <p className="text-stone-800 leading-relaxed font-sans">{dispute.incomingContent}</p>
+                  <div className="p-3 bg-stone-200/90 dark:bg-[#181818] rounded-lg border border-rose-500/30 dark:border-rose-800 space-y-1">
+                    <span className="font-semibold text-stone-800 dark:text-stone-200 block text-[11px]">Incoming Researched Claim</span>
+                    <p className="text-stone-900 dark:text-stone-100 leading-relaxed font-sans">{dispute.incomingContent}</p>
                   </div>
                 </div>
 
@@ -1020,19 +1022,19 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                   <div className="flex items-center justify-end space-x-2 pt-1">
                     <button
                       onClick={() => handleResolveDispute(dispute.disputeId, 'keep_existing')}
-                      className="px-3 py-1.5 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 rounded font-medium text-xs"
+                      className="px-3 py-1.5 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 text-stone-900 dark:text-stone-100 border border-stone-400/50 dark:border-stone-700 rounded font-medium text-xs"
                     >
                       Keep Existing Fact
                     </button>
                     <button
                       onClick={() => handleResolveDispute(dispute.disputeId, 'adopt_incoming')}
-                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded font-medium text-xs"
+                      className="px-3 py-1.5 bg-rose-700 dark:bg-rose-600 hover:bg-rose-800 dark:hover:bg-rose-500 text-white rounded font-medium text-xs"
                     >
                       Adopt Incoming Claim
                     </button>
                     <button
                       onClick={() => handleResolveDispute(dispute.disputeId, 'merge_both')}
-                      className="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded font-medium text-xs"
+                      className="px-3 py-1.5 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded font-medium text-xs"
                     >
                       Merge Both Perspectives
                     </button>
@@ -1042,8 +1044,8 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
             ))}
 
             {disputes.length === 0 && (
-              <div className="p-8 text-center text-stone-500 text-xs">
-                <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+              <div className="p-8 text-center text-stone-600 dark:text-stone-400 text-xs">
+                <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
                 <span>No active contradictions. All memory stores are corroborated and consistent.</span>
               </div>
             )}
@@ -1053,36 +1055,36 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
       {/* TAB 5: LEARNED CONCEPTS ONTOLOGY */}
       {activeTab === 'concepts' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-stone-900 flex items-center space-x-2">
-              <Network className="w-5 h-5 text-stone-700" />
+            <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+              <Network className="w-5 h-5 text-stone-700 dark:text-stone-300" />
               <span>Learned Concept Ontology & Proposition Graph</span>
             </h2>
-            <p className="text-xs text-stone-600 mt-0.5">
+            <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
               Structured representation of conceptual definitions, relational dependencies (is_a, depends_on, corroborates), and risk tiers.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs">
             {concepts.map(concept => (
-              <div key={concept.id} className="p-4 bg-stone-50 border border-stone-200 rounded-xl space-y-2">
+              <div key={concept.id} className="p-4 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-stone-900 text-sm">{concept.name}</span>
+                  <span className="font-bold text-stone-900 dark:text-stone-100 text-sm">{concept.name}</span>
                   {getEpistemicBadge(concept.verificationStatus)}
                 </div>
-                <span className="px-2 py-0.5 bg-stone-200 text-stone-700 rounded font-medium text-[10px] inline-block">
+                <span className="px-2 py-0.5 bg-stone-300 dark:bg-stone-800 text-stone-800 dark:text-stone-200 rounded font-medium text-[10px] inline-block">
                   {concept.category}
                 </span>
-                <p className="text-stone-700 leading-relaxed font-sans">{concept.definition}</p>
+                <p className="text-stone-800 dark:text-stone-200 leading-relaxed font-sans">{concept.definition}</p>
 
                 {/* Concept Relations */}
                 {concept.relatedConcepts.length > 0 && (
-                  <div className="pt-2 border-t border-stone-200">
-                    <span className="font-semibold text-stone-600 block text-[11px] mb-1">Relations:</span>
+                  <div className="pt-2 border-t border-stone-400/40 dark:border-stone-700">
+                    <span className="font-semibold text-stone-700 dark:text-stone-300 block text-[11px] mb-1">Relations:</span>
                     <div className="flex flex-wrap gap-1.5">
                       {concept.relatedConcepts.map((rel, rIdx) => (
-                        <span key={rIdx} className="px-2 py-0.5 bg-white border border-stone-200 rounded text-[10px] text-stone-700">
+                        <span key={rIdx} className="px-2 py-0.5 bg-stone-200 dark:bg-[#141414] border border-stone-400/50 dark:border-stone-700 rounded text-[10px] text-stone-800 dark:text-stone-200">
                           {rel.relationType} → <strong>{rel.targetConceptName}</strong>
                         </span>
                       ))}
@@ -1098,29 +1100,29 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
       {/* TAB 6: GOVERNANCE, VERSIONING & MIGRATION */}
       {activeTab === 'governance' && (
         <div className="space-y-6">
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
             <div>
-              <h2 className="text-base font-semibold text-stone-900 flex items-center space-x-2">
-                <History className="w-5 h-5 text-stone-700" />
+              <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                <History className="w-5 h-5 text-stone-700 dark:text-stone-300" />
                 <span>Memory Retention & Forget Policies</span>
               </h2>
-              <p className="text-xs text-stone-600 mt-0.5">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 Configurable retention windows, TTL-based pruning, and privacy-compliant forget execution.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs">
-              <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-                <span className="font-semibold text-stone-800 block">Working Memory TTL</span>
-                <span className="text-stone-500">1 Hour (3,600,000 ms)</span>
+              <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700">
+                <span className="font-semibold text-stone-900 dark:text-stone-100 block">Working Memory TTL</span>
+                <span className="text-stone-600 dark:text-stone-400">1 Hour (3,600,000 ms)</span>
               </div>
-              <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-                <span className="font-semibold text-stone-800 block">Short-Term Memory TTL</span>
-                <span className="text-stone-500">24 Hours (86,400,000 ms)</span>
+              <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700">
+                <span className="font-semibold text-stone-900 dark:text-stone-100 block">Short-Term Memory TTL</span>
+                <span className="text-stone-600 dark:text-stone-400">24 Hours (86,400,000 ms)</span>
               </div>
-              <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-                <span className="font-semibold text-stone-800 block">Preserved Protected Tags</span>
-                <span className="text-stone-500 font-mono text-[11px]">pinned, critical, core, system</span>
+              <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700">
+                <span className="font-semibold text-stone-900 dark:text-stone-100 block">Preserved Protected Tags</span>
+                <span className="text-stone-600 dark:text-stone-400 font-mono text-[11px]">pinned, critical, core, system</span>
               </div>
             </div>
 
@@ -1131,7 +1133,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                   refreshAll();
                   setStatusMessage(`Retention policy executed. Pruned ${report.forgottenCount} expired items.`);
                 }}
-                className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-semibold flex items-center space-x-1"
+                className="px-3 py-2 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg text-xs font-semibold flex items-center space-x-1"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Run Retention Pruning Now</span>
@@ -1140,13 +1142,13 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
           </div>
 
           {/* Backup, Restore & Migration */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
             <div>
-              <h2 className="text-base font-semibold text-stone-900 flex items-center space-x-2">
-                <Database className="w-5 h-5 text-stone-700" />
+              <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                <Database className="w-5 h-5 text-stone-700 dark:text-stone-300" />
                 <span>Portable Backup & Schema Migration (v1.0.0 → v5.0.0)</span>
               </h2>
-              <p className="text-xs text-stone-600 mt-0.5">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 Export and import complete memory state with cryptographic SHA-256 integrity verification.
               </p>
             </div>
@@ -1154,7 +1156,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
             <div className="flex items-center space-x-2 pt-2">
               <button
                 onClick={handleCreateBackup}
-                className="px-3 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-semibold flex items-center space-x-1"
+                className="px-3 py-2 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded-lg text-xs font-semibold flex items-center space-x-1"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Generate Cryptographic Backup Payload</span>
@@ -1162,7 +1164,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
               <button
                 onClick={handleRestoreBackup}
                 disabled={!backupJson}
-                className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-xs font-semibold disabled:opacity-50 flex items-center space-x-1"
+                className="px-3 py-2 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg text-xs font-semibold disabled:opacity-50 flex items-center space-x-1"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Restore From JSON</span>
@@ -1174,7 +1176,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                 value={backupJson}
                 onChange={e => setBackupJson(e.target.value)}
                 rows={6}
-                className="w-full p-3 bg-stone-900 text-stone-100 rounded-lg font-mono text-[11px]"
+                className="w-full p-3 bg-[#111111] border border-stone-800 text-stone-100 rounded-lg font-mono text-[11px]"
               />
             )}
           </div>
@@ -1183,26 +1185,26 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
       {/* STORE ITEM MODAL */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-stone-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-stone-900">Store Memory Item (Phase 5 API)</h3>
+        <div className="fixed inset-0 bg-stone-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">Store Memory Item (Phase 5 API)</h3>
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Key</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Key</label>
                 <input
                   type="text"
                   value={newKey}
                   onChange={e => setNewKey(e.target.value)}
                   placeholder="e.g. pref:editor_theme"
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Tier</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Tier</label>
                 <select
                   value={newTier}
                   onChange={e => setNewTier(e.target.value as MemoryTier)}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs bg-white"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg text-xs"
                 >
                   <option value="long_term">long_term</option>
                   <option value="working">working</option>
@@ -1214,17 +1216,17 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Content</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Content</label>
                 <textarea
                   value={newContent}
                   onChange={e => setNewContent(e.target.value)}
                   rows={3}
                   placeholder="Enter memory statement..."
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Importance: {(newImportance * 100).toFixed(0)}%</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Importance: {(newImportance * 100).toFixed(0)}%</label>
                 <input
                   type="range"
                   min={0.1}
@@ -1232,20 +1234,20 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
                   step={0.05}
                   value={newImportance}
                   onChange={e => setNewImportance(parseFloat(e.target.value))}
-                  className="w-full cursor-pointer"
+                  className="w-full accent-stone-900 dark:accent-stone-100 cursor-pointer"
                 />
               </div>
             </div>
             <div className="flex justify-end space-x-2 pt-2">
               <button
                 onClick={() => setShowAddModal(false)}
-                className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg font-medium"
+                className="px-3 py-1.5 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-lg font-medium"
               >
                 Cancel
               </button>
               <button
                 onClick={handleAddItem}
-                className="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg font-semibold"
+                className="px-3 py-1.5 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded-lg font-semibold"
               >
                 Store Memory
               </button>
@@ -1256,46 +1258,46 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
 
       {/* CORRECTION MODAL */}
       {showCorrectionModal && selectedItem && (
-        <div className="fixed inset-0 bg-stone-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-stone-900">Apply Explicit Correction to {selectedItem.key}</h3>
+        <div className="fixed inset-0 bg-stone-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 text-xs">
+            <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">Apply Explicit Correction to {selectedItem.key}</h3>
             <div className="space-y-3">
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Previous Statement</label>
-                <p className="p-2.5 bg-stone-50 rounded border border-stone-200 text-stone-600 line-through text-[11px]">
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Previous Statement</label>
+                <p className="p-2.5 bg-stone-300/55 dark:bg-[#181818] rounded border border-stone-400/50 dark:border-stone-700 text-stone-700 dark:text-stone-300 line-through text-[11px]">
                   {selectedItem.content}
                 </p>
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Corrected Statement</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Corrected Statement</label>
                 <textarea
                   value={correctionContent}
                   onChange={e => setCorrectionContent(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg text-xs"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-stone-700">Correction Reason</label>
+                <label className="font-semibold text-stone-800 dark:text-stone-200">Correction Reason</label>
                 <input
                   type="text"
                   value={correctionReason}
                   onChange={e => setCorrectionReason(e.target.value)}
                   placeholder="e.g. Obsolete fact superseded by new primary source"
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-xs"
+                  className="w-full px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg text-xs"
                 />
               </div>
             </div>
             <div className="flex justify-end space-x-2 pt-2">
               <button
                 onClick={() => setShowCorrectionModal(false)}
-                className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg font-medium"
+                className="px-3 py-1.5 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-lg font-medium"
               >
                 Cancel
               </button>
               <button
                 onClick={handleApplyCorrection}
-                className="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg font-semibold"
+                className="px-3 py-1.5 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded-lg font-semibold"
               >
                 Apply Correction & Snapshot
               </button>

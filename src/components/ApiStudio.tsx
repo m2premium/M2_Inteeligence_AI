@@ -204,35 +204,35 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
   return (
     <div className="space-y-6">
       {/* Studio Header */}
-      <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700">
+            <div className="w-10 h-10 rounded-lg bg-indigo-500/15 dark:bg-indigo-950/60 border border-indigo-600/30 dark:border-indigo-800 flex items-center justify-center text-indigo-700 dark:text-indigo-400">
               <Globe className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h1 className="text-base font-semibold text-stone-900">Universal API Integration Engine</h1>
-                <span className="px-2 py-0.5 text-[10px] font-semibold bg-indigo-100 text-indigo-800 rounded">
+                <h1 className="text-base font-semibold text-stone-900 dark:text-stone-100">Universal API Integration Engine</h1>
+                <span className="px-2 py-0.5 text-[10px] font-semibold bg-indigo-500/15 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 rounded">
                   Layer 20 · Phase 17
                 </span>
-                <span className="px-2 py-0.5 text-[10px] font-medium bg-emerald-100 text-emerald-800 rounded flex items-center space-x-1">
+                <span className="px-2 py-0.5 text-[10px] font-medium bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded flex items-center space-x-1">
                   <ShieldCheck className="w-3 h-3 mr-0.5 inline" /> Zero Key Leakage
                 </span>
               </div>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 Provider-agnostic REST, GraphQL & WebSocket adapters with multi-criteria selection, rate limits, and audit logs.
               </p>
             </div>
           </div>
 
           {/* Quick Metrics */}
-          <div className="flex items-center space-x-3 text-xs text-stone-600">
-            <div className="bg-stone-50 border border-stone-200 px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5">
-              <Layers className="w-3.5 h-3.5 text-stone-500" />
+          <div className="flex items-center space-x-3 text-xs text-stone-700 dark:text-stone-300">
+            <div className="bg-stone-200 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5">
+              <Layers className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
               <span><strong>{providers.length}</strong> Registered APIs</span>
             </div>
-            <div className="bg-stone-50 border border-stone-200 px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5">
+            <div className="bg-stone-200 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 px-2.5 py-1.5 rounded-lg flex items-center space-x-1.5">
               <Zap className="w-3.5 h-3.5 text-amber-500" />
               <span><strong>{cacheSize}</strong> Cached Responses</span>
             </div>
@@ -245,12 +245,12 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
         {/* Left Column: API Directory & Intelligent Selector */}
         <div className="lg:col-span-4 space-y-4">
           {/* Intelligent Selection Card */}
-          <div className="bg-white border border-stone-200 rounded-xl p-4 shadow-sm space-y-3">
-            <h2 className="text-xs font-semibold text-stone-900 uppercase tracking-wider flex items-center space-x-1.5">
-              <Sparkles className="w-4 h-4 text-purple-600" />
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-4 shadow-sm space-y-3">
+            <h2 className="text-xs font-semibold text-stone-900 dark:text-stone-100 uppercase tracking-wider flex items-center space-x-1.5">
+              <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
               <span>Intelligent API Selector</span>
             </h2>
-            <p className="text-[11px] text-stone-500">
+            <p className="text-[11px] text-stone-600 dark:text-stone-400">
               Evaluates capabilities, latency profiles, reliability history, and quota constraints.
             </p>
             <div className="flex items-center space-x-2">
@@ -259,44 +259,44 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
                 value={selectionIntent}
                 onChange={(e) => setSelectionIntent(e.target.value)}
                 placeholder="e.g. search, weather_forecast, code_generation"
-                className="flex-1 text-xs bg-stone-50 border border-stone-200 rounded-lg p-2 outline-none focus:ring-1 focus:ring-stone-900"
+                className="flex-1 text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg p-2 outline-none focus:ring-1 focus:ring-stone-700"
               />
               <button
                 onClick={handleRunSelector}
                 disabled={isSelecting}
-                className="px-3 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium rounded-lg flex items-center space-x-1 transition-colors disabled:opacity-50"
+                className="px-3 py-2 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs font-medium rounded-lg flex items-center space-x-1 transition-colors disabled:opacity-50"
               >
-                {isSelecting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-purple-300" />}
+                {isSelecting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5 text-purple-400 dark:text-purple-600" />}
                 <span>Match</span>
               </button>
             </div>
 
             {selectionResult && (
-              <div className="p-2.5 bg-purple-50 border border-purple-100 rounded-lg text-xs space-y-1">
-                <div className="flex items-center justify-between text-purple-950 font-semibold">
+              <div className="p-2.5 bg-purple-500/10 dark:bg-purple-950/40 border border-purple-500/30 dark:border-purple-800 rounded-lg text-xs space-y-1">
+                <div className="flex items-center justify-between text-purple-950 dark:text-purple-200 font-semibold">
                   <span>Selected: {selectionResult.selectedProvider.name}</span>
                   <span>{Math.round(selectionResult.confidenceScore * 100)}% Match</span>
                 </div>
-                <p className="text-[11px] text-purple-900/90">{selectionResult.selectionRationale}</p>
+                <p className="text-[11px] text-purple-900/90 dark:text-purple-300/90">{selectionResult.selectionRationale}</p>
               </div>
             )}
           </div>
 
           {/* Directory & Filter */}
-          <div className="bg-white border border-stone-200 rounded-xl p-4 shadow-sm space-y-3">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold text-stone-900 uppercase tracking-wider flex items-center space-x-1.5">
-                <Globe className="w-4 h-4 text-stone-600" />
+              <h2 className="text-xs font-semibold text-stone-900 dark:text-stone-100 uppercase tracking-wider flex items-center space-x-1.5">
+                <Globe className="w-4 h-4 text-stone-600 dark:text-stone-400" />
                 <span>Authorized API Registry</span>
               </h2>
-              <span className="text-[10px] text-stone-500 font-mono">No artificial limits</span>
+              <span className="text-[10px] text-stone-600 dark:text-stone-400 font-mono">No artificial limits</span>
             </div>
 
             {/* Category Filter */}
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value as ApiCategory | 'all')}
-              className="w-full text-xs bg-stone-50 border border-stone-200 rounded-lg p-2 outline-none focus:ring-1 focus:ring-stone-900"
+              className="w-full text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg p-2 outline-none focus:ring-1 focus:ring-stone-700"
             >
               <option value="all">All Categories ({providers.length})</option>
               <option value="ai_models">AI & Neural Models</option>
@@ -318,8 +318,8 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
                     onClick={() => setSelectedProvider(p)}
                     className={`p-2.5 rounded-lg border text-left cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-stone-900 text-white border-stone-900'
-                        : 'bg-stone-50/50 hover:bg-stone-100 border-stone-200 text-stone-800'
+                        ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100'
+                        : 'bg-stone-300/55 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -330,10 +330,10 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
                       <span
                         className={`px-1.5 py-0.5 text-[9px] font-semibold rounded ${
                           isSelected
-                            ? 'bg-stone-800 text-stone-200'
+                            ? 'bg-stone-800 dark:bg-stone-200 text-stone-200 dark:text-stone-900'
                             : p.healthStatus === 'healthy'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                            : 'bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                         }`}
                       >
                         {p.healthStatus}
@@ -357,14 +357,14 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
         {/* Right Column: Console, Health, Queue, and Audit */}
         <div className="lg:col-span-8 space-y-4">
           {/* Surface Tab Bar */}
-          <div className="bg-white border border-stone-200 rounded-xl p-2 shadow-sm flex items-center justify-between">
+          <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-2 shadow-sm flex items-center justify-between">
             <div className="flex items-center space-x-1 overflow-x-auto">
               <button
                 onClick={() => setActiveTab('discovery')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center space-x-1.5 transition-colors ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center space-x-1.5 transition-colors whitespace-nowrap ${
                   activeTab === 'discovery'
                     ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-stone-600 hover:bg-stone-100'
+                    : 'text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
                 }`}
               >
                 <Compass className="w-3.5 h-3.5 text-amber-300" />
@@ -372,8 +372,8 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
               </button>
               <button
                 onClick={() => setActiveTab('console')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'console' ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-100'
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors whitespace-nowrap ${
+                  activeTab === 'console' ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900' : 'text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
                 }`}
               >
                 <Send className="w-3.5 h-3.5" />
@@ -381,8 +381,8 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
               </button>
               <button
                 onClick={() => setActiveTab('health_limits')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'health_limits' ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-100'
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors whitespace-nowrap ${
+                  activeTab === 'health_limits' ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900' : 'text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
                 }`}
               >
                 <Activity className="w-3.5 h-3.5" />
@@ -390,8 +390,8 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
               </button>
               <button
                 onClick={() => setActiveTab('queue')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'queue' ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-100'
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors whitespace-nowrap ${
+                  activeTab === 'queue' ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900' : 'text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
                 }`}
               >
                 <WifiOff className="w-3.5 h-3.5" />
@@ -399,8 +399,8 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
               </button>
               <button
                 onClick={() => setActiveTab('audit')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors ${
-                  activeTab === 'audit' ? 'bg-stone-900 text-white' : 'text-stone-600 hover:bg-stone-100'
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors whitespace-nowrap ${
+                  activeTab === 'audit' ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900' : 'text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
                 }`}
               >
                 <History className="w-3.5 h-3.5" />
@@ -409,15 +409,15 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
             </div>
 
             {selectedProvider && (
-              <span className="text-[11px] text-stone-500 font-mono hidden sm:inline">
+              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-mono hidden sm:inline pl-2">
                 {selectedProvider.protocol} · {selectedProvider.baseUrl.slice(0, 32)}
               </span>
             )}
           </div>
 
           {invocationError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs flex items-center space-x-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+            <div className="p-3 bg-rose-500/15 dark:bg-rose-950/50 border border-rose-600/30 dark:border-rose-800 rounded-xl text-rose-800 dark:text-rose-300 text-xs flex items-center space-x-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
               <span>{invocationError}</span>
             </div>
           )}
@@ -432,18 +432,18 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
 
           {/* 1. Invocation Console Tab */}
           {activeTab === 'console' && selectedProvider && (
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
               {/* Provider Metadata Banner */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-stone-100 gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-stone-300 dark:border-stone-800 gap-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-stone-900">{selectedProvider.name}</h3>
-                  <p className="text-xs text-stone-500">{selectedProvider.description}</p>
+                  <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">{selectedProvider.name}</h3>
+                  <p className="text-xs text-stone-600 dark:text-stone-400">{selectedProvider.description}</p>
                 </div>
                 <div className="flex items-center space-x-2 text-[11px]">
-                  <span className="px-2 py-0.5 bg-stone-100 border border-stone-200 rounded text-stone-700 font-mono">
+                  <span className="px-2 py-0.5 bg-stone-300/75 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded text-stone-800 dark:text-stone-300 font-mono">
                     Auth: {selectedProvider.authMethod}
                   </span>
-                  <span className="px-2 py-0.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-800 font-mono flex items-center space-x-1">
+                  <span className="px-2 py-0.5 bg-emerald-500/15 dark:bg-emerald-950/50 border border-emerald-600/30 dark:border-emerald-800 rounded text-emerald-800 dark:text-emerald-300 font-mono flex items-center space-x-1">
                     <Key className="w-3 h-3" />
                     <span>sk-••••••••a9b2</span>
                   </span>
@@ -452,9 +452,9 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
 
               {/* Endpoint Selector */}
               <div>
-                <label className="block text-xs font-medium text-stone-700 mb-1">Target Endpoint</label>
+                <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">Target Endpoint</label>
                 <div className="flex items-center space-x-2">
-                  <span className="px-2 py-1.5 text-xs font-bold font-mono bg-blue-100 text-blue-800 rounded">
+                  <span className="px-2 py-1.5 text-xs font-bold font-mono bg-blue-500/15 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 rounded">
                     {selectedEndpoint?.method || 'GET'}
                   </span>
                   <select
@@ -463,7 +463,7 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
                       const ep = selectedProvider.endpoints.find((end) => end.id === e.target.value);
                       if (ep) setSelectedEndpoint(ep);
                     }}
-                    className="flex-1 text-xs font-mono bg-stone-50 border border-stone-200 rounded-lg p-2 outline-none"
+                    className="flex-1 text-xs font-mono bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg p-2 outline-none"
                   >
                     {selectedProvider.endpoints.map((end) => (
                       <option key={end.id} value={end.id}>
@@ -476,31 +476,31 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
 
               {/* Query Params Input */}
               <div>
-                <label className="block text-xs font-medium text-stone-700 mb-1">Query Parameters (JSON)</label>
+                <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">Query Parameters (JSON)</label>
                 <input
                   type="text"
                   value={queryParamsText}
                   onChange={(e) => setQueryParamsText(e.target.value)}
-                  className="w-full text-xs font-mono bg-stone-50 border border-stone-200 rounded-lg p-2 outline-none"
+                  className="w-full text-xs font-mono bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg p-2 outline-none"
                 />
               </div>
 
               {/* Body Input if POST/PUT */}
               {selectedEndpoint?.method !== 'GET' && (
                 <div>
-                  <label className="block text-xs font-medium text-stone-700 mb-1">Request Body (JSON)</label>
+                  <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">Request Body (JSON)</label>
                   <textarea
                     rows={3}
                     value={bodyText}
                     onChange={(e) => setBodyText(e.target.value)}
-                    className="w-full text-xs font-mono bg-stone-50 border border-stone-200 rounded-lg p-2 outline-none resize-none"
+                    className="w-full text-xs font-mono bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded-lg p-2 outline-none resize-none"
                   />
                 </div>
               )}
 
               {/* Actions & Sandbox Toggle */}
               <div className="flex items-center justify-between pt-2">
-                <label className="flex items-center space-x-2 text-xs text-stone-700 cursor-pointer">
+                <label className="flex items-center space-x-2 text-xs text-stone-700 dark:text-stone-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isSandbox}
@@ -508,7 +508,7 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
                     className="rounded text-stone-900 focus:ring-stone-900"
                   />
                   <span className="flex items-center space-x-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Sandbox & Quarantine Untrusted Responses</span>
                   </span>
                 </label>
@@ -516,7 +516,7 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
                 <button
                   onClick={handleInvoke}
                   disabled={isInvoking}
-                  className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs font-medium rounded-lg flex items-center space-x-1.5 transition-colors disabled:opacity-50"
                 >
                   {isInvoking ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                   <span>{isInvoking ? 'Executing...' : 'Dispatch API Request'}</span>
@@ -525,30 +525,30 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
 
               {/* Execution Result */}
               {invocationResponse && (
-                <div className="space-y-2 pt-3 border-t border-stone-100">
+                <div className="space-y-2 pt-3 border-t border-stone-300 dark:border-stone-800">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center space-x-2">
-                      <span className="font-semibold text-stone-900 flex items-center space-x-1">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      <span className="font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                         <span>HTTP {invocationResponse.statusCode}</span>
                       </span>
-                      <span className="text-stone-400">·</span>
-                      <span className="text-stone-600 font-mono">{invocationResponse.latencyMs}ms latency</span>
+                      <span className="text-stone-500">·</span>
+                      <span className="text-stone-600 dark:text-stone-400 font-mono">{invocationResponse.latencyMs}ms latency</span>
                       {invocationResponse.fromCache && (
-                        <span className="px-2 py-0.5 text-[10px] bg-amber-100 text-amber-800 font-medium rounded">
+                        <span className="px-2 py-0.5 text-[10px] bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-medium rounded">
                           Cached
                         </span>
                       )}
                       {invocationResponse.sandboxed && (
-                        <span className="px-2 py-0.5 text-[10px] bg-blue-100 text-blue-800 font-medium rounded">
+                        <span className="px-2 py-0.5 text-[10px] bg-blue-500/15 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 font-medium rounded">
                           Sandboxed
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] font-mono text-stone-400">{invocationResponse.provenanceId}</span>
+                    <span className="text-[10px] font-mono text-stone-600 dark:text-stone-400">{invocationResponse.provenanceId}</span>
                   </div>
 
-                  <pre className="text-[11px] font-mono bg-stone-900 text-stone-100 p-3.5 rounded-lg overflow-x-auto max-h-[260px] leading-relaxed">
+                  <pre className="text-[11px] font-mono bg-[#111111] text-stone-100 p-3.5 rounded-lg overflow-x-auto max-h-[260px] leading-relaxed border border-stone-800">
                     {JSON.stringify(invocationResponse.data, null, 2)}
                   </pre>
                 </div>
@@ -558,24 +558,24 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
 
           {/* 2. Limits & Circuit Breaker Tab */}
           {activeTab === 'health_limits' && (
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
-              <h3 className="text-sm font-semibold text-stone-900">Token-Bucket Rate Limits & Circuit Breaker States</h3>
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Token-Bucket Rate Limits & Circuit Breaker States</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {providers.map((p) => (
-                  <div key={p.id} className="border border-stone-200 rounded-lg p-3 bg-stone-50/50 space-y-2">
+                  <div key={p.id} className="border border-stone-400/50 dark:border-stone-700 rounded-lg p-3 bg-stone-300/55 dark:bg-[#181818] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-stone-800">{p.name}</span>
-                      <span className="px-2 py-0.5 text-[9px] font-semibold bg-emerald-100 text-emerald-800 rounded">
+                      <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">{p.name}</span>
+                      <span className="px-2 py-0.5 text-[9px] font-semibold bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded">
                         Circuit: CLOSED (Healthy)
                       </span>
                     </div>
 
-                    <div className="space-y-1 text-xs text-stone-600">
+                    <div className="space-y-1 text-xs text-stone-700 dark:text-stone-300">
                       <div className="flex justify-between text-[11px]">
                         <span>Minute Rate Limit</span>
                         <span>{p.limits.currentMinuteUsed} / {p.limits.requestsPerMinute} RPM</span>
                       </div>
-                      <div className="w-full bg-stone-200 rounded-full h-1.5">
+                      <div className="w-full bg-stone-300 dark:bg-stone-800 rounded-full h-1.5">
                         <div
                           className="bg-blue-600 h-1.5 rounded-full"
                           style={{ width: `${Math.min(100, (p.limits.currentMinuteUsed / p.limits.requestsPerMinute) * 100)}%` }}
@@ -586,7 +586,7 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
                         <span>Daily Quota</span>
                         <span>{p.limits.currentDayUsed} / {p.limits.requestsPerDay} RPD</span>
                       </div>
-                      <div className="w-full bg-stone-200 rounded-full h-1.5">
+                      <div className="w-full bg-stone-300 dark:bg-stone-800 rounded-full h-1.5">
                         <div
                           className="bg-emerald-600 h-1.5 rounded-full"
                           style={{ width: `${Math.min(100, (p.limits.currentDayUsed / p.limits.requestsPerDay) * 100)}%` }}
@@ -601,18 +601,18 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
 
           {/* 3. Offline Queue Tab */}
           {activeTab === 'queue' && (
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-stone-900">Queued Offline Operations</h3>
-                  <p className="text-xs text-stone-500">
+                  <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Queued Offline Operations</h3>
+                  <p className="text-xs text-stone-600 dark:text-stone-400">
                     Operations waiting for network reconnection; executes safely in priority order.
                   </p>
                 </div>
                 <button
                   onClick={handleFlushQueue}
                   disabled={queuedRequests.length === 0}
-                  className="px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-medium rounded-lg flex items-center space-x-1.5 disabled:opacity-50"
+                  className="px-3 py-1.5 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs font-medium rounded-lg flex items-center space-x-1.5 disabled:opacity-50"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Flush Queue</span>
@@ -620,19 +620,19 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
               </div>
 
               {queuedRequests.length === 0 ? (
-                <div className="p-8 text-center text-stone-400 text-xs">
+                <div className="p-8 text-center text-stone-600 dark:text-stone-400 text-xs">
                   No requests currently queued. All systems operating with live connectivity.
                 </div>
               ) : (
                 <div className="space-y-2">
                   {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                   {queuedRequests.map((q: any) => (
-                    <div key={q.id} className="p-3 border border-stone-200 rounded-lg flex items-center justify-between text-xs">
+                    <div key={q.id} className="p-3 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded-lg flex items-center justify-between text-xs">
                       <div>
-                        <span className="font-semibold text-stone-800">{q.request?.providerId}</span>
-                        <span className="text-stone-500 ml-2">Endpoint: {q.request?.endpointId}</span>
+                        <span className="font-semibold text-stone-900 dark:text-stone-100">{q.request?.providerId}</span>
+                        <span className="text-stone-600 dark:text-stone-400 ml-2">Endpoint: {q.request?.endpointId}</span>
                       </div>
-                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-amber-100 text-amber-800 rounded">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 rounded">
                         {q.priority} priority
                       </span>
                     </div>
@@ -644,15 +644,15 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
 
           {/* 4. Cryptographic Audit Log Tab */}
           {activeTab === 'audit' && (
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-stone-900">Tamper-Evident SHA-256 Chained Audit Trail</h3>
-                <span className="text-xs text-stone-500">{auditLogs.length} logged calls</span>
+                <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Tamper-Evident SHA-256 Chained Audit Trail</h3>
+                <span className="text-xs text-stone-600 dark:text-stone-400">{auditLogs.length} logged calls</span>
               </div>
 
-              <div className="overflow-x-auto border border-stone-200 rounded-lg max-h-[360px]">
+              <div className="overflow-x-auto border border-stone-300 dark:border-stone-800 rounded-lg max-h-[360px]">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-stone-50 border-b border-stone-200 text-stone-700 sticky top-0">
+                  <thead className="bg-stone-300/75 dark:bg-[#111111] border-b border-stone-300 dark:border-stone-800 text-stone-700 dark:text-stone-300 sticky top-0">
                     <tr>
                       <th className="py-2.5 px-3 font-semibold text-[10px] uppercase">Timestamp</th>
                       <th className="py-2.5 px-3 font-semibold text-[10px] uppercase">Provider</th>
@@ -662,19 +662,19 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
                       <th className="py-2.5 px-3 font-semibold text-[10px] uppercase">Provenance Hash</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100 text-stone-800 font-mono text-[11px]">
+                  <tbody className="divide-y divide-stone-300/70 dark:divide-stone-800 text-stone-800 dark:text-stone-200 font-mono text-[11px]">
                     {auditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-stone-50 transition-colors">
-                        <td className="py-2 px-3 text-stone-500">{new Date(log.timestamp).toLocaleTimeString()}</td>
-                        <td className="py-2 px-3 font-semibold text-stone-900">{log.providerId}</td>
+                      <tr key={log.id} className="hover:bg-stone-300/50 dark:hover:bg-stone-800/40 transition-colors">
+                        <td className="py-2 px-3 text-stone-600 dark:text-stone-400">{new Date(log.timestamp).toLocaleTimeString()}</td>
+                        <td className="py-2 px-3 font-semibold text-stone-900 dark:text-stone-100">{log.providerId}</td>
                         <td className="py-2 px-3">{log.endpointId}</td>
                         <td className="py-2 px-3">
-                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${log.success ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${log.success ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-800 dark:text-rose-300'}`}>
                             {log.statusCode}
                           </span>
                         </td>
                         <td className="py-2 px-3">{log.latencyMs}ms</td>
-                        <td className="py-2 px-3 text-[10px] text-stone-400 truncate max-w-[140px]">{log.provenanceHash}</td>
+                        <td className="py-2 px-3 text-[10px] text-stone-600 dark:text-stone-400 truncate max-w-[140px]">{log.provenanceHash}</td>
                       </tr>
                     ))}
                   </tbody>

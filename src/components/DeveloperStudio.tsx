@@ -282,16 +282,16 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
   return (
     <div id="developer-studio-container" className="space-y-6">
       {/* Studio Header Card */}
-      <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-2 text-stone-900 mb-1">
-              <div className="p-2 bg-stone-900 text-white rounded-lg">
+            <div className="flex items-center space-x-2 text-stone-900 dark:text-stone-100 mb-1">
+              <div className="p-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg">
                 <FileCode className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold tracking-tight">Developer & App Engineering Engine</h1>
-                <p className="text-xs text-stone-500">
+                <h1 className="text-lg font-semibold tracking-tight text-stone-900 dark:text-stone-100">Developer & App Engineering Engine</h1>
+                <p className="text-xs text-stone-600 dark:text-stone-400">
                   Autonomous Multi-Platform Software Engineering, Analysis, Repair & Invariant Verification
                 </p>
               </div>
@@ -299,26 +299,26 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
           </div>
 
           <div className="flex items-center space-x-3 text-xs">
-            <div className="px-3 py-1.5 bg-stone-100 rounded-lg border border-stone-200 flex items-center space-x-2">
+            <div className="px-3 py-1.5 bg-stone-200/80 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 flex items-center space-x-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="font-mono text-stone-700 font-medium">LIFECYCLE: 11-STAGE READY</span>
+              <span className="font-mono text-stone-800 dark:text-stone-200 font-medium">LIFECYCLE: 11-STAGE READY</span>
             </div>
-            <div className="px-3 py-1.5 bg-stone-100 rounded-lg border border-stone-200 flex items-center space-x-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="font-mono text-stone-700">SANDBOX: ISOLATED</span>
+            <div className="px-3 py-1.5 bg-stone-200/80 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 flex items-center space-x-2">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+              <span className="font-mono text-stone-800 dark:text-stone-200">SANDBOX: ISOLATED</span>
             </div>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 mt-6 pt-4 border-t border-stone-100">
+        <div className="flex flex-wrap gap-2 mt-6 pt-4 border-t border-stone-300 dark:border-stone-800">
           <button
             id="tab-dev-lifecycle"
             onClick={() => setActiveTab('lifecycle')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeTab === 'lifecycle'
-                ? 'bg-stone-900 text-white'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                : 'bg-stone-200/80 dark:bg-[#181818] text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <Play className="w-3.5 h-3.5" />
@@ -329,8 +329,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
             onClick={() => setActiveTab('intake_structure')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeTab === 'intake_structure'
-                ? 'bg-stone-900 text-white'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                : 'bg-stone-200/80 dark:bg-[#181818] text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <FolderTree className="w-3.5 h-3.5" />
@@ -341,8 +341,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
             onClick={() => setActiveTab('code_diagnosis')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeTab === 'code_diagnosis'
-                ? 'bg-stone-900 text-white'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                : 'bg-stone-200/80 dark:bg-[#181818] text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <Bug className="w-3.5 h-3.5" />
@@ -353,8 +353,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
             onClick={() => setActiveTab('sandbox_diff')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeTab === 'sandbox_diff'
-                ? 'bg-stone-900 text-white'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                : 'bg-stone-200/80 dark:bg-[#181818] text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <GitBranch className="w-3.5 h-3.5" />
@@ -365,8 +365,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
             onClick={() => setActiveTab('backup_rollback')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeTab === 'backup_rollback'
-                ? 'bg-stone-900 text-white'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                : 'bg-stone-200/80 dark:bg-[#181818] text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -377,8 +377,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
             onClick={() => setActiveTab('upgrade')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeTab === 'upgrade'
-                ? 'bg-stone-900 text-white'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                : 'bg-stone-200/80 dark:bg-[#181818] text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <Rocket className="w-3.5 h-3.5" />
@@ -389,8 +389,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
             onClick={() => setActiveTab('platforms_audit')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeTab === 'platforms_audit'
-                ? 'bg-stone-900 text-white'
-                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                : 'bg-stone-200/80 dark:bg-[#181818] text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -402,36 +402,36 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
       {/* TAB 1: 11-Step Core Lifecycle Runner */}
       {activeTab === 'lifecycle' && (
         <div className="space-y-6">
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm">
             <div className="flex items-center space-x-2 mb-3">
-              <Play className="w-4 h-4 text-stone-900" />
-              <h2 className="text-sm font-semibold text-stone-900">Autonomous 11-Step Engineering Lifecycle</h2>
+              <Play className="w-4 h-4 text-stone-900 dark:text-stone-100" />
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Autonomous 11-Step Engineering Lifecycle</h2>
             </div>
-            <p className="text-xs text-stone-500 leading-relaxed mb-4">
+            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed mb-4">
               Executes the full pipeline without modifying original source until build and tests verify zero invariant
               regressions:
               <br />
-              <span className="font-mono text-[11px] text-stone-700">
+              <span className="font-mono text-[11px] text-stone-800 dark:text-stone-300">
                 INPUT → INSPECT → UNDERSTAND → ANALYZE → PLAN → PROPOSE → MODIFY → BUILD → TEST → VERIFY → VERSION → RESULT
               </span>
             </p>
 
             <div className="space-y-3">
-              <label className="block text-xs font-medium text-stone-700">Task Prompt / Engineering Directive</label>
+              <label className="block text-xs font-medium text-stone-800 dark:text-stone-200">Task Prompt / Engineering Directive</label>
               <div className="flex flex-col sm:flex-row gap-3">
                 <input
                   id="input-task-prompt"
                   type="text"
                   value={taskPrompt}
                   onChange={(e) => setTaskPrompt(e.target.value)}
-                  className="flex-1 px-3 py-2 border border-stone-300 rounded-lg text-xs focus:ring-1 focus:ring-stone-900 outline-none"
+                  className="flex-1 px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg text-xs focus:ring-1 focus:ring-stone-700 dark:focus:ring-stone-400 outline-none"
                   placeholder="Specify task for developer engine..."
                 />
                 <button
                   id="btn-run-lifecycle"
                   onClick={handleRunCoreLifecycle}
                   disabled={isRunningLifecycle}
-                  className="px-5 py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 disabled:opacity-50 transition-colors flex items-center justify-center space-x-2"
+                  className="px-5 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 disabled:opacity-50 transition-colors flex items-center justify-center space-x-2"
                 >
                   {isRunningLifecycle ? (
                     <>
@@ -451,20 +451,20 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
 
           {/* Lifecycle Execution Output */}
           {lifecycleReport && (
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-stone-300 dark:border-stone-800">
                 <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   <div>
-                    <h3 className="text-xs font-semibold text-stone-900">
+                    <h3 className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                       Lifecycle Execution Succeeded: {lifecycleReport.stage}
                     </h3>
-                    <p className="text-[11px] text-stone-500 font-mono">
+                    <p className="text-[11px] text-stone-600 dark:text-stone-400 font-mono">
                       Task: {lifecycleReport.taskPrompt} · Project: {lifecycleReport.projectId}
                     </p>
                   </div>
                 </div>
-                <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-[10px] font-semibold">
+                <span className="px-2.5 py-1 bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800 rounded text-[10px] font-semibold">
                   STATUS: VERIFIED SUCCESS
                 </span>
               </div>
@@ -487,32 +487,32 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
                 ].map((step, idx) => (
                   <div
                     key={step}
-                    className="p-2.5 bg-stone-50 border border-stone-200 rounded-lg flex flex-col items-center justify-center"
+                    className="p-2.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg flex flex-col items-center justify-center"
                   >
-                    <span className="text-[10px] text-stone-400 font-mono mb-0.5">{idx + 1}</span>
-                    <span className="font-semibold text-[11px] text-stone-800">{step}</span>
-                    <Check className="w-3.5 h-3.5 text-emerald-600 mt-1" />
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 font-mono mb-0.5">{idx + 1}</span>
+                    <span className="font-semibold text-[11px] text-stone-900 dark:text-stone-100">{step}</span>
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 mt-1" />
                   </div>
                 ))}
               </div>
 
               {/* Summary Metrics */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                <div className="p-3 bg-stone-50 rounded-lg border border-stone-100">
-                  <span className="text-[11px] text-stone-500 block">Proposed Patches</span>
-                  <span className="text-sm font-semibold text-stone-800">
+                <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700">
+                  <span className="text-[11px] text-stone-600 dark:text-stone-400 block">Proposed Patches</span>
+                  <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                     {lifecycleReport.proposedChangeSet?.patches.length ?? 0} file(s)
                   </span>
                 </div>
-                <div className="p-3 bg-stone-50 rounded-lg border border-stone-100">
-                  <span className="text-[11px] text-stone-500 block">Build Execution</span>
-                  <span className="text-sm font-semibold text-emerald-700">
+                <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700">
+                  <span className="text-[11px] text-stone-600 dark:text-stone-400 block">Build Execution</span>
+                  <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                     {lifecycleReport.buildReport?.success ? 'SUCCESS (0 Errors)' : 'N/A'}
                   </span>
                 </div>
-                <div className="p-3 bg-stone-50 rounded-lg border border-stone-100">
-                  <span className="text-[11px] text-stone-500 block">Test Invariant Verification</span>
-                  <span className="text-sm font-semibold text-emerald-700">
+                <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700">
+                  <span className="text-[11px] text-stone-600 dark:text-stone-400 block">Test Invariant Verification</span>
+                  <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                     {lifecycleReport.testReport?.passed} Passed / {lifecycleReport.testReport?.total} Total
                   </span>
                 </div>
@@ -520,7 +520,7 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
 
               {/* Result Summary */}
               {lifecycleReport.resultSummary && (
-                <div className="p-4 bg-stone-900 text-stone-100 rounded-lg font-mono text-xs leading-relaxed">
+                <div className="p-4 bg-[#111111] border border-stone-800 text-stone-100 rounded-lg font-mono text-xs leading-relaxed">
                   <div className="text-stone-400 text-[10px] mb-1">// LIFECYCLE RESULT LOG</div>
                   {lifecycleReport.resultSummary}
                 </div>
@@ -534,55 +534,55 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
       {activeTab === 'intake_structure' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Manifest & Validation Details */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
-              <Box className="w-4 h-4 text-stone-800" />
-              <h2 className="text-sm font-semibold text-stone-900">Project Intake Validation</h2>
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center space-x-2 pb-2 border-b border-stone-300 dark:border-stone-800">
+              <Box className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Project Intake Validation</h2>
             </div>
 
             {validationResult && (
               <div className="space-y-3 text-xs">
-                <div className="flex justify-between py-1 border-b border-stone-100">
-                  <span className="text-stone-500">Validation Status</span>
-                  <span className="font-semibold text-emerald-700">
+                <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                  <span className="text-stone-600 dark:text-stone-400">Validation Status</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                     {validationResult.valid ? 'VALID SCHEMA' : 'INVALID'}
                   </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-stone-100">
-                  <span className="text-stone-500">Detected Platform</span>
-                  <span className="font-mono text-stone-800">{validationResult.detectedPlatform}</span>
+                <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                  <span className="text-stone-600 dark:text-stone-400">Detected Platform</span>
+                  <span className="font-mono text-stone-900 dark:text-stone-100">{validationResult.detectedPlatform}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-stone-100">
-                  <span className="text-stone-500">Package Format</span>
-                  <span className="font-mono text-stone-800">{validationResult.packageFormat}</span>
+                <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                  <span className="text-stone-600 dark:text-stone-400">Package Format</span>
+                  <span className="font-mono text-stone-900 dark:text-stone-100">{validationResult.packageFormat}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-stone-100">
-                  <span className="text-stone-500">Manifest Name</span>
-                  <span className="font-medium text-stone-800">{validationResult.manifest?.name}</span>
+                <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                  <span className="text-stone-600 dark:text-stone-400">Manifest Name</span>
+                  <span className="font-medium text-stone-900 dark:text-stone-100">{validationResult.manifest?.name}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-stone-100">
-                  <span className="text-stone-500">Manifest Version</span>
-                  <span className="font-mono text-stone-800">{validationResult.manifest?.version}</span>
+                <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                  <span className="text-stone-600 dark:text-stone-400">Manifest Version</span>
+                  <span className="font-mono text-stone-900 dark:text-stone-100">{validationResult.manifest?.version}</span>
                 </div>
               </div>
             )}
           </div>
 
           {/* Directory AST Tree */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
-              <FolderTree className="w-4 h-4 text-stone-800" />
-              <h2 className="text-sm font-semibold text-stone-900">Directory AST Structure</h2>
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center space-x-2 pb-2 border-b border-stone-300 dark:border-stone-800">
+              <FolderTree className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Directory AST Structure</h2>
             </div>
 
             {fileTree && (
-              <div className="bg-stone-50 p-4 rounded-lg font-mono text-xs text-stone-700 max-h-72 overflow-y-auto space-y-1">
-                <div className="font-semibold text-stone-900">📁 / (Root)</div>
+              <div className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 p-4 rounded-lg font-mono text-xs text-stone-800 dark:text-stone-200 max-h-72 overflow-y-auto space-y-1">
+                <div className="font-semibold text-stone-900 dark:text-stone-100">📁 / (Root)</div>
                 {fileTree.children?.map((node) => (
                   <div key={node.path} className="pl-4">
                     {node.type === 'directory' ? '📁' : '📄'} {node.name}
                     {node.children && (
-                      <div className="pl-4 text-stone-500">
+                      <div className="pl-4 text-stone-600 dark:text-stone-400">
                         {node.children.map((c) => (
                           <div key={c.path}>📄 {c.name}</div>
                         ))}
@@ -601,37 +601,37 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Static Code Metrics */}
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
-                <FileCode className="w-4 h-4 text-stone-800" />
-                <h2 className="text-sm font-semibold text-stone-900">Source Code Static Analysis</h2>
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+              <div className="flex items-center space-x-2 pb-2 border-b border-stone-300 dark:border-stone-800">
+                <FileCode className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Source Code Static Analysis</h2>
               </div>
 
               {sourceAnalysis && (
                 <div className="space-y-3 text-xs">
-                  <div className="flex justify-between py-1 border-b border-stone-100">
-                    <span className="text-stone-500">Total Scanned Files</span>
-                    <span className="font-semibold text-stone-800">{sourceAnalysis.totalFiles}</span>
+                  <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                    <span className="text-stone-600 dark:text-stone-400">Total Scanned Files</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">{sourceAnalysis.totalFiles}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-stone-100">
-                    <span className="text-stone-500">Total Lines of Code</span>
-                    <span className="font-semibold text-stone-800">{sourceAnalysis.totalLinesOfCode}</span>
+                  <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                    <span className="text-stone-600 dark:text-stone-400">Total Lines of Code</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">{sourceAnalysis.totalLinesOfCode}</span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-stone-100">
-                    <span className="text-stone-500">Maintainability Index</span>
-                    <span className="font-semibold text-emerald-700">
+                  <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                    <span className="text-stone-600 dark:text-stone-400">Maintainability Index</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                       {sourceAnalysis.maintainabilityIndex.toFixed(1)} / 100
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-stone-100">
-                    <span className="text-stone-500">Avg Cyclomatic Complexity</span>
-                    <span className="font-semibold text-stone-800">
+                  <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                    <span className="text-stone-600 dark:text-stone-400">Avg Cyclomatic Complexity</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">
                       {sourceAnalysis.avgCyclomaticComplexity.toFixed(1)}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-stone-100">
-                    <span className="text-stone-500">Vulnerabilities</span>
-                    <span className="font-semibold text-emerald-700">
+                  <div className="flex justify-between py-1 border-b border-stone-300/70 dark:border-stone-800">
+                    <span className="text-stone-600 dark:text-stone-400">Vulnerabilities</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                       {sourceAnalysis.securityVulnerabilities.length === 0
                         ? '0 Detected'
                         : `${sourceAnalysis.securityVulnerabilities.length} Found`}
@@ -642,44 +642,44 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
             </div>
 
             {/* Runtime Bug Diagnosis Simulator */}
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
-                <Bug className="w-4 h-4 text-stone-800" />
-                <h2 className="text-sm font-semibold text-stone-900">Runtime Error Diagnosis Interface</h2>
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+              <div className="flex items-center space-x-2 pb-2 border-b border-stone-300 dark:border-stone-800">
+                <Bug className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Runtime Error Diagnosis Interface</h2>
               </div>
 
               <div className="space-y-2 text-xs">
                 <div>
-                  <label className="block text-stone-500 mb-1">Error Name</label>
+                  <label className="block text-stone-600 dark:text-stone-400 mb-1">Error Name</label>
                   <input
                     type="text"
                     value={errorName}
                     onChange={(e) => setErrorName(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-stone-300 rounded text-xs outline-none"
+                    className="w-full px-2.5 py-1.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded text-xs outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-stone-500 mb-1">Error Message</label>
+                  <label className="block text-stone-600 dark:text-stone-400 mb-1">Error Message</label>
                   <input
                     type="text"
                     value={errorMessage}
                     onChange={(e) => setErrorMessage(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-stone-300 rounded text-xs outline-none"
+                    className="w-full px-2.5 py-1.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded text-xs outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-stone-500 mb-1">Stack Trace</label>
+                  <label className="block text-stone-600 dark:text-stone-400 mb-1">Stack Trace</label>
                   <input
                     type="text"
                     value={errorStack}
                     onChange={(e) => setErrorStack(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border border-stone-300 rounded text-xs font-mono outline-none"
+                    className="w-full px-2.5 py-1.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 rounded text-xs font-mono outline-none"
                   />
                 </div>
                 <button
                   id="btn-diagnose-error"
                   onClick={handleDiagnoseError}
-                  className="w-full mt-2 py-2 bg-stone-900 text-white rounded text-xs font-semibold hover:bg-stone-800 transition-colors"
+                  className="w-full mt-2 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors"
                 >
                   Diagnose & Generate Patch
                 </button>
@@ -689,19 +689,19 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
 
           {/* Diagnostic Result */}
           {diagnosticResult && (
-            <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-3">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-stone-900">Diagnosis: {diagnosticResult.rootCause}</h3>
-                <span className="text-[11px] font-mono text-stone-500">
+                <h3 className="text-xs font-semibold text-stone-900 dark:text-stone-100">Diagnosis: {diagnosticResult.rootCause}</h3>
+                <span className="text-[11px] font-mono text-stone-600 dark:text-stone-400">
                   Confidence: {(diagnosticResult.confidenceScore * 100).toFixed(0)}%
                 </span>
               </div>
 
               {diagnosticResult.recommendedRepairs.map((repair) => (
-                <div key={repair.id} className="p-3 bg-stone-50 border border-stone-200 rounded-lg space-y-1 text-xs">
-                  <div className="font-semibold text-stone-800">{repair.description}</div>
-                  <div className="text-stone-500 text-[11px]">Target: {repair.targetFile}</div>
-                  <pre className="p-2 bg-stone-900 text-emerald-400 rounded text-[11px] font-mono overflow-x-auto">
+                <div key={repair.id} className="p-3 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg space-y-1 text-xs">
+                  <div className="font-semibold text-stone-900 dark:text-stone-100">{repair.description}</div>
+                  <div className="text-stone-600 dark:text-stone-400 text-[11px]">Target: {repair.targetFile}</div>
+                  <pre className="p-2 bg-[#111111] text-emerald-400 border border-stone-800 rounded text-[11px] font-mono overflow-x-auto">
                     {repair.proposedDiff}
                   </pre>
                 </div>
@@ -714,44 +714,44 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
       {/* TAB 4: Sandbox & Diff Tracking */}
       {activeTab === 'sandbox_diff' && (
         <div className="space-y-6">
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-stone-100">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-300 dark:border-stone-800">
               <div className="flex items-center space-x-2">
-                <GitBranch className="w-4 h-4 text-stone-800" />
-                <h2 className="text-sm font-semibold text-stone-900">Sandbox Isolation & Unified Diff Tracker</h2>
+                <GitBranch className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Sandbox Isolation & Unified Diff Tracker</h2>
               </div>
               <button
                 id="btn-create-sandbox"
                 onClick={handleCreateSandboxAndPropose}
-                className="px-3 py-1.5 bg-stone-900 text-white rounded text-xs font-semibold hover:bg-stone-800"
+                className="px-3 py-1.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200"
               >
                 Create Sandbox & Propose Patch
               </button>
             </div>
 
-            <p className="text-xs text-stone-500 leading-relaxed">
+            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
               Original project files remain immutable. All modifications are recorded as
               cryptographic unified diff change-sets and evaluated for risk before gated operator approval.
             </p>
 
             {proposedChangeSet && (
-              <div className="p-4 bg-stone-50 border border-stone-200 rounded-lg space-y-3">
+              <div className="p-4 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-semibold text-stone-900">{proposedChangeSet.summary}</span>
-                    <span className="text-[11px] font-mono text-stone-500 block">
+                    <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">{proposedChangeSet.summary}</span>
+                    <span className="text-[11px] font-mono text-stone-600 dark:text-stone-400 block">
                       ChangeSet ID: {proposedChangeSet.changeSetId} · Sandbox: {proposedChangeSet.sandboxId}
                     </span>
                   </div>
-                  <span className="px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded text-[10px] font-semibold">
+                  <span className="px-2 py-0.5 bg-amber-500/15 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-500/50 dark:border-amber-700 rounded text-[10px] font-semibold">
                     RISK: {proposedChangeSet.riskLevel.toUpperCase()}
                   </span>
                 </div>
 
                 {proposedChangeSet.patches.map((p) => (
                   <div key={p.path} className="space-y-1">
-                    <div className="text-[11px] font-mono text-stone-600">Patch target: {p.path}</div>
-                    <pre className="p-3 bg-stone-900 text-stone-200 rounded text-xs font-mono overflow-x-auto">
+                    <div className="text-[11px] font-mono text-stone-700 dark:text-stone-300">Patch target: {p.path}</div>
+                    <pre className="p-3 bg-[#111111] text-stone-100 border border-stone-800 rounded text-xs font-mono overflow-x-auto">
                       {p.unifiedDiff}
                     </pre>
                   </div>
@@ -773,47 +773,47 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
       {/* TAB 5: Backup & Rollback */}
       {activeTab === 'backup_rollback' && (
         <div className="space-y-6">
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-stone-100">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-300 dark:border-stone-800">
               <div className="flex items-center space-x-2">
-                <RotateCcw className="w-4 h-4 text-stone-800" />
-                <h2 className="text-sm font-semibold text-stone-900">Pre-Modification Backup & Rollback Engine</h2>
+                <RotateCcw className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Pre-Modification Backup & Rollback Engine</h2>
               </div>
               <button
                 id="btn-create-backup"
                 onClick={handleCreateBackup}
-                className="px-3 py-1.5 bg-stone-900 text-white rounded text-xs font-semibold hover:bg-stone-800"
+                className="px-3 py-1.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200"
               >
                 Create Snapshot Backup
               </button>
             </div>
 
-            <p className="text-xs text-stone-500 leading-relaxed">
+            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
               Every project modification automatically generates a cryptographic snapshot. If build or test invariants fail,
               the engine rolls back to the verified snapshot with SHA-256 state matching.
             </p>
 
             <div className="space-y-2">
-              <div className="text-xs font-medium text-stone-700">Available Point-in-Time Snapshots</div>
+              <div className="text-xs font-medium text-stone-800 dark:text-stone-200">Available Point-in-Time Snapshots</div>
               {backups.length === 0 ? (
-                <div className="p-4 text-center text-xs text-stone-400 border border-dashed border-stone-200 rounded-lg">
+                <div className="p-4 text-center text-xs text-stone-500 dark:text-stone-400 border border-dashed border-stone-400/60 dark:border-stone-700 rounded-lg">
                   No snapshots created yet.
                 </div>
               ) : (
                 backups.map((b) => (
                   <div
                     key={b.snapshotId}
-                    className="p-3 bg-stone-50 border border-stone-200 rounded-lg flex items-center justify-between text-xs"
+                    className="p-3 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg flex items-center justify-between text-xs"
                   >
                     <div>
-                      <span className="font-semibold text-stone-800">{b.reason}</span>
-                      <span className="text-[10px] font-mono text-stone-500 block">
+                      <span className="font-semibold text-stone-900 dark:text-stone-100">{b.reason}</span>
+                      <span className="text-[10px] font-mono text-stone-600 dark:text-stone-400 block">
                         ID: {b.snapshotId} · Files: {b.files.length} · Checksum: {b.stateChecksum.slice(0, 16)}...
                       </span>
                     </div>
                     <button
                       onClick={() => handleRollback(b.snapshotId)}
-                      className="px-3 py-1 bg-stone-900 text-white rounded text-xs font-medium hover:bg-stone-800"
+                      className="px-3 py-1 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-xs font-medium hover:bg-stone-800 dark:hover:bg-stone-200"
                     >
                       Rollback
                     </button>
@@ -828,56 +828,56 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
       {/* TAB 6: Update / Upgrade Pipeline */}
       {activeTab === 'upgrade' && (
         <div className="space-y-6">
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-stone-100">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-300 dark:border-stone-800">
               <div className="flex items-center space-x-2">
-                <Rocket className="w-4 h-4 text-stone-800" />
-                <h2 className="text-sm font-semibold text-stone-900">Update / Upgrade Lifecycle Runner</h2>
+                <Rocket className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Update / Upgrade Lifecycle Runner</h2>
               </div>
               <button
                 id="btn-run-upgrade"
                 onClick={handleRunUpgrade}
-                className="px-4 py-1.5 bg-stone-900 text-white rounded text-xs font-semibold hover:bg-stone-800"
+                className="px-4 py-1.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200"
               >
                 Run Automated Minor Upgrade
               </button>
             </div>
 
-            <p className="text-xs text-stone-500 leading-relaxed">
+            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
               Executes the strict 10-step upgrade lifecycle:
               <br />
-              <span className="font-mono text-[11px] text-stone-700">
+              <span className="font-mono text-[11px] text-stone-800 dark:text-stone-200">
                 ANALYZE CURRENT VERSION → PLAN UPDATE → COMPATIBILITY CHECK → BACKUP → APPLY CHANGE → BUILD → TEST → VERIFY → VERSION → ROLLBACK IF FAILED
               </span>
             </p>
 
             {upgradeReport && (
-              <div className="p-4 bg-stone-50 border border-stone-200 rounded-lg space-y-3 text-xs">
+              <div className="p-4 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg space-y-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-stone-900">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
                     Upgrade Status: {upgradeReport.finalStatus.toUpperCase()}
                   </span>
-                  <span className="font-mono text-stone-500">
+                  <span className="font-mono text-stone-600 dark:text-stone-400">
                     v{upgradeReport.previousVersion} → v{upgradeReport.targetVersion}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-2.5 bg-white rounded border border-stone-200">
-                    <span className="text-[10px] text-stone-500 block">Compatibility Validated</span>
-                    <span className="font-semibold text-emerald-700">
+                  <div className="p-2.5 bg-stone-200 dark:bg-[#141414] rounded border border-stone-300 dark:border-stone-800">
+                    <span className="text-[10px] text-stone-600 dark:text-stone-400 block">Compatibility Validated</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                       {upgradeReport.compatibilityCheckPassed ? 'YES' : 'NO'}
                     </span>
                   </div>
-                  <div className="p-2.5 bg-white rounded border border-stone-200">
-                    <span className="text-[10px] text-stone-500 block">Build Execution</span>
-                    <span className="font-semibold text-emerald-700">
+                  <div className="p-2.5 bg-stone-200 dark:bg-[#141414] rounded border border-stone-300 dark:border-stone-800">
+                    <span className="text-[10px] text-stone-600 dark:text-stone-400 block">Build Execution</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                       {upgradeReport.buildSuccess ? 'SUCCESS' : 'FAILED'}
                     </span>
                   </div>
-                  <div className="p-2.5 bg-white rounded border border-stone-200">
-                    <span className="text-[10px] text-stone-500 block">Invariants Verified</span>
-                    <span className="font-semibold text-emerald-700">
+                  <div className="p-2.5 bg-stone-200 dark:bg-[#141414] rounded border border-stone-300 dark:border-stone-800">
+                    <span className="text-[10px] text-stone-600 dark:text-stone-400 block">Invariants Verified</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                       {upgradeReport.verified ? 'VERIFIED' : 'FAILED'}
                     </span>
                   </div>
@@ -885,8 +885,8 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
 
                 {upgradeReport.changelogGenerated && (
                   <div>
-                    <span className="font-semibold text-stone-700 block mb-1">Generated Changelog</span>
-                    <pre className="p-2 bg-stone-900 text-stone-200 rounded font-mono text-[11px] whitespace-pre-wrap">
+                    <span className="font-semibold text-stone-800 dark:text-stone-200 block mb-1">Generated Changelog</span>
+                    <pre className="p-2 bg-[#111111] text-stone-100 border border-stone-800 rounded font-mono text-[11px] whitespace-pre-wrap">
                       {upgradeReport.changelogGenerated}
                     </pre>
                   </div>
@@ -901,25 +901,25 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
       {activeTab === 'platforms_audit' && (
         <div className="space-y-6">
           {/* Platform Capability Requirements Matrix */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center space-x-2 pb-2 border-b border-stone-100">
-              <Globe className="w-4 h-4 text-stone-800" />
-              <h2 className="text-sm font-semibold text-stone-900">Supported Target Platform Requirements Matrix</h2>
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center space-x-2 pb-2 border-b border-stone-300 dark:border-stone-800">
+              <Globe className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Supported Target Platform Requirements Matrix</h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-3 text-xs">
               {(['web', 'android', 'ios', 'windows', 'node'] as SupportedAppPlatform[]).map((plt) => {
                 const req = developerEngine.getPlatformRequirements(plt);
                 return (
-                  <div key={plt} className="p-3 bg-stone-50 border border-stone-200 rounded-lg space-y-1.5">
-                    <div className="font-semibold text-stone-900 uppercase font-mono">{plt}</div>
-                    <div className="text-[11px] text-stone-500">
-                      Manifest: <span className="font-mono text-stone-700">{req.manifestFile}</span>
+                  <div key={plt} className="p-3 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg space-y-1.5">
+                    <div className="font-semibold text-stone-900 dark:text-stone-100 uppercase font-mono">{plt}</div>
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400">
+                      Manifest: <span className="font-mono text-stone-800 dark:text-stone-200">{req.manifestFile}</span>
                     </div>
-                    <div className="text-[11px] text-stone-500">
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400">
                       Signing: {req.signingRequired ? 'Required' : 'Optional'}
                     </div>
-                    <div className="text-[10px] text-amber-700 bg-amber-50 p-1 rounded font-medium">
+                    <div className="text-[10px] text-amber-900 dark:text-amber-300 bg-amber-500/15 dark:bg-amber-950/40 border border-amber-500/30 dark:border-amber-800 p-1 rounded font-medium">
                       Direct Binary Conv: {req.directBinaryConversionSupported ? 'Yes' : 'Native pipeline required'}
                     </div>
                   </div>
@@ -929,19 +929,19 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
           </div>
 
           {/* Cryptographic Audit Trail */}
-          <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-stone-100">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-300 dark:border-stone-800">
               <div className="flex items-center space-x-2">
-                <History className="w-4 h-4 text-stone-800" />
-                <h2 className="text-sm font-semibold text-stone-900">Developer Audit Trail (Rolling SHA-256 Chain)</h2>
+                <History className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Developer Audit Trail (Rolling SHA-256 Chain)</h2>
               </div>
               {auditStatus && (
                 <div className="text-xs flex items-center space-x-2">
-                  <span className="text-stone-500">Status:</span>
-                  <span className="font-semibold text-emerald-700">
+                  <span className="text-stone-600 dark:text-stone-400">Status:</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                     {auditStatus.valid ? 'CRYPTOGRAPHICALLY VALID' : 'TAMPER DETECTED'}
                   </span>
-                  <span className="text-[10px] font-mono text-stone-400">({auditStatus.count} entries)</span>
+                  <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">({auditStatus.count} entries)</span>
                 </div>
               )}
             </div>
@@ -950,14 +950,14 @@ export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngin
               {auditLogs.map((log) => (
                 <div
                   key={log.recordId}
-                  className="p-2.5 bg-stone-50 border border-stone-200 rounded flex items-center justify-between"
+                  className="p-2.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded flex items-center justify-between"
                 >
                   <div className="space-x-2">
-                    <span className="font-semibold text-stone-800">[{log.action}]</span>
-                    <span className="text-stone-500">Project: {log.projectId}</span>
-                    <span className="text-stone-400">Op: {log.operatorId}</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">[{log.action}]</span>
+                    <span className="text-stone-600 dark:text-stone-400">Project: {log.projectId}</span>
+                    <span className="text-stone-500 dark:text-stone-400">Op: {log.operatorId}</span>
                   </div>
-                  <div className="text-stone-400 text-[10px]">
+                  <div className="text-stone-500 dark:text-stone-400 text-[10px]">
                     Hash: {log.currentHash.slice(0, 10)}... | {new Date(log.timestamp).toLocaleTimeString()}
                   </div>
                 </div>

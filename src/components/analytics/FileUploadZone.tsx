@@ -99,8 +99,8 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
     <div
       className={`w-full rounded-2xl transition-all ${
         compact
-          ? 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-4 shadow-sm'
-          : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-5 sm:p-7 shadow-md'
+          ? 'bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 p-4 shadow-sm'
+          : 'bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 p-5 sm:p-7 shadow-md'
       }`}
     >
       <input
@@ -124,7 +124,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
           } ${
             isDragOver
               ? 'border-cyan-500 bg-cyan-500/10 dark:bg-cyan-500/10 scale-[1.005]'
-              : 'border-stone-300 dark:border-stone-700 hover:border-cyan-500/60 dark:hover:border-cyan-500/60 bg-stone-50/50 dark:bg-stone-850/50 hover:bg-stone-50 dark:hover:bg-stone-850'
+              : 'border-stone-400/70 dark:border-stone-700 hover:border-cyan-500/60 dark:hover:border-cyan-500/60 bg-stone-300/55 dark:bg-[#181818] hover:bg-stone-300/75 dark:hover:bg-stone-800/70'
           }`}
         >
           <div className="w-12 h-12 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-3">
@@ -139,14 +139,14 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
               ? 'Parsing and validating dataset...'
               : 'Drop CSV, Excel (.xlsx), JSON or text file here'}
           </h3>
-          <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mb-3">
-            or <span className="text-cyan-600 dark:text-cyan-400 font-medium underline underline-offset-2">browse your computer</span> to upload and generate a complete dashboard report & charts.
+          <p className="text-xs text-stone-600 dark:text-stone-400 max-w-sm mb-3">
+            or <span className="text-cyan-700 dark:text-cyan-400 font-medium underline underline-offset-2">browse your computer</span> to upload and generate a complete dashboard report & charts.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             {['.CSV', '.XLSX', '.XLS', '.JSON', '.TSV'].map((ext) => (
               <span
                 key={ext}
-                className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-stone-200/60 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border border-stone-300/50 dark:border-stone-700/50"
+                className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-stone-300/75 dark:bg-[#181818] text-stone-800 dark:text-stone-200 border border-stone-400/50 dark:border-stone-700"
               >
                 {ext}
               </span>
@@ -156,7 +156,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
       ) : (
         /* STAGED FILE PREVIEW & INTENT INPUT */
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex items-center justify-between p-3.5 bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/60 rounded-xl">
+          <div className="flex items-center justify-between p-3.5 bg-cyan-500/15 dark:bg-cyan-950/40 border border-cyan-600/30 dark:border-cyan-800 rounded-xl">
             <div className="flex items-center space-x-3 min-w-0">
               <div className="w-10 h-10 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
                 {stagedFile.format === 'excel' ? (
@@ -170,7 +170,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
                   <p className="text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">
                     {stagedFile.fileName}
                   </p>
-                  <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-sm bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">
+                  <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-sm bg-cyan-500/20 text-cyan-800 dark:text-cyan-300">
                     {stagedFile.format}
                   </span>
                 </div>
@@ -187,14 +187,14 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs text-stone-600 dark:text-stone-300 hover:text-cyan-600 dark:hover:text-cyan-400 px-2.5 py-1.5 rounded-lg hover:bg-white/60 dark:hover:bg-stone-800 transition"
+                className="text-xs text-stone-700 dark:text-stone-300 hover:text-cyan-700 dark:hover:text-cyan-400 px-2.5 py-1.5 rounded-lg hover:bg-stone-300/75 dark:hover:bg-stone-800 transition"
               >
                 Replace
               </button>
               <button
                 type="button"
                 onClick={() => setStagedFile(null)}
-                className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg hover:bg-white/60 dark:hover:bg-stone-800 transition"
+                className="p-1.5 text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 rounded-lg hover:bg-stone-300/75 dark:hover:bg-stone-800 transition"
                 title="Remove file"
               >
                 <X className="w-4 h-4" />
@@ -204,7 +204,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
 
           {/* User Intent Input */}
           <div>
-            <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
+            <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1.5">
               Analysis Goal & Report Focus
             </label>
             <div className="relative">
@@ -213,14 +213,14 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
                 value={userIntent}
                 onChange={(e) => setUserIntent(e.target.value)}
                 placeholder="e.g. Generate executive dashboard report with sales performance, margins, and trends..."
-                className="w-full bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-cyan-500 transition-all"
+                className="w-full bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-cyan-500 transition-all"
               />
             </div>
           </div>
 
           {/* Quick Intent Chips */}
           <div className="flex flex-wrap gap-1.5 items-center">
-            <span className="text-[11px] text-stone-500 dark:text-stone-400 font-medium mr-1">
+            <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium mr-1">
               Quick prompts:
             </span>
             {quickIntents.map((intent) => (
@@ -228,7 +228,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
                 key={intent}
                 type="button"
                 onClick={() => setUserIntent(intent)}
-                className="text-[11px] bg-stone-100 dark:bg-stone-800 hover:bg-cyan-500/10 hover:text-cyan-600 dark:hover:text-cyan-400 border border-stone-200 dark:border-stone-700 px-2.5 py-1 rounded-lg transition text-stone-700 dark:text-stone-300"
+                className="text-[11px] bg-stone-300/75 dark:bg-[#181818] hover:bg-cyan-500/15 hover:text-cyan-700 dark:hover:text-cyan-300 border border-stone-400/50 dark:border-stone-700 px-2.5 py-1 rounded-lg transition text-stone-800 dark:text-stone-200"
               >
                 {intent}
               </button>
@@ -241,7 +241,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-4 py-2 text-xs font-medium text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition"
+                className="px-4 py-2 text-xs font-medium text-stone-700 dark:text-stone-300 hover:bg-stone-300/75 dark:hover:bg-stone-800 rounded-xl transition"
               >
                 Cancel
               </button>
@@ -249,7 +249,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="px-5 py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-stone-950 font-semibold text-xs sm:text-sm rounded-xl transition flex items-center space-x-2 shadow-sm disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2.5 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 font-semibold text-xs sm:text-sm rounded-xl transition flex items-center space-x-2 shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? (
                 <>
@@ -270,8 +270,8 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
 
       {/* Parse error banner */}
       {parseError && (
-        <div className="mt-3 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-xl flex items-start space-x-2.5 text-xs text-red-800 dark:text-red-300">
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
+        <div className="mt-3 p-3 bg-rose-500/15 dark:bg-rose-950/60 border border-rose-600/30 dark:border-rose-800 rounded-xl flex items-start space-x-2.5 text-xs text-rose-800 dark:text-rose-200">
+          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold">Unable to parse file</p>
             <p className="mt-0.5 opacity-90">{parseError}</p>
@@ -279,7 +279,7 @@ export const FileUploadZone: React.FC<FileUploadZoneProps> = ({
           <button
             type="button"
             onClick={() => setParseError(null)}
-            className="text-red-600 hover:text-red-800 dark:text-red-400"
+            className="text-rose-600 hover:text-rose-800 dark:text-rose-400"
           >
             <X className="w-3.5 h-3.5" />
           </button>

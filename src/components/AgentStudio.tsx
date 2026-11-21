@@ -194,21 +194,21 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* Header Banner */}
-      <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 rounded-lg bg-stone-900 text-white flex items-center justify-center font-bold text-sm">
+              <div className="w-8 h-8 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-sm">
                 <Bot className="w-4 h-4" />
               </div>
-              <h2 className="text-lg font-semibold text-stone-900">
+              <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
                 Agent Engine Studio
               </h2>
-              <span className="px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800">
                 Production Ready
               </span>
             </div>
-            <p className="text-xs text-stone-500 mt-1 max-w-2xl">
+            <p className="text-xs text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
               Model-agnostic controlled agent lifecycle: UNDERSTAND → CONTEXT → PLAN → PERMISSION → EXECUTE → VERIFY → RESULT → AUDIT.
               Enforces human authorization barriers, post-condition result verification, and cryptographic hash chains.
             </p>
@@ -216,8 +216,8 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
 
           <div className="flex items-center space-x-2">
             <div className="text-right">
-              <div className="text-xs font-medium text-stone-900">Engine Health</div>
-              <div className="text-[11px] text-emerald-600 font-medium flex items-center justify-end space-x-1">
+              <div className="text-xs font-medium text-stone-900 dark:text-stone-100">Engine Health</div>
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium flex items-center justify-end space-x-1">
                 <CheckCircle2 className="w-3 h-3" />
                 <span>Active & Invariant Certified</span>
               </div>
@@ -227,18 +227,18 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
       </div>
 
       {/* Task Initiation Console */}
-      <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm space-y-4">
+      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-            <Sparkles className="w-4 h-4 text-stone-700" />
+          <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+            <Sparkles className="w-4 h-4 text-stone-700 dark:text-stone-300" />
             <span>Formulate Agent Task Directive</span>
           </h3>
-          <div className="flex items-center space-x-2 text-xs text-stone-600">
+          <div className="flex items-center space-x-2 text-xs text-stone-700 dark:text-stone-300">
             <span>Specialized Role:</span>
             <select
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
-              className="bg-stone-50 border border-stone-300 rounded px-2 py-1 text-xs text-stone-800 font-medium"
+              className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded px-2 py-1 text-xs text-stone-900 dark:text-stone-100 font-medium"
             >
               <option value="general">General Autonomous Agent</option>
               <option value="researcher">🔬 Researcher Intelligence Agent</option>
@@ -259,12 +259,12 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
               }}
               className={`p-3 rounded-lg border text-left transition-all ${
                 selectedPrompt === preset.prompt
-                  ? 'border-stone-900 bg-stone-50/80 shadow-xs'
-                  : 'border-stone-200 hover:border-stone-300 bg-white'
+                  ? 'border-stone-900 dark:border-stone-200 bg-stone-300/75 dark:bg-[#181818] shadow-xs'
+                  : 'border-stone-400/50 dark:border-stone-700 hover:border-stone-500 bg-stone-300/40 dark:bg-[#181818]/60'
               }`}
             >
-              <div className="text-xs font-semibold text-stone-900">{preset.label}</div>
-              <div className="text-[11px] text-stone-500 line-clamp-2 mt-1">{preset.description}</div>
+              <div className="text-xs font-semibold text-stone-900 dark:text-stone-100">{preset.label}</div>
+              <div className="text-[11px] text-stone-600 dark:text-stone-400 line-clamp-2 mt-1">{preset.description}</div>
             </button>
           ))}
         </div>
@@ -275,17 +275,17 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
             value={selectedPrompt}
             onChange={(e) => setSelectedPrompt(e.target.value)}
             rows={2}
-            className="w-full text-xs font-mono bg-stone-50 border border-stone-200 rounded-lg p-3 text-stone-800 focus:outline-hidden focus:ring-1 focus:ring-stone-400"
+            className="w-full text-xs font-mono bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded-lg p-3 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden focus:ring-1 focus:ring-stone-600"
             placeholder="Enter goal or task directive for M2 Agent Engine..."
           />
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-stone-500">
+            <span className="text-[11px] text-stone-600 dark:text-stone-400">
               Plans are treated as proposals until required authorization is granted.
             </span>
             <button
               onClick={handleStartTask}
               disabled={isSubmitting || !selectedPrompt.trim()}
-              className="flex items-center space-x-2 px-4 py-2 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 disabled:opacity-50 transition-colors shadow-xs"
+              className="flex items-center space-x-2 px-4 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 disabled:opacity-50 transition-colors shadow-xs"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>{isSubmitting ? 'Initializing...' : 'Initiate Controlled Task'}</span>
@@ -298,26 +298,26 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
       {activeTask && (
         <div className="space-y-6">
           {/* Lifecycle Stage Bar */}
-          <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-stone-700 uppercase tracking-wider">
+              <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 uppercase tracking-wider">
                 Controlled Lifecycle Stage Progression
               </span>
               <div className="flex items-center space-x-2">
-                <span className="text-xs font-mono text-stone-500">
-                  Task: <span className="font-semibold text-stone-800">{activeTask.taskId}</span>
+                <span className="text-xs font-mono text-stone-600 dark:text-stone-400">
+                  Task: <span className="font-semibold text-stone-900 dark:text-stone-100">{activeTask.taskId}</span>
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase ${
                     activeTask.status === 'COMPLETED'
-                      ? 'bg-emerald-100 text-emerald-800'
+                      ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                       : activeTask.status === 'AWAITING_PERMISSION'
-                      ? 'bg-amber-100 text-amber-800 animate-pulse'
+                      ? 'bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 animate-pulse'
                       : activeTask.status === 'PAUSED'
-                      ? 'bg-blue-100 text-blue-800'
+                      ? 'bg-blue-500/15 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300'
                       : activeTask.status === 'FAILED'
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-stone-100 text-stone-800'
+                      ? 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
+                      : 'bg-stone-300 dark:bg-stone-800 text-stone-800 dark:text-stone-200'
                   }`}
                 >
                   {activeTask.status}
@@ -338,10 +338,10 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                     key={stage}
                     className={`flex flex-col items-center p-2 rounded-lg border text-center transition-all ${
                       isCurrent
-                        ? 'border-stone-900 bg-stone-900 text-white font-bold shadow-xs'
+                        ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-bold shadow-xs'
                         : isPast
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900 font-medium'
-                        : 'border-stone-100 bg-stone-50 text-stone-400'
+                        ? 'border-emerald-600/30 dark:border-emerald-800 bg-emerald-500/15 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 font-medium'
+                        : 'border-stone-400/50 dark:border-stone-800 bg-stone-300/55 dark:bg-[#181818] text-stone-600 dark:text-stone-400'
                     }`}
                   >
                     <span className="text-[10px] font-mono opacity-80">{idx + 1}</span>
@@ -352,21 +352,21 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
             </div>
 
             {/* Task Controls and Metrics Strip */}
-            <div className="flex flex-wrap items-center justify-between pt-3 border-t border-stone-100 gap-3">
-              <div className="flex items-center space-x-4 text-xs text-stone-600">
+            <div className="flex flex-wrap items-center justify-between pt-3 border-t border-stone-300 dark:border-stone-800 gap-3">
+              <div className="flex items-center space-x-4 text-xs text-stone-700 dark:text-stone-300">
                 <div>
-                  <span className="text-stone-400">Progress:</span>{' '}
-                  <span className="font-semibold text-stone-900">
+                  <span className="text-stone-600 dark:text-stone-400">Progress:</span>{' '}
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
                     {progressMetrics?.percentComplete}% ({progressMetrics?.completedSteps}/{progressMetrics?.totalSteps} steps)
                   </span>
                 </div>
                 <div>
-                  <span className="text-stone-400">Elapsed:</span>{' '}
-                  <span className="font-semibold text-stone-900">{progressMetrics?.elapsedDurationMs}ms</span>
+                  <span className="text-stone-600 dark:text-stone-400">Elapsed:</span>{' '}
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">{progressMetrics?.elapsedDurationMs}ms</span>
                 </div>
                 <div>
-                  <span className="text-stone-400">Certainty:</span>{' '}
-                  <span className="font-semibold text-emerald-700">
+                  <span className="text-stone-600 dark:text-stone-400">Certainty:</span>{' '}
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                     {activeTask.overallConfidence ? Math.round(activeTask.overallConfidence * 100) : 0}%
                   </span>
                 </div>
@@ -377,7 +377,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                 {activeTask.status === 'EXECUTING' && (
                   <button
                     onClick={handlePause}
-                    className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-stone-200 text-stone-700 bg-white hover:bg-stone-50 text-xs font-medium"
+                    className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-stone-400/60 dark:border-stone-700 text-stone-800 dark:text-stone-200 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 text-xs font-medium"
                   >
                     <Pause className="w-3 h-3" />
                     <span>Pause</span>
@@ -387,7 +387,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                 {activeTask.status === 'PAUSED' && (
                   <button
                     onClick={handleResume}
-                    className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-stone-900 text-white hover:bg-stone-800 text-xs font-medium"
+                    className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-stone-200 text-xs font-medium"
                   >
                     <Play className="w-3 h-3 fill-current" />
                     <span>Resume</span>
@@ -397,7 +397,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                 {activeTask.status !== 'COMPLETED' && activeTask.status !== 'FAILED' && activeTask.status !== 'CANCELLED' && (
                   <button
                     onClick={handleCancel}
-                    className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 text-xs font-medium"
+                    className="flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-rose-600/30 dark:border-rose-800 text-rose-800 dark:text-rose-300 bg-rose-500/15 dark:bg-rose-950/50 hover:bg-rose-500/25 text-xs font-medium"
                   >
                     <XCircle className="w-3 h-3" />
                     <span>Cancel</span>
@@ -409,40 +409,40 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
 
           {/* CRITICAL AUTHORIZATION GATE BANNER (Safety Rule Requirement) */}
           {activeTask.status === 'AWAITING_PERMISSION' && pendingAuthStep && (
-            <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-5 shadow-sm space-y-4">
+            <div className="bg-amber-500/15 dark:bg-amber-950/40 border-2 border-amber-500/50 dark:border-amber-700 rounded-xl p-5 shadow-sm space-y-4">
               <div className="flex items-start space-x-3">
-                <ShieldAlert className="w-6 h-6 text-amber-700 shrink-0 mt-0.5" />
+                <ShieldAlert className="w-6 h-6 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <h4 className="text-sm font-bold text-amber-900">
+                  <h4 className="text-sm font-bold text-amber-950 dark:text-amber-200">
                     ACTION PROPOSAL GATE: Explicit Human Authorization Required
                   </h4>
-                  <p className="text-xs text-amber-800 leading-relaxed">
+                  <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
                     M2 Agent Safety Invariant: Destructive, privileged, or critical infrastructure actions remain
                     pure proposals until authorization is granted. The agent is halted in the PERMISSION stage.
                   </p>
                 </div>
               </div>
 
-              <div className="bg-white/80 border border-amber-200 rounded-lg p-3 text-xs space-y-2">
+              <div className="bg-stone-200/90 dark:bg-[#141414] border border-amber-500/40 dark:border-amber-800 rounded-lg p-3 text-xs space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-stone-500 font-mono">Proposed Step:</span>
-                  <span className="font-semibold text-stone-900">
+                  <span className="text-stone-600 dark:text-stone-400 font-mono">Proposed Step:</span>
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
                     Step {pendingAuthStep.step.stepNumber}: {pendingAuthStep.step.title}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500 font-mono">Tool / Target:</span>
-                  <span className="font-mono text-stone-900">{pendingAuthStep.step.toolName}</span>
+                  <span className="text-stone-600 dark:text-stone-400 font-mono">Tool / Target:</span>
+                  <span className="font-mono text-stone-900 dark:text-stone-100">{pendingAuthStep.step.toolName}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500 font-mono">Risk Classification:</span>
-                  <span className="px-2 py-0.5 bg-rose-100 text-rose-800 font-bold rounded uppercase text-[10px]">
+                  <span className="text-stone-600 dark:text-stone-400 font-mono">Risk Classification:</span>
+                  <span className="px-2 py-0.5 bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 font-bold rounded uppercase text-[10px]">
                     {pendingAuthStep.step.riskLevel}
                   </span>
                 </div>
                 <div>
-                  <span className="text-stone-500 font-mono">Bound Parameters:</span>
-                  <pre className="text-[11px] bg-stone-50 p-2 rounded border border-stone-200 font-mono mt-1 overflow-x-auto text-stone-800">
+                  <span className="text-stone-600 dark:text-stone-400 font-mono">Bound Parameters:</span>
+                  <pre className="text-[11px] bg-stone-300/60 dark:bg-[#181818] p-2 rounded border border-stone-400/50 dark:border-stone-700 font-mono mt-1 overflow-x-auto text-stone-900 dark:text-stone-100">
                     {JSON.stringify(pendingAuthStep.step.actionParameters, null, 2)}
                   </pre>
                 </div>
@@ -450,26 +450,26 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                 <div className="flex items-center space-x-2 text-xs">
-                  <Key className="w-4 h-4 text-amber-800" />
-                  <span className="font-medium text-amber-900">Supervisor Token:</span>
+                  <Key className="w-4 h-4 text-amber-800 dark:text-amber-300" />
+                  <span className="font-medium text-amber-950 dark:text-amber-200">Supervisor Token:</span>
                   <input
                     type="text"
                     value={authTokenInput}
                     onChange={(e) => setAuthTokenInput(e.target.value)}
-                    className="bg-white border border-amber-300 rounded px-2 py-1 text-xs font-mono text-stone-800"
+                    className="bg-stone-200 dark:bg-[#181818] border border-amber-500/50 dark:border-amber-700 rounded px-2 py-1 text-xs font-mono text-stone-900 dark:text-stone-100"
                   />
                 </div>
 
                 <div className="flex items-center space-x-2">
                   <button
                     onClick={handleCancel}
-                    className="px-3 py-1.5 rounded-lg border border-amber-300 text-amber-900 bg-white hover:bg-amber-100 text-xs font-medium"
+                    className="px-3 py-1.5 rounded-lg border border-amber-600/40 dark:border-amber-700 text-amber-950 dark:text-amber-200 bg-stone-200 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 text-xs font-medium"
                   >
                     Decline & Cancel
                   </button>
                   <button
                     onClick={() => handleAuthorize(pendingAuthStep.step.stepNumber)}
-                    className="px-4 py-1.5 rounded-lg bg-amber-900 text-white hover:bg-amber-800 text-xs font-bold shadow-xs flex items-center space-x-1.5"
+                    className="px-4 py-1.5 rounded-lg bg-amber-900 dark:bg-amber-600 text-white hover:bg-amber-800 dark:hover:bg-amber-500 text-xs font-bold shadow-xs flex items-center space-x-1.5"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Grant Authorization Token</span>
@@ -483,10 +483,10 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Steps & Verification (2 cols) */}
             <div className="lg:col-span-2 space-y-4">
-              <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
-                <h3 className="text-sm font-semibold text-stone-900 flex items-center justify-between">
+              <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
+                <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center justify-between">
                   <span>Planned Steps & Verification Verdicts</span>
-                  <span className="text-xs font-normal text-stone-500">
+                  <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
                     Never claimed successful until verification confirms
                   </span>
                 </h3>
@@ -501,14 +501,14 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                         key={step.stepId}
                         className={`border rounded-lg transition-all ${
                           stepState.status === 'COMPLETED'
-                            ? 'border-emerald-200 bg-emerald-50/20'
+                            ? 'border-emerald-600/30 dark:border-emerald-800 bg-emerald-500/10 dark:bg-emerald-950/30'
                             : stepState.status === 'AWAITING_AUTHORIZATION'
-                            ? 'border-amber-300 bg-amber-50/30'
+                            ? 'border-amber-500/50 dark:border-amber-700 bg-amber-500/15 dark:bg-amber-950/40'
                             : stepState.status === 'IN_PROGRESS' || stepState.status === 'VERIFYING'
-                            ? 'border-stone-900 bg-stone-50/40'
+                            ? 'border-stone-900 dark:border-stone-300 bg-stone-300/60 dark:bg-[#1c1c1c]'
                             : stepState.status === 'FAILED'
-                            ? 'border-rose-300 bg-rose-50/20'
-                            : 'border-stone-200 bg-white'
+                            ? 'border-rose-500/40 dark:border-rose-800 bg-rose-500/15 dark:bg-rose-950/30'
+                            : 'border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818]'
                         }`}
                       >
                         {/* Step Header */}
@@ -517,15 +517,15 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                           className="p-3.5 flex items-center justify-between cursor-pointer select-none"
                         >
                           <div className="flex items-center space-x-3">
-                            <span className="w-6 h-6 rounded-full bg-stone-100 flex items-center justify-center text-xs font-mono font-semibold text-stone-800">
+                            <span className="w-6 h-6 rounded-full bg-stone-300 dark:bg-stone-800 flex items-center justify-center text-xs font-mono font-semibold text-stone-800 dark:text-stone-200">
                               {step.stepNumber}
                             </span>
                             <div>
-                              <div className="text-xs font-semibold text-stone-900 flex items-center space-x-2">
+                              <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
                                 <span>{step.title}</span>
-                                <span className="font-mono text-[10px] text-stone-500">[{step.toolName}]</span>
+                                <span className="font-mono text-[10px] text-stone-600 dark:text-stone-400">[{step.toolName}]</span>
                               </div>
-                              <div className="text-[11px] text-stone-500 line-clamp-1">{step.description}</div>
+                              <div className="text-[11px] text-stone-600 dark:text-stone-400 line-clamp-1">{step.description}</div>
                             </div>
                           </div>
 
@@ -533,12 +533,12 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                             <span
                               className={`text-[10px] px-2 py-0.5 rounded font-mono font-semibold uppercase ${
                                 step.riskLevel === 'critical'
-                                  ? 'bg-rose-100 text-rose-800'
+                                  ? 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
                                   : step.riskLevel === 'high'
-                                  ? 'bg-amber-100 text-amber-800'
+                                  ? 'bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                                   : step.riskLevel === 'moderate'
-                                  ? 'bg-blue-100 text-blue-800'
-                                  : 'bg-stone-100 text-stone-600'
+                                  ? 'bg-blue-500/15 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300'
+                                  : 'bg-stone-300 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                               }`}
                             >
                               {step.riskLevel}
@@ -547,14 +547,14 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                             <span
                               className={`text-[10px] px-2 py-0.5 rounded font-semibold uppercase ${
                                 stepState.status === 'COMPLETED'
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                                   : stepState.status === 'AWAITING_AUTHORIZATION'
-                                  ? 'bg-amber-100 text-amber-800'
+                                  ? 'bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                                   : stepState.status === 'FAILED'
-                                  ? 'bg-rose-100 text-rose-800'
+                                  ? 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
                                   : stepState.status === 'IN_PROGRESS' || stepState.status === 'VERIFYING'
-                                  ? 'bg-stone-900 text-white'
-                                  : 'bg-stone-100 text-stone-500'
+                                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                                  : 'bg-stone-300 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
                               }`}
                             >
                               {stepState.status}
@@ -564,49 +564,49 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
 
                         {/* Expanded Step Details */}
                         {isExpanded && (
-                          <div className="p-3.5 pt-0 border-t border-stone-100 space-y-3 text-xs">
-                            <div className="grid grid-cols-2 gap-2 text-[11px] text-stone-600 bg-stone-50 p-2.5 rounded">
+                          <div className="p-3.5 pt-0 border-t border-stone-300/70 dark:border-stone-800 space-y-3 text-xs">
+                            <div className="grid grid-cols-2 gap-2 text-[11px] text-stone-700 dark:text-stone-300 bg-stone-300/60 dark:bg-[#111111] p-2.5 rounded mt-2">
                               <div>
-                                <span className="font-medium text-stone-800">Expected Outcome:</span>{' '}
+                                <span className="font-medium text-stone-900 dark:text-stone-100">Expected Outcome:</span>{' '}
                                 {step.expectedOutcome}
                               </div>
                               <div>
-                                <span className="font-medium text-stone-800">Preconditions:</span>{' '}
+                                <span className="font-medium text-stone-900 dark:text-stone-100">Preconditions:</span>{' '}
                                 {step.preconditions.join(', ') || 'None'}
                               </div>
                             </div>
 
                             {/* Verification Result Card */}
                             {stepState.verification && (
-                              <div className="border border-stone-200 rounded-lg p-3 bg-white space-y-2">
+                              <div className="border border-stone-400/50 dark:border-stone-700 rounded-lg p-3 bg-stone-200/80 dark:bg-[#141414] space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <span className="font-semibold text-stone-900 flex items-center space-x-1.5">
-                                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span className="font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1.5">
+                                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                                     <span>Result Verification (Acceptance Criteria)</span>
                                   </span>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                                       stepState.verification.verdict === 'VERIFIED_SUCCESS'
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : 'bg-rose-100 text-rose-800'
+                                        ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                                        : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
                                     }`}
                                   >
                                     {stepState.verification.verdict}
                                   </span>
                                 </div>
-                                <p className="text-[11px] text-stone-600">
+                                <p className="text-[11px] text-stone-700 dark:text-stone-300">
                                   {stepState.verification.explanation}
                                 </p>
                                 <div className="space-y-1">
                                   {stepState.verification.criteriaChecked.map((c, cIdx) => (
                                     <div
                                       key={cIdx}
-                                      className="flex items-center space-x-1.5 text-[11px] text-stone-700 font-mono"
+                                      className="flex items-center space-x-1.5 text-[11px] text-stone-800 dark:text-stone-200 font-mono"
                                     >
                                       {c.met ? (
-                                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                                       ) : (
-                                        <XCircle className="w-3 h-3 text-rose-600" />
+                                        <XCircle className="w-3 h-3 text-rose-700 dark:text-rose-400" />
                                       )}
                                       <span>{c.criterion}</span>
                                     </div>
@@ -618,8 +618,8 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                             {/* Execution Output Artifact */}
                             {stepState.output && (
                               <div className="space-y-1">
-                                <span className="text-[11px] font-mono text-stone-500">Output Artifact:</span>
-                                <pre className="text-[11px] bg-stone-900 text-stone-100 p-2.5 rounded font-mono overflow-x-auto max-h-36">
+                                <span className="text-[11px] font-mono text-stone-600 dark:text-stone-400">Output Artifact:</span>
+                                <pre className="text-[11px] bg-[#111111] text-stone-100 p-2.5 rounded border border-stone-800 font-mono overflow-x-auto max-h-36">
                                   {JSON.stringify(stepState.output.rawResult, null, 2)}
                                 </pre>
                               </div>
@@ -630,7 +630,7 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                               <div className="flex justify-end pt-1">
                                 <button
                                   onClick={() => handleRetry(step.stepNumber)}
-                                  className="flex items-center space-x-1 px-3 py-1 bg-stone-900 text-white rounded text-xs font-medium hover:bg-stone-800"
+                                  className="flex items-center space-x-1 px-3 py-1 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-xs font-medium hover:bg-stone-800 dark:hover:bg-stone-200"
                                 >
                                   <RotateCcw className="w-3 h-3" />
                                   <span>Retry Step {step.stepNumber}</span>
@@ -647,26 +647,26 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
 
               {/* Memory Handoff Preview on Completion */}
               {memoryHandoff && (
-                <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
+                <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-stone-900 flex items-center space-x-1.5">
-                      <Database className="w-4 h-4 text-stone-700" />
+                    <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1.5">
+                      <Database className="w-4 h-4 text-stone-700 dark:text-stone-300" />
                       <span>Memory & Knowledge Handoff Payload</span>
                     </h3>
-                    <span className="text-xs font-mono text-emerald-700 font-medium">Exported</span>
+                    <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-medium">Exported</span>
                   </div>
-                  <div className="bg-stone-50 rounded-lg p-3 border border-stone-200 text-xs space-y-2">
+                  <div className="bg-stone-300/55 dark:bg-[#181818] rounded-lg p-3 border border-stone-400/50 dark:border-stone-700 text-xs space-y-2">
                     <div>
-                      <span className="font-semibold text-stone-800">Finalized Facts:</span>
-                      <ul className="list-disc list-inside text-stone-600 space-y-0.5 mt-0.5">
+                      <span className="font-semibold text-stone-900 dark:text-stone-100">Finalized Facts:</span>
+                      <ul className="list-disc list-inside text-stone-700 dark:text-stone-300 space-y-0.5 mt-0.5">
                         {memoryHandoff.finalizedFacts.map((fact, fIdx) => (
                           <li key={fIdx}>{fact}</li>
                         ))}
                       </ul>
                     </div>
                     <div>
-                      <span className="font-semibold text-stone-800">Key Execution Decisions:</span>
-                      <ul className="list-disc list-inside text-stone-600 space-y-0.5 mt-0.5">
+                      <span className="font-semibold text-stone-900 dark:text-stone-100">Key Execution Decisions:</span>
+                      <ul className="list-disc list-inside text-stone-700 dark:text-stone-300 space-y-0.5 mt-0.5">
                         {memoryHandoff.keyDecisions.map((dec, dIdx) => (
                           <li key={dIdx}>{dec}</li>
                         ))}
@@ -681,21 +681,21 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
             <div className="space-y-4">
               {/* Confidence Radar Card */}
               {confidenceReport && (
-                <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
-                  <h3 className="text-sm font-semibold text-stone-900 flex items-center space-x-1.5">
-                    <Activity className="w-4 h-4 text-stone-700" />
+                <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
+                  <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1.5">
+                    <Activity className="w-4 h-4 text-stone-700 dark:text-stone-300" />
                     <span>Agent Confidence & Uncertainty</span>
                   </h3>
 
                   <div className="space-y-2">
                     <div>
                       <div className="flex justify-between text-xs mb-1">
-                        <span className="font-medium text-stone-700">Overall Certainty Index</span>
-                        <span className="font-bold text-stone-900">
+                        <span className="font-medium text-stone-700 dark:text-stone-300">Overall Certainty Index</span>
+                        <span className="font-bold text-stone-900 dark:text-stone-100">
                           {Math.round(confidenceReport.overallCertaintyIndex * 100)}%
                         </span>
                       </div>
-                      <div className="w-full bg-stone-100 rounded-full h-2 overflow-hidden">
+                      <div className="w-full bg-stone-300 dark:bg-stone-800 rounded-full h-2 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all ${
                             confidenceReport.overallCertaintyIndex > 0.75
@@ -709,34 +709,34 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 text-stone-600">
-                      <div className="bg-stone-50 p-2 rounded">
-                        <span className="block text-stone-400">Intention:</span>
-                        <span className="font-semibold text-stone-900">
+                    <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 text-stone-700 dark:text-stone-300">
+                      <div className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/40 dark:border-stone-800 p-2 rounded">
+                        <span className="block text-stone-600 dark:text-stone-400">Intention:</span>
+                        <span className="font-semibold text-stone-900 dark:text-stone-100">
                           {Math.round(confidenceReport.intentionConfidence * 100)}%
                         </span>
                       </div>
-                      <div className="bg-stone-50 p-2 rounded">
-                        <span className="block text-stone-400">Plan Feasibility:</span>
-                        <span className="font-semibold text-stone-900">
+                      <div className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/40 dark:border-stone-800 p-2 rounded">
+                        <span className="block text-stone-600 dark:text-stone-400">Plan Feasibility:</span>
+                        <span className="font-semibold text-stone-900 dark:text-stone-100">
                           {Math.round(confidenceReport.planFeasibilityConfidence * 100)}%
                         </span>
                       </div>
-                      <div className="bg-stone-50 p-2 rounded">
-                        <span className="block text-stone-400">Execution:</span>
-                        <span className="font-semibold text-stone-900">
+                      <div className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/40 dark:border-stone-800 p-2 rounded">
+                        <span className="block text-stone-600 dark:text-stone-400">Execution:</span>
+                        <span className="font-semibold text-stone-900 dark:text-stone-100">
                           {Math.round(confidenceReport.executionConfidence * 100)}%
                         </span>
                       </div>
-                      <div className="bg-stone-50 p-2 rounded">
-                        <span className="block text-stone-400">Verification:</span>
-                        <span className="font-semibold text-stone-900">
+                      <div className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/40 dark:border-stone-800 p-2 rounded">
+                        <span className="block text-stone-600 dark:text-stone-400">Verification:</span>
+                        <span className="font-semibold text-stone-900 dark:text-stone-100">
                           {Math.round(confidenceReport.verificationConfidence * 100)}%
                         </span>
                       </div>
                     </div>
 
-                    <div className="text-[11px] text-stone-500 pt-1">
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400 pt-1">
                       {confidenceReport.recommendations[0]}
                     </div>
                   </div>
@@ -744,15 +744,15 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
               )}
 
               {/* Cryptographic Audit Trail Hash Chain */}
-              <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-3">
+              <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-stone-900 flex items-center space-x-1.5">
-                    <Lock className="w-4 h-4 text-stone-700" />
+                  <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1.5">
+                    <Lock className="w-4 h-4 text-stone-700 dark:text-stone-300" />
                     <span>Cryptographic Audit Trail</span>
                   </h3>
                   <button
                     onClick={handleVerifyAuditChain}
-                    className="text-xs px-2 py-1 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded font-medium transition-colors"
+                    className="text-xs px-2 py-1 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded font-medium transition-colors"
                   >
                     Verify Hash Chain
                   </button>
@@ -762,18 +762,18 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                   <div
                     className={`p-2.5 rounded-lg text-xs font-medium flex items-center space-x-1.5 ${
                       auditIntegrity.valid
-                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                        : 'bg-rose-50 text-rose-800 border border-rose-200'
+                        ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800'
+                        : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-600/30 dark:border-rose-800'
                     }`}
                   >
                     {auditIntegrity.valid ? (
                       <>
-                        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
                         <span>All {auditRecords.length} records cryptographically valid & unbroken!</span>
                       </>
                     ) : (
                       <>
-                        <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+                        <ShieldAlert className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" />
                         <span>Hash integrity broken at record #{auditIntegrity.brokenIndex}!</span>
                       </>
                     )}
@@ -784,22 +784,22 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
                   {auditRecords.map((record) => (
                     <div
                       key={record.recordId}
-                      className="p-2.5 rounded-lg bg-stone-50 border border-stone-200 text-[11px] space-y-1 font-mono"
+                      className="p-2.5 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-[11px] space-y-1 font-mono"
                     >
-                      <div className="flex justify-between items-center text-stone-700 font-sans">
-                        <span className="font-bold text-stone-900">
+                      <div className="flex justify-between items-center text-stone-700 dark:text-stone-300 font-sans">
+                        <span className="font-bold text-stone-900 dark:text-stone-100">
                           #{record.sequenceNumber} [{record.stage}]
                         </span>
-                        <span className="text-[10px] text-stone-400">
+                        <span className="text-[10px] text-stone-600 dark:text-stone-400">
                           {new Date(record.timestamp).toLocaleTimeString()}
                         </span>
                       </div>
-                      <div className="text-stone-600 font-sans font-medium">{record.eventType}</div>
-                      <div className="text-[10px] text-stone-500 truncate">
-                        Prev: <span className="text-stone-700">{record.previousRecordHash.slice(0, 16)}...</span>
+                      <div className="text-stone-700 dark:text-stone-300 font-sans font-medium">{record.eventType}</div>
+                      <div className="text-[10px] text-stone-600 dark:text-stone-400 truncate">
+                        Prev: <span className="text-stone-800 dark:text-stone-200">{record.previousRecordHash.slice(0, 16)}...</span>
                       </div>
-                      <div className="text-[10px] text-stone-500 truncate">
-                        Hash: <span className="text-stone-900 font-semibold">{record.recordHash.slice(0, 16)}...</span>
+                      <div className="text-[10px] text-stone-600 dark:text-stone-400 truncate">
+                        Hash: <span className="text-stone-900 dark:text-stone-100 font-semibold">{record.recordHash.slice(0, 16)}...</span>
                       </div>
                     </div>
                   ))}

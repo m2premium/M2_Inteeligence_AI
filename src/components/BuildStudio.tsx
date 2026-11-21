@@ -229,17 +229,17 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
   return (
     <div className="space-y-6">
       {/* Studio Header Banner */}
-      <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-lg bg-stone-900 text-white flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center">
               <Package className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-stone-900">
+              <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
                 Build & Package Engine
               </h2>
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-600 dark:text-stone-400">
                 13-Stage Core Lifecycle · Platform Adapters · Signing & Integrity Verification · Tamper-Proof Audit
               </p>
             </div>
@@ -248,27 +248,27 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
         {/* Global Stats / Status Badges */}
         <div className="flex items-center flex-wrap gap-2 text-xs">
-          <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-stone-100 text-stone-700 border border-stone-200 font-mono text-[11px]">
-            <Server className="w-3.5 h-3.5 text-stone-500" />
+          <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-stone-200/80 dark:bg-[#181818] text-stone-800 dark:text-stone-200 border border-stone-400/50 dark:border-stone-700 font-mono text-[11px]">
+            <Server className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
             <span>Env: {envReport?.valid ? 'READY' : 'CHECKING'}</span>
           </div>
-          <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[11px]">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800 font-mono text-[11px]">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
             <span>Audit: {auditIntegrity.count} Records (VALID)</span>
           </div>
-          <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-sky-50 text-sky-700 border border-sky-200 font-mono text-[11px]">
-            <FileArchive className="w-3.5 h-3.5 text-sky-600" />
+          <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-sky-500/15 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border border-sky-600/30 dark:border-sky-800 font-mono text-[11px]">
+            <FileArchive className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
             <span>Artifacts: {artifacts.length}</span>
           </div>
         </div>
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div className="flex border-b border-stone-200 space-x-6 text-xs font-medium text-stone-500">
+      <div className="flex flex-wrap border-b border-stone-300 dark:border-stone-800 gap-x-6 gap-y-2 text-xs font-medium text-stone-600 dark:text-stone-400">
         <button
           onClick={() => setActiveTab('build')}
           className={`pb-2.5 border-b-2 transition-colors flex items-center space-x-1.5 ${
-            activeTab === 'build' ? 'border-stone-900 text-stone-900 font-semibold' : 'border-transparent hover:text-stone-700'
+            activeTab === 'build' ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold' : 'border-transparent hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           <Play className="w-3.5 h-3.5" />
@@ -277,7 +277,7 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
         <button
           onClick={() => setActiveTab('platforms')}
           className={`pb-2.5 border-b-2 transition-colors flex items-center space-x-1.5 ${
-            activeTab === 'platforms' ? 'border-stone-900 text-stone-900 font-semibold' : 'border-transparent hover:text-stone-700'
+            activeTab === 'platforms' ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold' : 'border-transparent hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           <Cpu className="w-3.5 h-3.5" />
@@ -286,7 +286,7 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
         <button
           onClick={() => setActiveTab('integrity')}
           className={`pb-2.5 border-b-2 transition-colors flex items-center space-x-1.5 ${
-            activeTab === 'integrity' ? 'border-stone-900 text-stone-900 font-semibold' : 'border-transparent hover:text-stone-700'
+            activeTab === 'integrity' ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold' : 'border-transparent hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" />
@@ -295,7 +295,7 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
         <button
           onClick={() => setActiveTab('artifacts')}
           className={`pb-2.5 border-b-2 transition-colors flex items-center space-x-1.5 ${
-            activeTab === 'artifacts' ? 'border-stone-900 text-stone-900 font-semibold' : 'border-transparent hover:text-stone-700'
+            activeTab === 'artifacts' ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold' : 'border-transparent hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           <FileArchive className="w-3.5 h-3.5" />
@@ -304,7 +304,7 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
         <button
           onClick={() => setActiveTab('audit')}
           className={`pb-2.5 border-b-2 transition-colors flex items-center space-x-1.5 ${
-            activeTab === 'audit' ? 'border-stone-900 text-stone-900 font-semibold' : 'border-transparent hover:text-stone-700'
+            activeTab === 'audit' ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold' : 'border-transparent hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           <Award className="w-3.5 h-3.5" />
@@ -316,16 +316,16 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
       {activeTab === 'build' && (
         <div className="space-y-6">
           {/* Configuration Form Card */}
-          <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-4">
-            <h3 className="text-xs font-semibold text-stone-800 uppercase tracking-wider flex items-center space-x-2">
-              <Package className="w-4 h-4 text-stone-600" />
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-xs space-y-4">
+            <h3 className="text-xs font-semibold text-stone-900 dark:text-stone-100 uppercase tracking-wider flex items-center space-x-2">
+              <Package className="w-4 h-4 text-stone-600 dark:text-stone-400" />
               <span>Job Dispatcher & Build Configuration</span>
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {/* Platform Selector */}
               <div>
-                <label className="block text-[11px] font-medium text-stone-600 mb-1.5">Target Platform</label>
+                <label className="block text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1.5">Target Platform</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(['android', 'ios', 'windows', 'web'] as const).map((p) => (
                     <button
@@ -334,12 +334,12 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
                       onClick={() => handlePlatformChange(p)}
                       className={`py-2 px-3 rounded-lg border text-xs font-medium flex items-center justify-center space-x-1.5 transition-all ${
                         selectedPlatform === p
-                          ? 'bg-stone-900 border-stone-900 text-white'
-                          : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
+                          ? 'bg-stone-900 dark:bg-stone-100 border-stone-900 dark:border-stone-100 text-white dark:text-stone-900'
+                          : 'bg-stone-300/55 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500 dark:hover:border-stone-600'
                       }`}
                     >
                       {p === 'android' && <Smartphone className="w-3.5 h-3.5" />}
-                      {p === 'ios' && <Smartphone className="w-3.5 h-3.5 text-stone-400" />}
+                      {p === 'ios' && <Smartphone className="w-3.5 h-3.5 opacity-80" />}
                       {p === 'windows' && <Laptop className="w-3.5 h-3.5" />}
                       {p === 'web' && <Globe className="w-3.5 h-3.5" />}
                       <span className="capitalize">{p}</span>
@@ -350,7 +350,7 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
               {/* Build Profile */}
               <div>
-                <label className="block text-[11px] font-medium text-stone-600 mb-1.5">Build Profile</label>
+                <label className="block text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1.5">Build Profile</label>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(['debug', 'release', 'profile'] as const).map((prof) => (
                     <button
@@ -359,8 +359,8 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
                       onClick={() => setSelectedProfile(prof)}
                       className={`py-2 px-2 rounded-lg border text-xs font-medium capitalize transition-all ${
                         selectedProfile === prof
-                          ? 'bg-stone-900 border-stone-900 text-white'
-                          : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
+                          ? 'bg-stone-900 dark:bg-stone-100 border-stone-900 dark:border-stone-100 text-white dark:text-stone-900'
+                          : 'bg-stone-300/55 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500 dark:hover:border-stone-600'
                       }`}
                     >
                       {prof}
@@ -371,53 +371,53 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
               {/* Output Format */}
               <div>
-                <label className="block text-[11px] font-medium text-stone-600 mb-1.5">Output Package Format</label>
+                <label className="block text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1.5">Output Package Format</label>
                 <select
                   value={outputFormat}
                   onChange={(e) => setOutputFormat(e.target.value as any)}
-                  className="w-full py-2 px-2.5 bg-white border border-stone-200 rounded-lg text-xs font-medium text-stone-800 focus:outline-none focus:border-stone-400"
+                  className="w-full py-2 px-2.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded-lg text-xs font-medium text-stone-900 dark:text-stone-100 focus:outline-none focus:border-stone-600 dark:focus:border-stone-500"
                 >
                   {currentAdapter?.supportedFormats.map((f) => (
-                    <option key={f} value={f}>
+                    <option key={f} value={f} className="bg-stone-200 dark:bg-[#181818]">
                       {f}
                     </option>
                   ))}
                 </select>
-                <div className="mt-1 text-[10px] text-stone-500">
+                <div className="mt-1 text-[10px] text-stone-600 dark:text-stone-400">
                   Adapter: {currentAdapter?.displayName ?? 'Default Adapter'}
                 </div>
               </div>
 
               {/* Signing Profile */}
               <div>
-                <label className="block text-[11px] font-medium text-stone-600 mb-1.5 flex items-center justify-between">
+                <label className="block text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1.5 flex items-center justify-between">
                   <span>Signing Key Alias</span>
-                  <span className="text-[10px] text-emerald-600 font-mono">Protected Vault</span>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono">Protected Vault</span>
                 </label>
                 <input
                   type="text"
                   value={keyAlias}
                   onChange={(e) => setKeyAlias(e.target.value)}
-                  className="w-full py-1.5 px-2.5 bg-white border border-stone-200 rounded-lg text-xs font-mono text-stone-800 focus:outline-none focus:border-stone-400"
+                  className="w-full py-1.5 px-2.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded-lg text-xs font-mono text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-none focus:border-stone-600 dark:focus:border-stone-500"
                   placeholder="Key alias"
                 />
-                <div className="mt-1 flex items-center space-x-1 text-[10px] text-stone-400 font-mono">
-                  <Lock className="w-2.5 h-2.5 text-stone-400" />
+                <div className="mt-1 flex items-center space-x-1 text-[10px] text-stone-600 dark:text-stone-400 font-mono">
+                  <Lock className="w-2.5 h-2.5 text-stone-500 dark:text-stone-400" />
                   <span>Masked in Logs: {secretPlaceholder.slice(0, 10)}...</span>
                 </div>
               </div>
             </div>
 
             {/* Launch Action Button */}
-            <div className="pt-2 flex items-center justify-between border-t border-stone-100">
-              <div className="text-[11px] text-stone-500">
+            <div className="pt-2 flex items-center justify-between border-t border-stone-300 dark:border-stone-800">
+              <div className="text-[11px] text-stone-600 dark:text-stone-400">
                 Executes the strict 13-stage lifecycle in isolated sandbox with multi-stage verification.
               </div>
               <button
                 type="button"
                 onClick={handleStartBuild}
                 disabled={isBuilding}
-                className="px-5 py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-semibold flex items-center space-x-2 transition-colors disabled:opacity-50"
+                className="px-5 py-2.5 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded-lg text-xs font-semibold flex items-center space-x-2 transition-colors disabled:opacity-50"
               >
                 {isBuilding ? (
                   <>
@@ -435,17 +435,17 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
           </div>
 
           {/* 13-Stage Core Lifecycle Tracker */}
-          <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-4">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-stone-800 uppercase tracking-wider flex items-center space-x-2">
-                <Layers className="w-4 h-4 text-stone-600" />
+              <h3 className="text-xs font-semibold text-stone-900 dark:text-stone-100 uppercase tracking-wider flex items-center space-x-2">
+                <Layers className="w-4 h-4 text-stone-600 dark:text-stone-400" />
                 <span>13-Stage Core Lifecycle Progress</span>
               </h3>
               {jobProgress && (
                 <div className="flex items-center space-x-2 text-xs font-mono">
-                  <span className="text-stone-500">Job: {jobProgress.jobId}</span>
-                  <span className="text-stone-300">·</span>
-                  <span className="font-semibold text-stone-800">{jobProgress.progressPercent}%</span>
+                  <span className="text-stone-600 dark:text-stone-400">Job: {jobProgress.jobId}</span>
+                  <span className="text-stone-400 dark:text-stone-600">·</span>
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">{jobProgress.progressPercent}%</span>
                 </div>
               )}
             </div>
@@ -462,20 +462,20 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
                     key={st.id}
                     className={`p-2 rounded-lg border text-center transition-all ${
                       isCompleted
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        ? 'bg-emerald-500/15 dark:bg-emerald-950/60 border-emerald-600/30 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
                         : isCurrent
-                        ? 'bg-amber-50 border-amber-300 text-amber-900 ring-2 ring-amber-400/40'
-                        : 'bg-stone-50 border-stone-200 text-stone-400'
+                        ? 'bg-amber-500/15 dark:bg-amber-950/40 border-amber-500/50 dark:border-amber-700 text-amber-900 dark:text-amber-300 ring-2 ring-amber-400/40'
+                        : 'bg-stone-300/55 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-600 dark:text-stone-400'
                     }`}
                   >
                     <div className="text-[10px] font-semibold truncate">{st.label}</div>
                     <div className="mt-1 flex justify-center">
                       {isCompleted ? (
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                       ) : isCurrent ? (
-                        <RefreshCw className="w-3 h-3 text-amber-600 animate-spin" />
+                        <RefreshCw className="w-3 h-3 text-amber-600 dark:text-amber-400 animate-spin" />
                       ) : (
-                        <div className="w-2 h-2 rounded-full bg-stone-300 my-0.5" />
+                        <div className="w-2 h-2 rounded-full bg-stone-400 dark:bg-stone-600 my-0.5" />
                       )}
                     </div>
                   </div>
@@ -485,12 +485,12 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
             {/* Current Activity Message */}
             {jobProgress && (
-              <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 flex items-center justify-between text-xs">
+              <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 flex items-center justify-between text-xs">
                 <div className="flex items-center space-x-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="font-medium text-stone-800">{jobProgress.currentActivity}</span>
+                  <span className="font-medium text-stone-900 dark:text-stone-100">{jobProgress.currentActivity}</span>
                 </div>
-                <div className="text-[11px] font-mono text-stone-500">
+                <div className="text-[11px] font-mono text-stone-600 dark:text-stone-400">
                   Status: <span className="uppercase font-semibold">{jobProgress.status}</span>
                 </div>
               </div>
@@ -499,48 +499,48 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
           {/* Build Report & Verification Card (When Finished) */}
           {jobReport && (
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
                 <div className="flex items-center space-x-2">
-                  <Award className="w-5 h-5 text-emerald-600" />
+                  <Award className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   <div>
-                    <h3 className="text-sm font-semibold text-stone-900">
+                    <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                       Build Completed & Verified: {jobReport.artifact?.filename}
                     </h3>
-                    <div className="text-[11px] text-stone-500">
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400">
                       Duration: {jobReport.totalDurationMs}ms · Format: {jobReport.outputFormat} · Platform: {jobReport.targetPlatform}
                     </div>
                   </div>
                 </div>
-                <span className="px-3 py-1 bg-emerald-100 text-emerald-800 font-mono font-semibold text-xs rounded-md">
+                <span className="px-3 py-1 bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800 font-mono font-semibold text-xs rounded-md">
                   {jobReport.verification.finalStatus}
                 </span>
               </div>
 
               {/* Artifact Multi-Hash & Signing Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 space-y-1.5">
-                  <div className="text-[11px] font-sans font-semibold text-stone-700">Cryptographic Hashes:</div>
-                  <div className="text-[10px] text-stone-600 truncate">
-                    <span className="font-semibold text-stone-500">SHA-256:</span> {jobReport.artifact?.hashes.sha256}
+                <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 space-y-1.5">
+                  <div className="text-[11px] font-sans font-semibold text-stone-800 dark:text-stone-200">Cryptographic Hashes:</div>
+                  <div className="text-[10px] text-stone-700 dark:text-stone-300 truncate">
+                    <span className="font-semibold text-stone-600 dark:text-stone-400">SHA-256:</span> {jobReport.artifact?.hashes.sha256}
                   </div>
-                  <div className="text-[10px] text-stone-600 truncate">
-                    <span className="font-semibold text-stone-500">SHA-512:</span> {jobReport.artifact?.hashes.sha512.slice(0, 32)}...
+                  <div className="text-[10px] text-stone-700 dark:text-stone-300 truncate">
+                    <span className="font-semibold text-stone-600 dark:text-stone-400">SHA-512:</span> {jobReport.artifact?.hashes.sha512.slice(0, 32)}...
                   </div>
-                  <div className="text-[10px] text-stone-600">
-                    <span className="font-semibold text-stone-500">Size:</span> {((jobReport.artifact?.sizeBytes ?? 0) / 1024).toFixed(1)} KB
+                  <div className="text-[10px] text-stone-700 dark:text-stone-300">
+                    <span className="font-semibold text-stone-600 dark:text-stone-400">Size:</span> {((jobReport.artifact?.sizeBytes ?? 0) / 1024).toFixed(1)} KB
                   </div>
                 </div>
 
-                <div className="p-3 bg-stone-50 rounded-lg border border-stone-200 space-y-1.5">
-                  <div className="text-[11px] font-sans font-semibold text-stone-700">Signing & Certificate Info:</div>
-                  <div className="text-[10px] text-stone-600">
-                    <span className="font-semibold text-stone-500">Algorithm:</span> {jobReport.signingResult?.algorithm}
+                <div className="p-3 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 space-y-1.5">
+                  <div className="text-[11px] font-sans font-semibold text-stone-800 dark:text-stone-200">Signing & Certificate Info:</div>
+                  <div className="text-[10px] text-stone-700 dark:text-stone-300">
+                    <span className="font-semibold text-stone-600 dark:text-stone-400">Algorithm:</span> {jobReport.signingResult?.algorithm}
                   </div>
-                  <div className="text-[10px] text-stone-600 truncate">
-                    <span className="font-semibold text-stone-500">Cert Fingerprint:</span> {jobReport.signingResult?.certificateFingerprint}
+                  <div className="text-[10px] text-stone-700 dark:text-stone-300 truncate">
+                    <span className="font-semibold text-stone-600 dark:text-stone-400">Cert Fingerprint:</span> {jobReport.signingResult?.certificateFingerprint}
                   </div>
-                  <div className="text-[10px] text-emerald-600 font-semibold flex items-center space-x-1">
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center space-x-1">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Signature verified against toolchain policies</span>
                   </div>
@@ -550,7 +550,7 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
           )}
 
           {/* Real-time Sanitized Log Console */}
-          <div className="bg-stone-900 rounded-xl p-4 text-stone-100 font-mono text-xs shadow-inner space-y-2">
+          <div className="bg-[#111111] border border-stone-800 rounded-xl p-4 text-stone-100 font-mono text-xs shadow-inner space-y-2">
             <div className="flex items-center justify-between border-b border-stone-800 pb-2">
               <div className="flex items-center space-x-2 text-stone-400 text-[11px]">
                 <Terminal className="w-3.5 h-3.5" />
@@ -594,41 +594,41 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
             const adapter = buildEngine.getPlatformAdapter(p);
 
             return (
-              <div key={p} className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-3">
-                <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div key={p} className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-xs space-y-3">
+                <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
                   <div className="flex items-center space-x-2">
-                    {p === 'android' && <Smartphone className="w-5 h-5 text-emerald-600" />}
-                    {p === 'ios' && <Smartphone className="w-5 h-5 text-stone-700" />}
-                    {p === 'windows' && <Laptop className="w-5 h-5 text-sky-600" />}
-                    {p === 'web' && <Globe className="w-5 h-5 text-amber-600" />}
+                    {p === 'android' && <Smartphone className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />}
+                    {p === 'ios' && <Smartphone className="w-5 h-5 text-stone-700 dark:text-stone-300" />}
+                    {p === 'windows' && <Laptop className="w-5 h-5 text-sky-600 dark:text-sky-400" />}
+                    {p === 'web' && <Globe className="w-5 h-5 text-amber-600 dark:text-amber-400" />}
                     <div>
-                      <h4 className="text-sm font-semibold text-stone-900 capitalize">{adapter?.displayName ?? p}</h4>
-                      <div className="text-[11px] text-stone-500">{tc?.toolchainName} ({tc?.toolchainVersion})</div>
+                      <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 capitalize">{adapter?.displayName ?? p}</h4>
+                      <div className="text-[11px] text-stone-600 dark:text-stone-400">{tc?.toolchainName} ({tc?.toolchainVersion})</div>
                     </div>
                   </div>
-                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-semibold rounded border border-emerald-200">
+                  <span className="px-2 py-0.5 bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-semibold rounded border border-emerald-600/30 dark:border-emerald-800">
                     TOOLCHAIN READY
                   </span>
                 </div>
 
-                <div className="space-y-1.5 text-xs text-stone-600">
+                <div className="space-y-1.5 text-xs text-stone-700 dark:text-stone-300">
                   <div className="flex justify-between">
-                    <span className="text-stone-500">SDK Root:</span>
-                    <span className="font-mono text-[11px] text-stone-800">{tc?.sdkPath ?? 'N/A'}</span>
+                    <span className="text-stone-600 dark:text-stone-400">SDK Root:</span>
+                    <span className="font-mono text-[11px] text-stone-900 dark:text-stone-200">{tc?.sdkPath ?? 'N/A'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500">Supported Formats:</span>
-                    <span className="font-mono text-[11px] text-stone-800">{adapter?.supportedFormats.join(', ')}</span>
+                    <span className="text-stone-600 dark:text-stone-400">Supported Formats:</span>
+                    <span className="font-mono text-[11px] text-stone-900 dark:text-stone-200">{adapter?.supportedFormats.join(', ')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500">Target Architectures:</span>
-                    <span className="font-mono text-[11px] text-stone-800">{tc?.targetArchitectures.join(', ')}</span>
+                    <span className="text-stone-600 dark:text-stone-400">Target Architectures:</span>
+                    <span className="font-mono text-[11px] text-stone-900 dark:text-stone-200">{tc?.targetArchitectures.join(', ')}</span>
                   </div>
                   <div>
-                    <span className="text-stone-500">Available CLI Compilers & Utilities:</span>
+                    <span className="text-stone-600 dark:text-stone-400">Available CLI Compilers & Utilities:</span>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {tc?.cliTools.map((c) => (
-                        <span key={c.name} className="px-2 py-0.5 bg-stone-100 text-stone-700 text-[10px] font-mono rounded">
+                        <span key={c.name} className="px-2 py-0.5 bg-stone-300/75 dark:bg-[#181818] text-stone-800 dark:text-stone-200 text-[10px] font-mono rounded border border-stone-400/50 dark:border-stone-700">
                           {c.name} ({c.version})
                         </span>
                       ))}
@@ -643,14 +643,14 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
       {/* TAB 3: 6-STAGE INTEGRITY VERIFIER */}
       {activeTab === 'integrity' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center space-x-2 border-b border-stone-100 pb-3">
-            <ShieldCheck className="w-5 h-5 text-stone-800" />
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-xs space-y-4">
+          <div className="flex items-center space-x-2 border-b border-stone-300 dark:border-stone-800 pb-3">
+            <ShieldCheck className="w-5 h-5 text-stone-800 dark:text-stone-200" />
             <div>
-              <h3 className="text-sm font-semibold text-stone-900">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                 6-Stage Mandatory Post-Compilation Verification Pipeline
               </h3>
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-600 dark:text-stone-400">
                 Mandatory verification ensuring package integrity and complete symbol resolution.
               </p>
             </div>
@@ -689,15 +689,15 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
                 desc: 'Artifact is marked VERIFIED_SUCCESS only if all 5 prior stages pass unconditionally.',
               },
             ].map((st) => (
-              <div key={st.num} className="p-4 rounded-lg bg-stone-50 border border-stone-200 space-y-2">
+              <div key={st.num} className="p-4 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 space-y-2">
                 <div className="flex items-center space-x-2">
-                  <span className="w-5 h-5 rounded-full bg-stone-900 text-white flex items-center justify-center text-[10px] font-bold">
+                  <span className="w-5 h-5 rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center text-[10px] font-bold">
                     {st.num}
                   </span>
-                  <h4 className="text-xs font-semibold text-stone-900">{st.name}</h4>
+                  <h4 className="text-xs font-semibold text-stone-900 dark:text-stone-100">{st.name}</h4>
                 </div>
-                <p className="text-[11px] text-stone-600 leading-relaxed">{st.desc}</p>
-                <div className="flex items-center space-x-1 text-[10px] text-emerald-600 font-semibold pt-1">
+                <p className="text-[11px] text-stone-700 dark:text-stone-300 leading-relaxed">{st.desc}</p>
+                <div className="flex items-center space-x-1 text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold pt-1">
                   <CheckCircle2 className="w-3 h-3" />
                   <span>Enforced by PackageIntegrityVerifier</span>
                 </div>
@@ -709,20 +709,20 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
       {/* TAB 4: ARTIFACT VAULT & RELEASES */}
       {activeTab === 'artifacts' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
             <div className="flex items-center space-x-2">
-              <FileArchive className="w-5 h-5 text-stone-800" />
+              <FileArchive className="w-5 h-5 text-stone-800 dark:text-stone-200" />
               <div>
-                <h3 className="text-sm font-semibold text-stone-900">
+                <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                   Build Artifact Vault & Release Records
                 </h3>
-                <p className="text-xs text-stone-500">Immutable storage with SHA-256 / SHA-512 / MD5 verification</p>
+                <p className="text-xs text-stone-600 dark:text-stone-400">Immutable storage with SHA-256 / SHA-512 / MD5 verification</p>
               </div>
             </div>
             <button
               onClick={refreshData}
-              className="text-xs text-stone-500 hover:text-stone-800 flex items-center space-x-1"
+              className="text-xs text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 flex items-center space-x-1"
             >
               <RefreshCw className="w-3 h-3" />
               <span>Refresh Vault</span>
@@ -731,40 +731,40 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-stone-200 text-stone-500 text-[11px]">
-                  <th className="pb-2">Artifact Filename</th>
-                  <th className="pb-2">Platform</th>
-                  <th className="pb-2">Format</th>
-                  <th className="pb-2">Size</th>
-                  <th className="pb-2">SHA-256 Hash</th>
-                  <th className="pb-2">Status</th>
-                  <th className="pb-2">Timestamp</th>
+              <thead className="bg-stone-300/75 dark:bg-[#111111]">
+                <tr className="border-b border-stone-300 dark:border-stone-800 text-stone-600 dark:text-stone-400 text-[11px]">
+                  <th className="py-2 px-2">Artifact Filename</th>
+                  <th className="py-2 px-2">Platform</th>
+                  <th className="py-2 px-2">Format</th>
+                  <th className="py-2 px-2">Size</th>
+                  <th className="py-2 px-2">SHA-256 Hash</th>
+                  <th className="py-2 px-2">Status</th>
+                  <th className="py-2 px-2">Timestamp</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 font-mono text-[11px]">
+              <tbody className="divide-y divide-stone-300/70 dark:divide-stone-800 font-mono text-[11px] text-stone-700 dark:text-stone-300">
                 {artifacts.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-4 text-center text-stone-400 italic">
+                    <td colSpan={7} className="py-4 text-center text-stone-500 dark:text-stone-400 italic">
                       No artifacts currently in vault. Build a package to register.
                     </td>
                   </tr>
                 ) : (
                   artifacts.map((art) => (
-                    <tr key={art.id} className="hover:bg-stone-50">
-                      <td className="py-2.5 font-semibold text-stone-900 font-sans">{art.filename}</td>
-                      <td className="py-2.5 capitalize">{art.targetPlatform}</td>
-                      <td className="py-2.5">{art.outputFormat}</td>
-                      <td className="py-2.5">{(art.sizeBytes / 1024).toFixed(1)} KB</td>
-                      <td className="py-2.5 truncate max-w-[140px]" title={art.hashes.sha256}>
+                    <tr key={art.id} className="hover:bg-stone-300/40 dark:hover:bg-stone-800/40">
+                      <td className="py-2.5 px-2 font-semibold text-stone-900 dark:text-stone-100 font-sans">{art.filename}</td>
+                      <td className="py-2.5 px-2 capitalize">{art.targetPlatform}</td>
+                      <td className="py-2.5 px-2">{art.outputFormat}</td>
+                      <td className="py-2.5 px-2">{(art.sizeBytes / 1024).toFixed(1)} KB</td>
+                      <td className="py-2.5 px-2 truncate max-w-[140px]" title={art.hashes.sha256}>
                         {art.hashes.sha256}
                       </td>
-                      <td className="py-2.5">
-                        <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] rounded font-semibold">
+                      <td className="py-2.5 px-2">
+                        <span className="px-2 py-0.5 bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800 text-[10px] rounded font-semibold">
                           VERIFIED
                         </span>
                       </td>
-                      <td className="py-2.5 text-stone-400">{new Date(art.createdAt).toLocaleTimeString()}</td>
+                      <td className="py-2.5 px-2 text-stone-500 dark:text-stone-400">{new Date(art.createdAt).toLocaleTimeString()}</td>
                     </tr>
                   ))
                 )}
@@ -776,38 +776,38 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
 
       {/* TAB 5: TAMPER-PROOF AUDIT TRAIL */}
       {activeTab === 'audit' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
             <div className="flex items-center space-x-2">
-              <Award className="w-5 h-5 text-stone-800" />
+              <Award className="w-5 h-5 text-stone-800 dark:text-stone-200" />
               <div>
-                <h3 className="text-sm font-semibold text-stone-900">
+                <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                   Cryptographic Audit Trail (Rolling SHA-256)
                 </h3>
-                <p className="text-xs text-stone-500">Tamper-evident verification of all build and signing actions</p>
+                <p className="text-xs text-stone-600 dark:text-stone-400">Tamper-evident verification of all build and signing actions</p>
               </div>
             </div>
             <div className="flex items-center space-x-2 text-xs">
-              <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 font-mono font-semibold rounded border border-emerald-200">
+              <span className="px-2.5 py-1 bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-mono font-semibold rounded border border-emerald-600/30 dark:border-emerald-800">
                 Chain Valid: {auditIntegrity.valid ? 'YES' : 'BROKEN'}
               </span>
             </div>
           </div>
 
-          <div className="h-96 overflow-y-auto divide-y divide-stone-100 font-mono text-[11px]">
+          <div className="h-96 overflow-y-auto divide-y divide-stone-300/70 dark:divide-stone-800 font-mono text-[11px]">
             {auditTrail.map((entry) => (
               <div key={entry.id} className="py-2.5 space-y-1">
-                <div className="flex items-center justify-between text-stone-500">
-                  <span className="font-semibold text-stone-800 font-sans">
+                <div className="flex items-center justify-between text-stone-600 dark:text-stone-400">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100 font-sans">
                     [{entry.action.toUpperCase()}] {entry.platform.toUpperCase()}
                   </span>
                   <span>{new Date(entry.timestamp).toLocaleTimeString()}</span>
                 </div>
-                <div className="text-stone-600 font-sans text-xs">{entry.details}</div>
-                <div className="text-[10px] text-stone-400 flex items-center space-x-2 truncate">
+                <div className="text-stone-700 dark:text-stone-300 font-sans text-xs">{entry.details}</div>
+                <div className="text-[10px] text-stone-500 dark:text-stone-400 flex items-center space-x-2 truncate">
                   <span>Prev: {entry.previousHash.slice(0, 16)}...</span>
                   <span>·</span>
-                  <span className="text-emerald-600">Checksum: {entry.checksum.slice(0, 24)}...</span>
+                  <span className="text-emerald-700 dark:text-emerald-400">Checksum: {entry.checksum.slice(0, 24)}...</span>
                 </div>
               </div>
             ))}

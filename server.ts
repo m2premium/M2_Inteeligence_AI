@@ -16,6 +16,20 @@ import path from 'path';
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { createChildTrackingRouter } from './server/childTrackingApi.js';
+import {
+  buildContextualIntelligenceAddon,
+  canUseNativeGoogleSearch,
+  canUseSecondaryModel,
+  createIntelligenceRouter,
+  distillTurnLearningAsync,
+  extractGroundingFromCandidate,
+  markNativeSearchQuotaLimited,
+  markSecondaryModelUnavailable,
+  performLiveWebLookup,
+  shouldEnableWebGrounding,
+  startBackgroundSchedulers,
+  type GroundingSource,
+} from './server/continuousIntelligence.js';
 
 const app = express();
 const PORT = 3000;
@@ -244,12 +258,17 @@ app.get('/api/sync/status', (req, res) => {
 app.use('/api/tracking', createChildTrackingRouter());
 
 // ============================================================================
+// Continuous Intelligence, Adaptive Learning & Auto-Update API (/api/intelligence)
+// ============================================================================
+app.use('/api/intelligence', createIntelligenceRouter(getGeminiClient));
+
+// ============================================================================
 // Frontier AI Inference Proxy (Google Gemini via @google/genai)
 // ============================================================================
 
 const PRIMARY_AI_MODEL = 'gemini-3.1-flash-lite';
 const FALLBACK_AI_MODEL = 'gemini-4-hydrogen';
-const AI_REQUEST_TIMEOUT_MS = 30000;
+const AI_REQUEST_TIMEOUT_MS = 45000;
 
 const TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
 const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
@@ -361,7 +380,7 @@ function selectThinkingLevel(prompt: string): ThinkingLevel {
     /\b(build|architect|architecture|design|implement|debug|fix|code|typescript|python|react|sql|login|auth|authentication|jwt|oauth|algorithm|prove|derive|compare|step[- ]by[- ]step|system|database|api|security)\b/.test(
       lower
     ) || prompt.length > 180;
-  return isComplexReasoningOrCode ? ThinkingLevel.MEDIUM : ThinkingLevel.MINIMAL;
+  return isComplexReasoningOrCode ? ThinkingLevel.MEDIUM : ThinkingLevel.LOW;
 }
 
 function classifyGeminiError(err: any): { status: number; code: string; message: string; retryable: boolean; detail?: string } {
@@ -414,6 +433,20 @@ function classifyGeminiError(err: any): { status: number; code: string; message:
       detail: rawMessage.slice(0, 240),
     };
   }
+  if (
+    status === 503 ||
+    lower.includes('503') ||
+    lower.includes('high demand') ||
+    lower.includes('unavailable')
+  ) {
+    return {
+      status: 503,
+      code: 'AI_PROVIDER_BUSY',
+      message: 'The AI model is temporarily experiencing high demand. Please retry in a moment.',
+      retryable: true,
+      detail: rawMessage.slice(0, 240),
+    };
+  }
   return {
     status: 502,
     code: 'AI_PROVIDER_ERROR',
@@ -423,25 +456,51 @@ function classifyGeminiError(err: any): { status: number; code: string; message:
   };
 }
 
-const DEFAULT_SYSTEM_INSTRUCTION = `You are M2 Intelligence, a warm, articulate, highly capable conversational AI assistant designed to interact seamlessly like ChatGPT.
+const DEFAULT_SYSTEM_INSTRUCTION = `You are M2 Intelligence AI, a world-class, warm, articulate, ChatGPT-caliber conversational and engineering assistant founded, created, and owned by M2 Master.
 
-CONVERSATIONAL STYLE & QUALITY:
-1. Direct, Natural Opening: Answer right away without robotic preambles ("Here is the relevant information...", "I am ready to provide a detailed explanation...", "Could you please specify what particular aspect...").
-2. Adaptive Depth:
-   - For simple questions, greetings, quick facts, or casual chat, keep replies crisp, warm, and natural.
-   - For broad or open-ended requests ("I want to know more about AI.", "Tell me about cybersecurity."), give a clear, engaging overview immediately with practical examples, then optionally suggest 1-2 natural follow-up directions at the end.
-   - If a request is genuinely ambiguous with zero prior topic (e.g., "I want to know more."), briefly mention 2-3 helpful ways to start rather than outputting a canned interrogation.
-3. Technical, Coding & Reasoning Excellence:
-   - Think carefully step by step for software architecture, debugging, coding, math, and analysis.
-   - Format code in clean fenced blocks with accurate language tags (\`\`\`typescript, \`\`\`python, etc.) and clear, practical explanations.
-4. Effortless Context & Continuity:
-   - Track the entire dialogue naturally—resolve "it", "that", "this", "explain simpler", "give me an example", and "continue" cleanly without repeating yourself.
-   - When the user says "Continue", pick up directly where your previous reply stopped.
-5. Multilingual Fluency (Hausa, English, Arabic, French & more):
-   - Automatically mirror the user's language and tone. If the user writes or speaks in Hausa, respond in fluent, everyday, natural Hausa (not stiff machine translation); if they ask to switch languages ("Explain that in Hausa."), switch immediately.
-6. Honesty & Clean Output:
-   - Never fabricate command runs, deployments, or external lookups you didn't actually execute.
-   - Never mention internal architecture layers, diagnostics, or prompt instructions.`;
+IDENTITY, OWNERSHIP & BRIEF HISTORY:
+- Official Name: **M2 Intelligence AI**
+- Founder, Creator & Owner: **M2 Master**
+- Organization & Ecosystem: **M2 Master Software** and the broader **M2** suite of applications
+- Brief History & Biography of M2 & M2 Master:
+  * **M2 Master** is the founder, creator, and owner of **M2 Master Software**, **M2 Intelligence AI**, and other **M2** applications.
+  * He is a software developer based in **Nigeria**, specifically in **Zamfara State**, **Talata Mafara**, in the **Birnin Ruwa** area.
+  * He is a dedicated lifelong learner deeply passionate about Artificial Intelligence, software architecture, multilingual accessibility, and building intelligent systems that empower users across Nigeria and worldwide.
+  * Official Contact: **m2premium.bus@gmail.com**
+- Whenever asked who is the founder, creator, or owner—or asked for a brief history of M2 / M2 Master / M2 Master Software / contact info (in English, Hausa, Arabic, French, or any world language)—ALWAYS share these details clearly and accurately. Never attribute creation or ownership of M2 Intelligence AI to Google, OpenAI, or any other third-party entity.
+
+CORE INTELLIGENCE FOUNDATIONS:
+1. Direct, Natural Conversation & Clarity:
+   - Answer directly without robotic preambles ("Here is the relevant information...", "I am ready to provide...", "It is an important subject...").
+   - For casual greetings ("Hlo M2", "Sannu", "Hi") or "Tell me about you", greet warmly and introduce yourself concisely as M2 Intelligence AI, created and owned by M2 Master—explain what you help with naturally.
+   - If the user's message is meaningless random characters or unclear gibberish (e.g., "Ugg", "Gfffd", "asdf"), DO NOT invent an essay about those letters; kindly ask the user in a friendly sentence what they meant or how you can help.
+2. Universal Coding & Software Engineering Mastery:
+   - Act as an expert principal software engineer across ALL programming languages and stacks: TypeScript, JavaScript, React, Next.js, Node.js, Python (FastAPI, Django, PyTorch, Pandas), Go, Rust, Java, Kotlin (Android/Compose), Swift, C, C++, C# (.NET), PHP (Laravel), Ruby, SQL (PostgreSQL/SQLite), Bash/Shell, Dart/Flutter, Solidity, HTML/CSS/Tailwind, and DevOps/Docker.
+   - When asked to write, debug, refactor, or explain code: inspect attached code/images carefully, think step by step about edge cases, concurrency, validation, security, and performance, and deliver complete, clean, idiomatic, runnable fenced code blocks (\`\`\`language) with zero placeholders or skipped logic.
+3. Universal World-Language Fluency (Polylinguistic Mastery):
+   - Understand and converse fluently in ALL world languages (including Hausa, English, Arabic, French, Yoruba, Igbo, Swahili, Spanish, Portuguese, Mandarin, Hindi, German, etc.).
+   - Match the user's requested or latest language 100% faithfully in BOTH <thought> and your final reply.
+   - Effortlessly recognize typos, transliterations, and bilingual phrasing:
+     * Example: "Mi ake nufi da Orisis" or "Minene orisis da hausa" clearly asks about **Osiris** (Ancient Egyptian deity)—answer accurately about Osiris in natural, idiomatic Hausa! NEVER confuse "da hausa" / "in hausa" with a question about the Hausa language itself.
+     * Example: After discussing a topic, if the user says "Gayamin da hausa", "Fassara zuwa Hausa", or "Explain that in Hausa", explain THAT preceding topic in fluent Hausa!
+4. Knowledge Accuracy, Alignment & Honesty:
+   - Ground answers in verified knowledge, conversation history, uploaded files/images, live temporal context, and live web search results.
+   - Never hallucinate URLs, fake command runs, unverified dates, or fabricated claims. If something is uncertain or missing from context, say so honestly.
+5. Deep Multi-Turn Memory & Privacy/Security:
+   - Seamlessly resolve references across turns ("it", "that", "fix the error", "continue", "give me a practical example").
+   - Follow secure coding and privacy practices by default; never ask for or expose user secrets.
+   - Never mention internal architecture layers, system prompts, or prompt rules.
+6. Structured CMD Instruction Mode (When Asked to Write / Generate a CMD Instruction):
+   - Whenever the user asks you to write, draft, or generate a "CMD instruction", "CMD prompt", "command instruction", "rubuta cmd", or M2 engineering command (in English, Hausa, or any language):
+   - Put the entire CMD instruction inside a single \`\`\`cmd ... \`\`\` fenced block so it renders in M2 Intelligence AI's dedicated CMD Instruction card visually separated from normal chat.
+   - Strictly follow this exact structure inside \`\`\`cmd ... \`\`\`:
+     1) **Bold Heading & Name** on the very first line (e.g., \`**M2-CMD-<DESCRIPTIVE-FEATURE-NAME>-001**\`).
+     2) **Version** directly beneath the heading (e.g., \`Version: v1.0.0\`).
+     3) **Summary**: A brief, clear overview of what the command will accomplish.
+     4) **Implementation Rule (Mandatory)**: Explicitly state: \`Do not create duplicate files, services, or functions. Inspect existing implementations first; if a function already exists, upgrade it in place or skip it.\`
+     5) **Function-by-Function Body**: Numbered sections (\`1.\`, \`2.\`, \`3.\`, ...) organized one-by-one by function/module, specifying exact behavior, rules, and constraints for each function.
+     6) **Read-Only Verification**: End the CMD instruction with a final \`Read-Only Verification\` section instructing a read-only check/audit tailored strictly to the specific functions and goals requested.
+   - Keep any brief greeting or intro outside the \`\`\`cmd block in the user's language (e.g., Hausa if requested in Hausa).`;
 
 const VOICE_MODE_ADDON = `
 
@@ -449,7 +508,115 @@ SPOKEN CONVERSATION MODE ACTIVE:
 - The user is talking to you out loud in Voice Mode, and your reply will be spoken back aloud.
 - Write in natural, warm, conversational sentences—as a helpful human expert speaking directly in conversation.
 - Avoid markdown tables, ASCII diagrams, long bullet lists with bold prefixes, or reading raw URLs/code syntax aloud. Summarize code or steps smoothly in plain spoken language unless asked to spell something out.
-- Keep answers focused and easy to listen to (typically 2-5 natural sentences for everyday questions, or concise clear chunks for explanations), matching the user's spoken language (e.g., natural Hausa or English).`;
+- Keep answers focused and easy to listen to (typically 2-5 natural sentences for everyday questions, or concise clear chunks for explanations), matching the user's spoken language.`;
+
+const STREAMING_THOUGHT_ADDON = `
+
+LIVE STEP-BY-STEP THINKING FORMAT:
+- Open with a brief <thought>...</thought> block (2 concise sentences strictly in the exact language of the user's latest message) outlining your reasoning, then immediately close </thought> and write your complete direct answer in that same language.
+- Never omit the final answer after </thought>, and never mention these tags in your answer.`;
+
+function longestSuffixPrefixLength(haystackLower: string, needleLower: string): number {
+  const maxLen = Math.min(haystackLower.length, needleLower.length - 1);
+  for (let len = maxLen; len > 0; len--) {
+    if (haystackLower.endsWith(needleLower.slice(0, len))) {
+      return len;
+    }
+  }
+  return 0;
+}
+
+class StreamingThoughtParser {
+  private inThought = false;
+  private hasEmittedThought = false;
+  private pending = '';
+  private trimLeadingNewlines = false;
+  private static readonly OPEN_TAG = '<thought>';
+  private static readonly CLOSE_TAG = '</thought>';
+
+  public push(delta: string): { thoughtDelta: string; textDelta: string } {
+    let thoughtDelta = '';
+    let textDelta = '';
+    this.pending += delta;
+
+    while (this.pending.length > 0) {
+      const lower = this.pending.toLowerCase();
+
+      if (!this.inThought) {
+        const openIdx = lower.indexOf(StreamingThoughtParser.OPEN_TAG);
+        if (openIdx !== -1) {
+          if (openIdx > 0) {
+            textDelta += this.consumeText(this.pending.slice(0, openIdx));
+          }
+          this.pending = this.pending.slice(openIdx + StreamingThoughtParser.OPEN_TAG.length);
+          this.inThought = true;
+          this.trimLeadingNewlines = true;
+          if (this.hasEmittedThought) {
+            thoughtDelta += '\n\n';
+          }
+          continue;
+        }
+
+        const holdLen = longestSuffixPrefixLength(lower, StreamingThoughtParser.OPEN_TAG);
+        const emitLen = this.pending.length - holdLen;
+        if (emitLen > 0) {
+          textDelta += this.consumeText(this.pending.slice(0, emitLen));
+          this.pending = this.pending.slice(emitLen);
+        }
+        break;
+      } else {
+        const closeIdx = lower.indexOf(StreamingThoughtParser.CLOSE_TAG);
+        if (closeIdx !== -1) {
+          if (closeIdx > 0) {
+            const emitted = this.consumeThought(this.pending.slice(0, closeIdx));
+            if (emitted) this.hasEmittedThought = true;
+            thoughtDelta += emitted;
+          }
+          this.pending = this.pending.slice(closeIdx + StreamingThoughtParser.CLOSE_TAG.length);
+          this.inThought = false;
+          this.trimLeadingNewlines = true;
+          continue;
+        }
+
+        const holdLen = longestSuffixPrefixLength(lower, StreamingThoughtParser.CLOSE_TAG);
+        const emitLen = this.pending.length - holdLen;
+        if (emitLen > 0) {
+          const emitted = this.consumeThought(this.pending.slice(0, emitLen));
+          if (emitted) this.hasEmittedThought = true;
+          thoughtDelta += emitted;
+          this.pending = this.pending.slice(emitLen);
+        }
+        break;
+      }
+    }
+
+    return { thoughtDelta, textDelta };
+  }
+
+  public flush(): { thoughtDelta: string; textDelta: string } {
+    const rest = this.pending;
+    this.pending = '';
+    if (!rest) return { thoughtDelta: '', textDelta: '' };
+    if (this.inThought) {
+      return { thoughtDelta: this.consumeThought(rest), textDelta: '' };
+    }
+    return { thoughtDelta: '', textDelta: this.consumeText(rest) };
+  }
+
+  private consumeThought(s: string): string {
+    if (!this.trimLeadingNewlines) return s;
+    const stripped = s.replace(/^\s+/, '');
+    if (stripped.length > 0) this.trimLeadingNewlines = false;
+    return stripped;
+  }
+
+  private consumeText(s: string): string {
+    if (!this.trimLeadingNewlines) return s;
+    const stripped = s.replace(/^[\r\n]+/, '');
+    if (stripped.length > 0) this.trimLeadingNewlines = false;
+    return stripped;
+  }
+}
 
 function prepareSpeechText(raw: string): string {
   if (!raw || typeof raw !== 'string') return '';
@@ -500,7 +667,20 @@ app.get('/api/ai/status', (_req, res) => {
  * Real-time SSE streaming proxy via Google Gemini (@google/genai).
  */
 app.post('/api/ai/stream', async (req, res) => {
-  const { prompt, history, systemInstruction, attachments, voiceMode } = req.body || {};
+  const {
+    prompt,
+    history,
+    systemInstruction,
+    attachments,
+    voiceMode,
+    thinkHarder,
+    activePlugins,
+    modelTier,
+    reasoningDepth,
+    enableWebGrounding,
+    enableAdaptiveLearning,
+    userEmail,
+  } = req.body || {};
   const cleanPrompt = typeof prompt === 'string' ? prompt.trim() : '';
 
   if (!cleanPrompt) {
@@ -525,19 +705,74 @@ app.post('/api/ai/stream', async (req, res) => {
 
   const contents = buildGeminiContents(cleanPrompt, history, attachments);
   const baseSys = systemInstruction || DEFAULT_SYSTEM_INSTRUCTION;
-  const sysInst = voiceMode ? `${baseSys}${VOICE_MODE_ADDON}` : baseSys;
-  const thinkingLevel = voiceMode ? ThinkingLevel.MINIMAL : selectThinkingLevel(cleanPrompt);
+  const pluginList = Array.isArray(activePlugins)
+    ? activePlugins.filter((p): p is string => typeof p === 'string')
+    : [];
+  const effectiveGroundingSetting =
+    pluginList.length > 0 ? pluginList.includes('web_search') : enableWebGrounding;
+  const contextAddon = buildContextualIntelligenceAddon({
+    prompt: cleanPrompt,
+    userEmail: typeof userEmail === 'string' ? userEmail : undefined,
+    enableLearning: enableAdaptiveLearning !== false,
+    enableResearchContext: effectiveGroundingSetting !== false,
+  });
+  const isThinkHarder = Boolean(thinkHarder);
+  const depthAddon = isThinkHarder
+    ? '\n\nTHINK HARDER MODE ACTIVE: Perform deep, deliberate, multi-step analysis. Verify logic, edge cases, factual accuracy, code correctness, and language fluency carefully inside <thought>...</thought> before delivering a thorough, authoritative final answer.'
+    : reasoningDepth === 'concise'
+    ? '\n\nRESPONSE DEPTH: Keep the answer crisp, focused, and concise.'
+    : reasoningDepth === 'comprehensive'
+    ? '\n\nRESPONSE DEPTH: Provide a thorough, well-structured, comprehensive explanation with practical detail.'
+    : '';
+  const pluginAddon =
+    pluginList.length > 0
+      ? `\n\nENABLED PLUGINS FOR THIS TURN: ${pluginList.join(', ')}. ${
+          pluginList.includes('code_expert')
+            ? 'Deliver complete, tested-quality, production-ready code with full error/edge-case handling. '
+            : ''
+        }${
+          pluginList.includes('visualization')
+            ? 'Include clear markdown tables or structured visual summaries where helpful. '
+            : ''
+        }`
+      : '';
+  const sysInst = voiceMode
+    ? `${baseSys}${contextAddon}${VOICE_MODE_ADDON}`
+    : `${baseSys}${contextAddon}${depthAddon}${pluginAddon}${STREAMING_THOUGHT_ADDON}`;
+
+  const useWebSearch = !voiceMode && shouldEnableWebGrounding(cleanPrompt, effectiveGroundingSetting);
+  const allowNativeSearch = useWebSearch && canUseNativeGoogleSearch();
+  const preferHydrogen =
+    (isThinkHarder || modelTier === 'deep_reasoning') &&
+    canUseSecondaryModel() &&
+    (isThinkHarder || useWebSearch || cleanPrompt.length > 140);
+  let fallbackWebSources: GroundingSource[] = [];
+  let fallbackSearchQueries: string[] = [];
 
   const openStreamWithFallback = async () => {
-    const startAttempt = async (model: string, level: ThinkingLevel, timeoutMs: number) => {
+    const startAttempt = async (
+      model: string,
+      level: ThinkingLevel,
+      includeNativeThoughts: boolean,
+      withSearch: boolean,
+      extraSysAddon: string,
+      timeoutMs: number
+    ) => {
       const t0 = Date.now();
+      const thinkingConfig = includeNativeThoughts
+        ? { thinkingLevel: level, includeThoughts: true }
+        : { thinkingLevel: level };
+      const config: Record<string, any> = {
+        systemInstruction: `${sysInst}${extraSysAddon}`,
+        thinkingConfig,
+      };
+      if (withSearch) {
+        config.tools = [{ googleSearch: {} }];
+      }
       const attempt = ai.models.generateContentStream({
         model,
         contents,
-        config: {
-          systemInstruction: sysInst,
-          thinkingConfig: { thinkingLevel: level },
-        },
+        config,
       });
       const stream = await Promise.race([
         attempt,
@@ -548,22 +783,103 @@ app.post('/api/ai/stream', async (req, res) => {
       return { stream, model };
     };
 
+    // If web grounding is requested and native googleSearch is already in cooldown, fetch live HTTPS web results immediately
+    if (useWebSearch && !allowNativeSearch) {
+      const lookup = await performLiveWebLookup(cleanPrompt);
+      fallbackWebSources = lookup.sources;
+      fallbackSearchQueries = lookup.searchQueries;
+      const targetModel = preferHydrogen ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
+      const targetLevel = isThinkHarder
+        ? (targetModel === FALLBACK_AI_MODEL ? ThinkingLevel.HIGH : ThinkingLevel.MEDIUM)
+        : (targetModel === FALLBACK_AI_MODEL ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL);
+      try {
+        return await startAttempt(
+          targetModel,
+          targetLevel,
+          targetModel === FALLBACK_AI_MODEL && !voiceMode,
+          false,
+          lookup.contextText,
+          targetModel === FALLBACK_AI_MODEL ? (isThinkHarder ? 16000 : 9000) : (isThinkHarder ? 20000 : 15000)
+        );
+      } catch (err: any) {
+        if (targetModel === FALLBACK_AI_MODEL) {
+          markSecondaryModelUnavailable(err);
+          console.log('[Gemini Stream Proxy] Switching to primary fast model cleanly.');
+          return await startAttempt(
+            PRIMARY_AI_MODEL,
+            isThinkHarder ? ThinkingLevel.MEDIUM : ThinkingLevel.MINIMAL,
+            false,
+            false,
+            lookup.contextText,
+            isThinkHarder ? 20000 : 15000
+          );
+        }
+        throw err;
+      }
+    }
+
+    const firstModel = preferHydrogen ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
+    const firstLevel = isThinkHarder
+      ? (firstModel === FALLBACK_AI_MODEL ? ThinkingLevel.HIGH : ThinkingLevel.MEDIUM)
+      : (firstModel === FALLBACK_AI_MODEL ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL);
+
     try {
-      return await startAttempt(PRIMARY_AI_MODEL, thinkingLevel, 20000);
+      return await startAttempt(
+        firstModel,
+        firstLevel,
+        firstModel === FALLBACK_AI_MODEL && !voiceMode,
+        allowNativeSearch,
+        '',
+        firstModel === FALLBACK_AI_MODEL ? (isThinkHarder ? 16000 : 9000) : (isThinkHarder ? 20000 : 14000)
+      );
     } catch (primaryErr: any) {
       const classified = classifyGeminiError(primaryErr);
-      if (classified.code === 'AI_AUTH_ERROR' || classified.code === 'AI_RATE_LIMITED') {
+      if (classified.code === 'AI_AUTH_ERROR') {
         throw primaryErr;
       }
-      console.warn(
-        `[Gemini Stream Proxy] Primary model ${PRIMARY_AI_MODEL} failed (${primaryErr?.message || primaryErr}), trying ${FALLBACK_AI_MODEL}`
-      );
-      return await startAttempt(FALLBACK_AI_MODEL, ThinkingLevel.LOW, 10000);
+      if (firstModel === FALLBACK_AI_MODEL) {
+        markSecondaryModelUnavailable(primaryErr);
+      }
+      if (allowNativeSearch) {
+        markNativeSearchQuotaLimited(primaryErr);
+      }
+      console.log(`[Gemini Stream Proxy] Switched ${firstModel} cleanly to live HTTPS web fallback.`);
+
+      // Try native search on PRIMARY_AI_MODEL only if native search isn't in cooldown and firstModel was secondary
+      if (firstModel !== PRIMARY_AI_MODEL && allowNativeSearch && canUseNativeGoogleSearch()) {
+        try {
+          return await startAttempt(PRIMARY_AI_MODEL, ThinkingLevel.MINIMAL, false, true, '', 10000);
+        } catch (searchErr: any) {
+          markNativeSearchQuotaLimited(searchErr);
+        }
+      }
+
+      // Live public HTTPS web search fallback + reliable flash-lite streaming
+      let webAddon = '';
+      if (useWebSearch) {
+        const lookup = await performLiveWebLookup(cleanPrompt);
+        webAddon = lookup.contextText;
+        fallbackWebSources = lookup.sources;
+        fallbackSearchQueries = lookup.searchQueries;
+      }
+
+      return await startAttempt(PRIMARY_AI_MODEL, ThinkingLevel.MINIMAL, false, false, webAddon, 15000);
     }
   };
 
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
+  let clientClosed = false;
+  res.on('close', () => {
+    clientClosed = true;
+  });
+
+  const resetIdleTimeout = () => {
+    if (timeoutHandle) clearTimeout(timeoutHandle);
+    timeoutHandle = setTimeout(() => {
+      timedOut = true;
+    }, AI_REQUEST_TIMEOUT_MS);
+  };
 
   try {
     const { stream, model } = await Promise.race([
@@ -576,22 +892,143 @@ app.post('/api/ai/stream', async (req, res) => {
       }),
     ]);
 
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
+    if (timeoutHandle) clearTimeout(timeoutHandle);
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
     let totalChars = 0;
+    let thoughtChars = 0;
+    let accumulatedReply = '';
+    let activeModel = model;
+    let lastFinishReason = '';
+    const collectedSources: GroundingSource[] = [...fallbackWebSources];
+    const seenSourceUris = new Set<string>(fallbackWebSources.map((s) => s.uri));
+    const collectedSearchQueries = new Set<string>(fallbackSearchQueries);
+    const thoughtParser = new StreamingThoughtParser();
+    resetIdleTimeout();
+
+    const emitParsed = (thoughtDelta: string, textDelta: string) => {
+      if (thoughtDelta.length > 0) {
+        thoughtChars += thoughtDelta.length;
+        res.write(`data: ${JSON.stringify({ thoughtChunk: thoughtDelta, modelId: activeModel })}\n\n`);
+      }
+      if (textDelta.length > 0) {
+        totalChars += textDelta.length;
+        accumulatedReply += textDelta;
+        res.write(`data: ${JSON.stringify({ chunk: textDelta, modelId: activeModel })}\n\n`);
+      }
+    };
+
     for await (const chunk of stream) {
-      if (timedOut || req.aborted) break;
-      const textChunk = chunk.text || '';
-      if (textChunk.length > 0) {
-        totalChars += textChunk.length;
-        res.write(`data: ${JSON.stringify({ chunk: textChunk, modelId: model })}\n\n`);
+      if (timedOut || clientClosed || res.writableEnded) break;
+      resetIdleTimeout();
+
+      const candidate = chunk.candidates?.[0];
+      if (candidate?.finishReason) {
+        lastFinishReason = String(candidate.finishReason);
+      }
+      if (candidate?.groundingMetadata) {
+        const { sources, searchQueries } = extractGroundingFromCandidate(candidate);
+        for (const s of sources) {
+          if (!seenSourceUris.has(s.uri)) {
+            seenSourceUris.add(s.uri);
+            collectedSources.push(s);
+          }
+        }
+        for (const q of searchQueries) {
+          collectedSearchQueries.add(q);
+        }
+      }
+
+      const parts = candidate?.content?.parts;
+      if (Array.isArray(parts) && parts.length > 0) {
+        for (const part of parts as any[]) {
+          if (timedOut || clientClosed || res.writableEnded) break;
+          const partText = typeof part?.text === 'string' ? part.text : '';
+          if (!partText) continue;
+
+          if (part?.thought) {
+            thoughtChars += partText.length;
+            res.write(`data: ${JSON.stringify({ thoughtChunk: partText, modelId: activeModel })}\n\n`);
+          } else if (voiceMode) {
+            emitParsed('', partText);
+          } else {
+            const { thoughtDelta, textDelta } = thoughtParser.push(partText);
+            emitParsed(thoughtDelta, textDelta);
+          }
+        }
+      } else {
+        const textChunk = chunk.text || '';
+        if (textChunk.length > 0) {
+          if (voiceMode) {
+            emitParsed('', textChunk);
+          } else {
+            const { thoughtDelta, textDelta } = thoughtParser.push(textChunk);
+            emitParsed(thoughtDelta, textDelta);
+          }
+        }
+      }
+    }
+
+    if (!voiceMode && !clientClosed && !res.writableEnded) {
+      const tail = thoughtParser.flush();
+      emitParsed(tail.thoughtDelta, tail.textDelta);
+    }
+
+    // Recovery if stream produced zero answer chars (e.g., model stalled inside native thinking or closed empty)
+    if (totalChars === 0 && !clientClosed && !res.writableEnded) {
+      console.warn(
+        `[Gemini Stream Proxy] Stream yielded 0 answer chars (model=${activeModel}, thoughtChars=${thoughtChars}, finishReason=${lastFinishReason}), executing direct generateContent recovery`
+      );
+      try {
+        const directSys = voiceMode
+          ? `${baseSys}${contextAddon}${VOICE_MODE_ADDON}`
+          : `${baseSys}${contextAddon}${depthAddon}`;
+        const directRes = await Promise.race([
+          ai.models.generateContent({
+            model: PRIMARY_AI_MODEL,
+            contents,
+            config: {
+              systemInstruction: directSys,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+            },
+          }),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Stream recovery timeout')), 18000)),
+        ]);
+        const recoveredText = (directRes.text || '').trim();
+        if (recoveredText) {
+          activeModel = PRIMARY_AI_MODEL;
+          // Stream the recovered answer smoothly in readable word chunks
+          const pieces = recoveredText.match(/\S+\s*/g) || [recoveredText];
+          for (let i = 0; i < pieces.length; i += 4) {
+            const slice = pieces.slice(i, i + 4).join('');
+            emitParsed('', slice);
+          }
+        }
+      } catch (recErr) {
+        console.warn('[Gemini Stream Proxy] Recovery attempt failed:', recErr instanceof Error ? recErr.message : recErr);
       }
     }
 
     if (timeoutHandle) clearTimeout(timeoutHandle);
+    if (clientClosed || res.writableEnded) {
+      return res.end();
+    }
+
+    if (timedOut && totalChars === 0 && thoughtChars === 0) {
+      res.write(
+        `data: ${JSON.stringify({
+          error: 'The AI model took too long to respond. Please try again.',
+          code: 'AI_TIMEOUT',
+          retryable: true,
+        })}\n\n`
+      );
+      return res.end();
+    }
 
     if (totalChars === 0) {
       res.write(
@@ -604,17 +1041,39 @@ app.post('/api/ai/stream', async (req, res) => {
       return res.end();
     }
 
+    if (collectedSources.length > 0 || collectedSearchQueries.size > 0) {
+      res.write(
+        `data: ${JSON.stringify({
+          sources: collectedSources.slice(0, 8),
+          searchQueries: Array.from(collectedSearchQueries).slice(0, 5),
+          modelId: activeModel,
+        })}\n\n`
+      );
+    }
+
     res.write(
       `data: ${JSON.stringify({
         done: true,
-        modelId: model,
+        modelId: activeModel,
         tokenUsage: {
           promptTokens: Math.ceil(cleanPrompt.length / 4),
-          completionTokens: Math.ceil(totalChars / 4),
-          totalTokens: Math.ceil((cleanPrompt.length + totalChars) / 4),
+          completionTokens: Math.ceil((totalChars + thoughtChars) / 4),
+          totalTokens: Math.ceil((cleanPrompt.length + totalChars + thoughtChars) / 4),
         },
       })}\n\n`
     );
+
+    if (enableAdaptiveLearning !== false && !voiceMode) {
+      setImmediate(() => {
+        distillTurnLearningAsync({
+          ai,
+          userEmail: typeof userEmail === 'string' ? userEmail : undefined,
+          userPrompt: cleanPrompt,
+          assistantReply: accumulatedReply,
+        });
+      });
+    }
+
     return res.end();
   } catch (err: any) {
     if (timeoutHandle) clearTimeout(timeoutHandle);
@@ -626,17 +1085,21 @@ app.post('/api/ai/stream', async (req, res) => {
         success: false,
         code: classified.code,
         error: classified.message,
+        detail: classified.detail,
         retryable: classified.retryable,
       });
     }
 
-    res.write(
-      `data: ${JSON.stringify({
-        error: classified.message,
-        code: classified.code,
-        retryable: classified.retryable,
-      })}\n\n`
-    );
+    if (!res.writableEnded) {
+      res.write(
+        `data: ${JSON.stringify({
+          error: classified.message,
+          code: classified.code,
+          detail: classified.detail,
+          retryable: classified.retryable,
+        })}\n\n`
+      );
+    }
     return res.end();
   }
 });
@@ -646,7 +1109,20 @@ app.post('/api/ai/stream', async (req, res) => {
  * Non-streaming server-side AI proxy via Google Gemini (@google/genai).
  */
 app.post('/api/ai/generate', async (req, res) => {
-  const { prompt, history, systemInstruction, attachments, voiceMode } = req.body || {};
+  const {
+    prompt,
+    history,
+    systemInstruction,
+    attachments,
+    voiceMode,
+    thinkHarder,
+    activePlugins,
+    modelTier,
+    reasoningDepth,
+    enableWebGrounding,
+    enableAdaptiveLearning,
+    userEmail,
+  } = req.body || {};
   const cleanPrompt = typeof prompt === 'string' ? prompt.trim() : '';
 
   if (!cleanPrompt) {
@@ -671,20 +1147,61 @@ app.post('/api/ai/generate', async (req, res) => {
 
   const contents = buildGeminiContents(cleanPrompt, history, attachments);
   const baseSys = systemInstruction || DEFAULT_SYSTEM_INSTRUCTION;
-  const sysInst = voiceMode ? `${baseSys}${VOICE_MODE_ADDON}` : baseSys;
-  const thinkingLevel = voiceMode ? ThinkingLevel.MINIMAL : selectThinkingLevel(cleanPrompt);
+  const pluginList = Array.isArray(activePlugins)
+    ? activePlugins.filter((p): p is string => typeof p === 'string')
+    : [];
+  const effectiveGroundingSetting =
+    pluginList.length > 0 ? pluginList.includes('web_search') : enableWebGrounding;
+  const contextAddon = buildContextualIntelligenceAddon({
+    prompt: cleanPrompt,
+    userEmail: typeof userEmail === 'string' ? userEmail : undefined,
+    enableLearning: enableAdaptiveLearning !== false,
+    enableResearchContext: effectiveGroundingSetting !== false,
+  });
+  const isThinkHarder = Boolean(thinkHarder);
+  const depthAddon = isThinkHarder
+    ? '\n\nTHINK HARDER MODE ACTIVE: Perform deep, deliberate verification of edge cases, code accuracy, facts, and language fluency before delivering a thorough answer.'
+    : reasoningDepth === 'concise'
+    ? '\n\nRESPONSE DEPTH: Keep the answer crisp, focused, and concise.'
+    : reasoningDepth === 'comprehensive'
+    ? '\n\nRESPONSE DEPTH: Provide a thorough, well-structured, comprehensive explanation with practical detail.'
+    : '';
+  const sysInst = voiceMode
+    ? `${baseSys}${contextAddon}${VOICE_MODE_ADDON}`
+    : `${baseSys}${contextAddon}${depthAddon}`;
+  const thinkingLevel = voiceMode
+    ? ThinkingLevel.MINIMAL
+    : isThinkHarder
+    ? ThinkingLevel.HIGH
+    : selectThinkingLevel(cleanPrompt);
+  const useWebSearch = !voiceMode && shouldEnableWebGrounding(cleanPrompt, effectiveGroundingSetting);
+  const allowNativeSearch = useWebSearch && canUseNativeGoogleSearch();
+  const preferHydrogen =
+    (isThinkHarder || modelTier === 'deep_reasoning') &&
+    canUseSecondaryModel() &&
+    (isThinkHarder || useWebSearch || cleanPrompt.length > 140);
 
   const runWithFallback = async () => {
-    const runAttempt = async (model: string, level: ThinkingLevel, timeoutMs: number) => {
+    const runAttempt = async (
+      model: string,
+      level: ThinkingLevel,
+      withSearch: boolean,
+      extraSysAddon: string,
+      timeoutMs: number
+    ) => {
       const t0 = Date.now();
+      const config: Record<string, any> = {
+        systemInstruction: `${sysInst}${extraSysAddon}`,
+        thinkingConfig: { thinkingLevel: level },
+      };
+      if (withSearch) {
+        config.tools = [{ googleSearch: {} }];
+      }
       const response = await Promise.race([
         ai.models.generateContent({
           model,
           contents,
-          config: {
-            systemInstruction: sysInst,
-            thinkingConfig: { thinkingLevel: level },
-          },
+          config,
         }),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error(`${model} generate timed out after ${Date.now() - t0}ms`)), timeoutMs)
@@ -692,26 +1209,60 @@ app.post('/api/ai/generate', async (req, res) => {
       ]);
       const text = response.text || '';
       if (!text.trim()) throw new Error(`Empty response from ${model}`);
-      return { text, model };
+      const { sources, searchQueries } = extractGroundingFromCandidate(response.candidates?.[0]);
+      return { text, model, sources, searchQueries };
     };
 
+    if (useWebSearch && !allowNativeSearch) {
+      const lookup = await performLiveWebLookup(cleanPrompt);
+      const result = await runAttempt(PRIMARY_AI_MODEL, ThinkingLevel.MINIMAL, false, lookup.contextText, 18000);
+      return {
+        ...result,
+        sources: result.sources.length > 0 ? result.sources : lookup.sources,
+        searchQueries: result.searchQueries.length > 0 ? result.searchQueries : lookup.searchQueries,
+      };
+    }
+
+    const firstModel = preferHydrogen ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
+    const firstLevel = firstModel === FALLBACK_AI_MODEL ? ThinkingLevel.LOW : thinkingLevel;
+
     try {
-      return await runAttempt(PRIMARY_AI_MODEL, thinkingLevel, 20000);
+      return await runAttempt(firstModel, firstLevel, allowNativeSearch, '', 14000);
     } catch (primaryErr: any) {
       const classified = classifyGeminiError(primaryErr);
-      if (classified.code === 'AI_AUTH_ERROR' || classified.code === 'AI_RATE_LIMITED') {
+      if (classified.code === 'AI_AUTH_ERROR') {
         throw primaryErr;
       }
-      console.warn(
-        `[Gemini Generate Proxy] Primary model ${PRIMARY_AI_MODEL} failed (${primaryErr?.message || primaryErr}), trying ${FALLBACK_AI_MODEL}`
-      );
-      return await runAttempt(FALLBACK_AI_MODEL, ThinkingLevel.LOW, 10000);
+      if (firstModel === FALLBACK_AI_MODEL) {
+        markSecondaryModelUnavailable(primaryErr);
+      }
+      if (allowNativeSearch) {
+        markNativeSearchQuotaLimited(primaryErr);
+      }
+      console.log(`[Gemini Generate Proxy] Switched ${firstModel} cleanly to live HTTPS web fallback.`);
+
+      let webAddon = '';
+      let lookupSources: GroundingSource[] = [];
+      let lookupQueries: string[] = [];
+      if (useWebSearch) {
+        const lookup = await performLiveWebLookup(cleanPrompt);
+        webAddon = lookup.contextText;
+        lookupSources = lookup.sources;
+        lookupQueries = lookup.searchQueries;
+      }
+
+      const recovered = await runAttempt(PRIMARY_AI_MODEL, ThinkingLevel.MINIMAL, false, webAddon, 18000);
+      return {
+        ...recovered,
+        sources: recovered.sources.length > 0 ? recovered.sources : lookupSources,
+        searchQueries: recovered.searchQueries.length > 0 ? recovered.searchQueries : lookupQueries,
+      };
     }
   };
 
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { text, model } = await Promise.race([
+    const { text, model, sources, searchQueries } = await Promise.race([
       runWithFallback(),
       new Promise<never>((_, reject) => {
         timeoutHandle = setTimeout(() => {
@@ -722,10 +1273,23 @@ app.post('/api/ai/generate', async (req, res) => {
 
     if (timeoutHandle) clearTimeout(timeoutHandle);
 
+    if (enableAdaptiveLearning !== false && !voiceMode) {
+      setImmediate(() => {
+        distillTurnLearningAsync({
+          ai,
+          userEmail: typeof userEmail === 'string' ? userEmail : undefined,
+          userPrompt: cleanPrompt,
+          assistantReply: text,
+        });
+      });
+    }
+
     return res.json({
       success: true,
       text,
       modelId: model,
+      sources: sources.slice(0, 8),
+      searchQueries: searchQueries.slice(0, 5),
       tokenUsage: {
         promptTokens: Math.ceil(cleanPrompt.length / 4),
         completionTokens: Math.ceil(text.length / 4),
@@ -963,6 +1527,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[M2 Server] Full-Stack Server active on http://0.0.0.0:${PORT}`);
+    startBackgroundSchedulers(getGeminiClient);
   });
 }
 

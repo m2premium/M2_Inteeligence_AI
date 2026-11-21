@@ -259,9 +259,9 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-stone-50 overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-stone-200/40 dark:bg-[#0c0c0c] overflow-hidden">
       {/* Top Header Bar */}
-      <div className="bg-white border-b border-stone-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border-b border-stone-300 dark:border-stone-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
           {onOpenNav && (
             <button
@@ -269,7 +269,7 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
               type="button"
               onClick={onOpenNav}
               title="Open Navigation Bar (Ctrl+B)"
-              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-stone-900 text-white hover:bg-stone-800 transition text-xs font-semibold cursor-pointer shadow-xs shrink-0"
+              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-stone-200 transition text-xs font-semibold cursor-pointer shadow-xs shrink-0"
             >
               <Menu className="w-3.5 h-3.5" />
               <span>Nav bar</span>
@@ -277,19 +277,19 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
           )}
 
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-stone-900 text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center shadow-xs">
               <Rocket className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h1 className="text-base font-semibold text-stone-900 tracking-tight">
+                <h1 className="text-base font-semibold text-stone-900 dark:text-stone-100 tracking-tight">
                   Layer 09: Deployment & Installation Studio
                 </h1>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800">
                   PHASE 9 ACTIVE
                 </span>
               </div>
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-600 dark:text-stone-400">
                 Target environment registry, 10-stage lifecycle, health check probes & zero-loss rollback.
               </p>
             </div>
@@ -297,13 +297,13 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
         </div>
 
         {/* View Switcher Tabs */}
-        <div className="flex items-center bg-stone-100 p-1 rounded-lg border border-stone-200 text-xs font-medium">
+        <div className="flex flex-wrap items-center bg-stone-200/80 dark:bg-[#181818] p-1 rounded-lg border border-stone-400/50 dark:border-stone-700 text-xs font-medium">
           <button
             onClick={() => setActiveTab('launcher')}
             className={`px-3 py-1.5 rounded-md transition-all ${
               activeTab === 'launcher'
-                ? 'bg-white text-stone-900 shadow-2xs font-semibold'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-2xs font-semibold'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             Deploy Launcher
@@ -312,8 +312,8 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
             onClick={() => setActiveTab('devices')}
             className={`px-3 py-1.5 rounded-md transition-all ${
               activeTab === 'devices'
-                ? 'bg-white text-stone-900 shadow-2xs font-semibold'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-2xs font-semibold'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             Target Devices ({devices.length})
@@ -322,8 +322,8 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
             onClick={() => setActiveTab('health')}
             className={`px-3 py-1.5 rounded-md transition-all ${
               activeTab === 'health'
-                ? 'bg-white text-stone-900 shadow-2xs font-semibold'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-2xs font-semibold'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             Health Probes
@@ -332,8 +332,8 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
             onClick={() => setActiveTab('audit')}
             className={`px-3 py-1.5 rounded-md transition-all ${
               activeTab === 'audit'
-                ? 'bg-white text-stone-900 shadow-2xs font-semibold'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-2xs font-semibold'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             Audit Chain
@@ -342,8 +342,8 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
             onClick={() => setActiveTab('logs')}
             className={`px-3 py-1.5 rounded-md transition-all ${
               activeTab === 'logs'
-                ? 'bg-white text-stone-900 shadow-2xs font-semibold'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-2xs font-semibold'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           >
             Logs
@@ -358,14 +358,14 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left Col: Target & Job Parameters */}
             <div className="space-y-6">
-              <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-2xs space-y-4">
+              <div className="bg-stone-200 dark:bg-[#141414] rounded-xl border border-stone-300 dark:border-stone-800 p-5 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-800 dark:text-stone-200">
                     1. Select Target Environment
                   </h2>
                   <button
                     onClick={handleRefreshDevices}
-                    className="text-stone-500 hover:text-stone-800 text-xs flex items-center space-x-1"
+                    className="text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 text-xs flex items-center space-x-1"
                     title="Rescan connected devices"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -388,8 +388,8 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                             : ''
                         } ${
                           isSelected
-                            ? 'bg-stone-900 border-stone-900 text-white shadow-xs'
-                            : 'bg-stone-50/70 border-stone-200 text-stone-800 hover:bg-stone-100'
+                            ? 'bg-stone-900 dark:bg-stone-100 border-stone-900 dark:border-stone-100 text-white dark:text-stone-900 shadow-xs'
+                            : 'bg-stone-300/55 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-900 dark:text-stone-100 hover:bg-stone-300/85 dark:hover:bg-stone-800'
                         }`}
                       >
                         <div className="flex items-center justify-between">
@@ -401,9 +401,9 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                             className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                               dev.isAuthorized
                                 ? isSelected
-                                ? 'bg-emerald-500/20 text-emerald-300'
-                                : 'bg-emerald-100 text-emerald-800'
-                              : 'bg-red-100 text-red-800'
+                                  ? 'bg-emerald-500/25 text-emerald-300 dark:text-emerald-700'
+                                  : 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800'
+                                : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-600/30 dark:border-rose-800'
                             }`}
                           >
                             {dev.connectionState.toUpperCase()}
@@ -411,7 +411,7 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                         </div>
                         <div
                           className={`mt-1.5 text-[11px] flex items-center space-x-3 ${
-                            isSelected ? 'text-stone-300' : 'text-stone-500'
+                            isSelected ? 'text-stone-300 dark:text-stone-600' : 'text-stone-600 dark:text-stone-400'
                           }`}
                         >
                           <span>{dev.capabilities.cpuArchitecture}</span>
@@ -433,7 +433,7 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2">
                     <Car className="w-4 h-4 text-cyan-500" />
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-800 dark:text-stone-200">
                       Vehicle Telematics & Hardware Controls
                     </h3>
                   </div>
@@ -445,14 +445,14 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
               )}
 
               {/* Job Configuration */}
-              <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-2xs space-y-4">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+              <div className="bg-stone-200 dark:bg-[#141414] rounded-xl border border-stone-300 dark:border-stone-800 p-5 shadow-2xs space-y-4">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-800 dark:text-stone-200">
                   2. Deployment Operation
                 </h2>
 
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-medium text-stone-600 block mb-1">Operation Type</label>
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1">Operation Type</label>
                     <div className="grid grid-cols-3 gap-2 text-xs">
                       {(['install', 'update', 'rollback'] as DeploymentOperationType[]).map((op) => (
                         <button
@@ -461,8 +461,8 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                           onClick={() => setOperationType(op)}
                           className={`py-2 text-center rounded border font-medium capitalize transition-all ${
                             operationType === op
-                              ? 'bg-stone-900 text-white border-stone-900'
-                              : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
+                              ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100'
+                              : 'bg-stone-300/55 dark:bg-[#181818] text-stone-800 dark:text-stone-200 border-stone-400/50 dark:border-stone-700 hover:bg-stone-300/85 dark:hover:bg-stone-800'
                           }`}
                         >
                           {op}
@@ -471,23 +471,23 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-stone-100 space-y-2 text-xs">
-                    <label className="flex items-center space-x-2 text-stone-700 cursor-pointer">
+                  <div className="pt-2 border-t border-stone-300 dark:border-stone-800 space-y-2 text-xs">
+                    <label className="flex items-center space-x-2 text-stone-800 dark:text-stone-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={preserveData}
                         onChange={(e) => setPreserveData(e.target.checked)}
-                        className="rounded text-stone-900 focus:ring-stone-900"
+                        className="rounded accent-stone-900 dark:accent-stone-100"
                       />
                       <span>Preserve user application state & database</span>
                     </label>
 
-                    <label className="flex items-center space-x-2 text-stone-700 cursor-pointer">
+                    <label className="flex items-center space-x-2 text-stone-800 dark:text-stone-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={autoRollback}
                         onChange={(e) => setAutoRollback(e.target.checked)}
-                        className="rounded text-stone-900 focus:ring-stone-900"
+                        className="rounded accent-stone-900 dark:accent-stone-100"
                       />
                       <span>Auto-rollback on health verification failure</span>
                     </label>
@@ -496,7 +496,7 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                   <button
                     onClick={handleLaunchDeployment}
                     disabled={isDeploying || !selectedDevice}
-                    className="w-full mt-3 py-2.5 px-4 bg-stone-900 hover:bg-stone-800 disabled:bg-stone-300 text-white rounded-lg text-xs font-medium shadow-2xs flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                    className="w-full mt-3 py-2.5 px-4 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 disabled:bg-stone-400 dark:disabled:bg-stone-700 text-white dark:text-stone-900 rounded-lg text-xs font-medium shadow-2xs flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
                   >
                     {isDeploying ? (
                       <>
@@ -505,7 +505,7 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                       </>
                     ) : (
                       <>
-                        <Play className="w-4 h-4 fill-white" />
+                        <Play className="w-4 h-4 fill-current" />
                         <span>Deploy to {selectedDevice?.name ?? 'Selected Device'}</span>
                       </>
                     )}
@@ -517,20 +517,20 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
             {/* Middle & Right Col: 10-Stage Lifecycle & Report */}
             <div className="lg:col-span-2 space-y-6">
               {/* 10-Stage Lifecycle Visualizer */}
-              <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-2xs space-y-4">
+              <div className="bg-stone-200 dark:bg-[#141414] rounded-xl border border-stone-300 dark:border-stone-800 p-5 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700 flex items-center space-x-2">
-                    <Layers className="w-4 h-4 text-stone-500" />
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-800 dark:text-stone-200 flex items-center space-x-2">
+                    <Layers className="w-4 h-4 text-stone-600 dark:text-stone-400" />
                     <span>10-Stage Core Deployment Lifecycle</span>
                   </h2>
                   {latestReport && (
                     <span
-                      className={`text-xs font-mono px-2 py-0.5 rounded font-medium ${
+                      className={`text-xs font-mono px-2 py-0.5 rounded font-medium border ${
                         latestReport.status === 'completed'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-800'
                           : latestReport.status === 'rolled_back'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-red-100 text-red-800'
+                          ? 'bg-amber-500/15 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-500/50 dark:border-amber-700'
+                          : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-600/30 dark:border-rose-800'
                       }`}
                     >
                       STATUS: {latestReport.status.toUpperCase()}
@@ -561,14 +561,14 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                         key={stage.label}
                         className={`p-2.5 rounded-lg border transition-all ${
                           isExecuted
-                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                            : 'bg-stone-50 border-stone-200 text-stone-400'
+                            ? 'bg-emerald-500/15 dark:bg-emerald-950/50 border-emerald-600/30 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                            : 'bg-stone-300/55 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 text-stone-600 dark:text-stone-400'
                         }`}
                       >
                         <div className="font-semibold">{stage.label}</div>
-                        <div className="text-[10px] text-stone-500 mt-0.5">{stage.desc}</div>
+                        <div className="text-[10px] opacity-80 mt-0.5">{stage.desc}</div>
                         {isExecuted && (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mx-auto mt-1" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 mx-auto mt-1" />
                         )}
                       </div>
                     );
@@ -577,43 +577,43 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
 
                 {/* Latest Report Detail Box */}
                 {latestReport && (
-                  <div className="p-4 rounded-lg bg-stone-50 border border-stone-200 space-y-3 text-xs">
-                    <div className="flex items-center justify-between border-b border-stone-200 pb-2">
-                      <div className="font-medium text-stone-800">
-                        Deployment Report: <span className="font-mono text-stone-600">{latestReport.jobId}</span>
+                  <div className="p-4 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 space-y-3 text-xs">
+                    <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-700 pb-2">
+                      <div className="font-medium text-stone-900 dark:text-stone-100">
+                        Deployment Report: <span className="font-mono text-stone-600 dark:text-stone-400">{latestReport.jobId}</span>
                       </div>
-                      <div className="text-stone-500 font-mono">
+                      <div className="text-stone-600 dark:text-stone-400 font-mono">
                         Execution: {latestReport.totalDurationMs}ms
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-stone-600">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-stone-700 dark:text-stone-300">
                       <div>
-                        <span className="text-stone-400 block text-[10px]">Target Device</span>
-                        <span className="font-medium text-stone-800">{latestReport.targetDeviceName}</span>
+                        <span className="text-stone-500 dark:text-stone-400 block text-[10px]">Target Device</span>
+                        <span className="font-medium text-stone-900 dark:text-stone-100">{latestReport.targetDeviceName}</span>
                       </div>
                       <div>
-                        <span className="text-stone-400 block text-[10px]">Deployed Version</span>
-                        <span className="font-mono font-medium text-stone-800">v{latestReport.deployedVersion}</span>
+                        <span className="text-stone-500 dark:text-stone-400 block text-[10px]">Deployed Version</span>
+                        <span className="font-mono font-medium text-stone-900 dark:text-stone-100">v{latestReport.deployedVersion}</span>
                       </div>
                       <div>
-                        <span className="text-stone-400 block text-[10px]">Pre-Deploy Backup</span>
-                        <span className="font-medium text-emerald-700">
+                        <span className="text-stone-500 dark:text-stone-400 block text-[10px]">Pre-Deploy Backup</span>
+                        <span className="font-medium text-emerald-700 dark:text-emerald-400">
                           {latestReport.backup ? 'Secured (8.0 MB)' : 'N/A'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-stone-400 block text-[10px]">Health Verdict</span>
-                        <span className="font-medium text-emerald-700">
+                        <span className="text-stone-500 dark:text-stone-400 block text-[10px]">Health Verdict</span>
+                        <span className="font-medium text-emerald-700 dark:text-emerald-400">
                           {latestReport.postInstallVerification?.verdict ?? 'HEALTHY'}
                         </span>
                       </div>
                     </div>
 
                     {latestReport.rollbackResult && (
-                      <div className="p-3 bg-amber-50 border border-amber-200 rounded text-amber-900 space-y-1">
+                      <div className="p-3 bg-amber-500/15 dark:bg-amber-950/40 border border-amber-500/50 dark:border-amber-700 rounded text-amber-900 dark:text-amber-200 space-y-1">
                         <div className="font-semibold flex items-center space-x-1">
-                          <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
+                          <RotateCcw className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                           <span>Fail-Safe Rollback Result</span>
                         </div>
                         <p className="text-[11px]">
@@ -626,10 +626,10 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
               </div>
 
               {/* Quick Actions & Recovery Bar */}
-              <div className="bg-white rounded-xl border border-stone-200 p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+              <div className="bg-stone-200 dark:bg-[#141414] rounded-xl border border-stone-300 dark:border-stone-800 p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-xs font-semibold text-stone-800">Target Maintenance & Recovery</h3>
-                  <p className="text-xs text-stone-500">
+                  <h3 className="text-xs font-semibold text-stone-900 dark:text-stone-100">Target Maintenance & Recovery</h3>
+                  <p className="text-xs text-stone-600 dark:text-stone-400">
                     Verify runtime health, restore to previous backup, or purge temporary staging files.
                   </p>
                 </div>
@@ -637,21 +637,21 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                   <button
                     onClick={handleRunHealthCheck}
                     disabled={isProbingHealth}
-                    className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 rounded text-xs font-medium flex items-center space-x-1.5 cursor-pointer"
+                    className="px-3 py-1.5 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-400/50 dark:hover:bg-stone-800 text-stone-900 dark:text-stone-100 border border-stone-400/60 dark:border-stone-700 rounded text-xs font-medium flex items-center space-x-1.5 cursor-pointer"
                   >
                     <Activity className={`w-3.5 h-3.5 ${isProbingHealth ? 'animate-spin' : ''}`} />
                     <span>Probe Health</span>
                   </button>
                   <button
                     onClick={handleExecuteRollback}
-                    className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded text-xs font-medium flex items-center space-x-1.5 cursor-pointer"
+                    className="px-3 py-1.5 bg-amber-500/15 dark:bg-amber-950/40 hover:bg-amber-500/25 text-amber-900 dark:text-amber-300 border border-amber-500/50 dark:border-amber-700 rounded text-xs font-medium flex items-center space-x-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Rollback</span>
                   </button>
                   <button
                     onClick={handleCleanupTarget}
-                    className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 rounded text-xs font-medium flex items-center space-x-1.5 cursor-pointer"
+                    className="px-3 py-1.5 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-400/50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-400/60 dark:border-stone-700 rounded text-xs font-medium flex items-center space-x-1.5 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Cleanup Staging</span>
@@ -687,24 +687,32 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                     key={dev.id}
                     id={isVehicle ? 'vehicle-car-device-control-card' : `device-grid-card-${dev.id}`}
                     onClick={() => setSelectedDeviceId(dev.id)}
-                    className={`bg-white rounded-xl border p-5 shadow-2xs space-y-4 cursor-pointer transition-all duration-300 ease-out transform ${
+                    className={`bg-stone-200 dark:bg-[#141414] rounded-xl border p-5 shadow-2xs space-y-4 cursor-pointer transition-all duration-300 ease-out transform ${
                       isVehicle
                         ? 'hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-[0_0_32px_rgba(6,182,212,0.35)] hover:border-cyan-400 dark:hover:border-cyan-400 hover:ring-2 hover:ring-cyan-400/30 ring-1 ring-cyan-500/20'
-                        : 'hover:border-stone-400'
+                        : 'hover:border-stone-400 dark:hover:border-stone-600'
                     } ${
-                      dev.id === selectedDeviceId ? 'border-stone-900 ring-2 ring-stone-900/10' : 'border-stone-200'
+                      dev.id === selectedDeviceId
+                        ? isVehicle
+                          ? 'border-cyan-500/70 dark:border-cyan-500 ring-2 ring-cyan-500/20'
+                          : 'border-stone-900 dark:border-stone-200 ring-2 ring-stone-900/10 dark:ring-stone-100/10'
+                        : isVehicle
+                        ? 'border-cyan-500/40 dark:border-cyan-700'
+                        : 'border-stone-300 dark:border-stone-800'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         {getPlatformIcon(dev.platform, dev.id)}
-                        <span className="text-xs font-semibold text-stone-900">
+                        <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                           {isVehicle ? 'AUTOMOTIVE' : dev.platform.toUpperCase()}
                         </span>
                       </div>
                       <span
                         className={`text-[10px] font-mono px-2 py-0.5 rounded font-medium ${
-                          dev.isAuthorized ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700'
+                          dev.isAuthorized
+                            ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800'
+                            : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-600/30 dark:border-rose-800'
                         }`}
                       >
                         {dev.connectionState.toUpperCase()}
@@ -712,42 +720,42 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-semibold text-stone-900 leading-tight">{dev.name}</h3>
-                      <p className="text-xs text-stone-500 font-mono mt-0.5 truncate">{dev.connectionEndpoint ?? 'Local'}</p>
+                      <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 leading-tight">{dev.name}</h3>
+                      <p className="text-xs text-stone-600 dark:text-stone-400 font-mono mt-0.5 truncate">{dev.connectionEndpoint ?? 'Local'}</p>
                     </div>
 
-                    <div className="space-y-1.5 pt-2 border-t border-stone-100 text-xs text-stone-600">
+                    <div className="space-y-1.5 pt-2 border-t border-stone-300 dark:border-stone-800 text-xs text-stone-700 dark:text-stone-300">
                       <div className="flex justify-between">
-                        <span className="text-stone-400">Architecture:</span>
-                        <span className="font-mono font-medium text-stone-800">{dev.capabilities.cpuArchitecture}</span>
+                        <span className="text-stone-600 dark:text-stone-400">Architecture:</span>
+                        <span className="font-mono font-medium text-stone-900 dark:text-stone-200">{dev.capabilities.cpuArchitecture}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-stone-400">OS Version:</span>
-                        <span className="text-stone-800">{dev.capabilities.osVersion}</span>
+                        <span className="text-stone-600 dark:text-stone-400">OS Version:</span>
+                        <span className="text-stone-900 dark:text-stone-200">{dev.capabilities.osVersion}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-stone-400">Available Storage:</span>
-                        <span className="font-mono text-stone-800">
+                        <span className="text-stone-600 dark:text-stone-400">Available Storage:</span>
+                        <span className="font-mono text-stone-900 dark:text-stone-200">
                           {Math.round(dev.capabilities.availableDiskBytes / (1024 * 1024 * 1024))} GB
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-stone-400">Memory:</span>
-                        <span className="font-mono text-stone-800">
+                        <span className="text-stone-600 dark:text-stone-400">Memory:</span>
+                        <span className="font-mono text-stone-900 dark:text-stone-200">
                           {Math.round(dev.capabilities.availableMemoryBytes / (1024 * 1024))} MB free
                         </span>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-stone-100">
-                      <span className="text-[10px] text-stone-400 block mb-1">Installed Apps ({dev.installedApps.length})</span>
+                    <div className="pt-2 border-t border-stone-300 dark:border-stone-800">
+                      <span className="text-[10px] text-stone-500 dark:text-stone-400 block mb-1">Installed Apps ({dev.installedApps.length})</span>
                       {dev.installedApps.length === 0 ? (
-                        <span className="text-xs text-stone-400 italic">No apps installed</span>
+                        <span className="text-xs text-stone-500 dark:text-stone-400 italic">No apps installed</span>
                       ) : (
                         dev.installedApps.map((a) => (
-                          <div key={a.appId} className="flex justify-between text-xs text-stone-700 font-medium">
+                          <div key={a.appId} className="flex justify-between text-xs text-stone-800 dark:text-stone-200 font-medium">
                             <span>{a.appName}</span>
-                            <span className="font-mono text-stone-500">v{a.version}</span>
+                            <span className="font-mono text-stone-600 dark:text-stone-400">v{a.version}</span>
                           </div>
                         ))
                       )}
@@ -759,61 +767,61 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
 
             {/* Selected Device Deep Capability Details */}
             {selectedDevice && (
-              <div className="bg-white rounded-xl border border-stone-200 p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-                  <h3 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-                    <Cpu className="w-4 h-4 text-stone-600" />
+              <div className="bg-stone-200 dark:bg-[#141414] rounded-xl border border-stone-300 dark:border-stone-800 p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
+                  <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                    <Cpu className="w-4 h-4 text-stone-700 dark:text-stone-300" />
                     <span>Deep Capability Inspection: {selectedDevice.name}</span>
                   </h3>
-                  <span className="text-xs font-mono text-stone-400">
+                  <span className="text-xs font-mono text-stone-500 dark:text-stone-400">
                     Fingerprint: {selectedDevice.authorizationFingerprint ?? 'NONE'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
                   <div className="space-y-2">
-                    <h4 className="font-semibold text-stone-700">Hardware & CPU</h4>
-                    <p className="text-stone-500">
-                      Architecture: <span className="font-mono text-stone-800">{selectedDevice.capabilities.cpuArchitecture}</span>
+                    <h4 className="font-semibold text-stone-800 dark:text-stone-200">Hardware & CPU</h4>
+                    <p className="text-stone-600 dark:text-stone-400">
+                      Architecture: <span className="font-mono text-stone-900 dark:text-stone-200">{selectedDevice.capabilities.cpuArchitecture}</span>
                     </p>
-                    <p className="text-stone-500">
-                      Supported ABIs: <span className="font-mono text-stone-800">{selectedDevice.capabilities.supportedAbis.join(', ')}</span>
+                    <p className="text-stone-600 dark:text-stone-400">
+                      Supported ABIs: <span className="font-mono text-stone-900 dark:text-stone-200">{selectedDevice.capabilities.supportedAbis.join(', ')}</span>
                     </p>
-                    <p className="text-stone-500">
-                      Screen: <span className="text-stone-800">{selectedDevice.capabilities.screenResolution ?? 'Standard'}</span>
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h4 className="font-semibold text-stone-700">Storage & Memory</h4>
-                    <p className="text-stone-500">
-                      Free Disk: <span className="font-mono text-stone-800">{Math.round(selectedDevice.capabilities.availableDiskBytes / (1024 * 1024 * 1024))} GB</span> / {Math.round(selectedDevice.capabilities.totalDiskBytes / (1024 * 1024 * 1024))} GB
-                    </p>
-                    <p className="text-stone-500">
-                      Available RAM: <span className="font-mono text-stone-800">{Math.round(selectedDevice.capabilities.availableMemoryBytes / (1024 * 1024))} MB</span> / {Math.round(selectedDevice.capabilities.totalMemoryBytes / (1024 * 1024))} MB
-                    </p>
-                    <p className="text-stone-500">
-                      Battery: <span className="text-stone-800">{selectedDevice.capabilities.batteryLevel ?? 100}% {selectedDevice.capabilities.isCharging ? '(Charging)' : ''}</span>
+                    <p className="text-stone-600 dark:text-stone-400">
+                      Screen: <span className="text-stone-900 dark:text-stone-200">{selectedDevice.capabilities.screenResolution ?? 'Standard'}</span>
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <h4 className="font-semibold text-stone-700">Security Policies</h4>
-                    <p className="text-stone-500 flex items-center justify-between">
+                    <h4 className="font-semibold text-stone-800 dark:text-stone-200">Storage & Memory</h4>
+                    <p className="text-stone-600 dark:text-stone-400">
+                      Free Disk: <span className="font-mono text-stone-900 dark:text-stone-200">{Math.round(selectedDevice.capabilities.availableDiskBytes / (1024 * 1024 * 1024))} GB</span> / {Math.round(selectedDevice.capabilities.totalDiskBytes / (1024 * 1024 * 1024))} GB
+                    </p>
+                    <p className="text-stone-600 dark:text-stone-400">
+                      Available RAM: <span className="font-mono text-stone-900 dark:text-stone-200">{Math.round(selectedDevice.capabilities.availableMemoryBytes / (1024 * 1024))} MB</span> / {Math.round(selectedDevice.capabilities.totalMemoryBytes / (1024 * 1024))} MB
+                    </p>
+                    <p className="text-stone-600 dark:text-stone-400">
+                      Battery: <span className="text-stone-900 dark:text-stone-200">{selectedDevice.capabilities.batteryLevel ?? 100}% {selectedDevice.capabilities.isCharging ? '(Charging)' : ''}</span>
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className="font-semibold text-stone-800 dark:text-stone-200">Security Policies</h4>
+                    <p className="text-stone-600 dark:text-stone-400 flex items-center justify-between">
                       <span>Developer Mode:</span>
-                      <span className="font-medium text-emerald-700">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
                         {selectedDevice.capabilities.securityFeatures.developerModeEnabled ? 'ENABLED' : 'DISABLED'}
                       </span>
                     </p>
-                    <p className="text-stone-500 flex items-center justify-between">
+                    <p className="text-stone-600 dark:text-stone-400 flex items-center justify-between">
                       <span>Sideloading Allowed:</span>
-                      <span className="font-medium text-emerald-700">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
                         {selectedDevice.capabilities.securityFeatures.sideloadingAllowed ? 'ALLOWED' : 'BLOCKED'}
                       </span>
                     </p>
-                    <p className="text-stone-500 flex items-center justify-between">
+                    <p className="text-stone-600 dark:text-stone-400 flex items-center justify-between">
                       <span>OS Sandbox Enforced:</span>
-                      <span className="font-medium text-emerald-700">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
                         {selectedDevice.capabilities.securityFeatures.sandboxEnforced ? 'ENFORCED' : 'OFF'}
                       </span>
                     </p>
@@ -827,20 +835,20 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
         {/* TAB 3: POST-INSTALL HEALTH CHECK PROBES */}
         {activeTab === 'health' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-xl border border-stone-200 p-6 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+            <div className="bg-stone-200 dark:bg-[#141414] rounded-xl border border-stone-300 dark:border-stone-800 p-6 shadow-2xs space-y-4">
+              <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-stone-900">
+                  <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                     Runtime Health Verification Probes: {selectedDevice.name}
                   </h2>
-                  <p className="text-xs text-stone-500">
+                  <p className="text-xs text-stone-600 dark:text-stone-400">
                     Comprehensive 5-probe post-install verification engine.
                   </p>
                 </div>
                 <button
                   onClick={handleRunHealthCheck}
                   disabled={isProbingHealth}
-                  className="px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-medium flex items-center space-x-1.5 shadow-2xs cursor-pointer"
+                  className="px-3.5 py-2 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded-lg text-xs font-medium flex items-center space-x-1.5 shadow-2xs cursor-pointer"
                 >
                   <Activity className={`w-3.5 h-3.5 ${isProbingHealth ? 'animate-spin' : ''}`} />
                   <span>{isProbingHealth ? 'Probing Target...' : 'Execute Health Check'}</span>
@@ -849,13 +857,13 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
 
               {healthResult ? (
                 <div className="space-y-4">
-                  <div className="flex items-center space-x-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <div className="flex items-center space-x-3 p-3 bg-emerald-500/15 dark:bg-emerald-950/60 border border-emerald-600/30 dark:border-emerald-800 rounded-lg text-xs text-emerald-900 dark:text-emerald-200">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     <div>
                       <div className="font-semibold">
                         Overall Verdict: {healthResult.verdict} (Total Latency: {healthResult.latencyMs}ms)
                       </div>
-                      <p className="text-[11px] text-emerald-800">
+                      <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
                         All application runtime invariants, IPC sockets, process containment, and signature schemes confirmed nominal.
                       </p>
                     </div>
@@ -865,22 +873,22 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                     {healthResult.probes.map((probe) => (
                       <div
                         key={probe.probeName}
-                        className="p-3.5 rounded-lg border border-stone-200 bg-stone-50/60 flex items-center justify-between text-xs"
+                        className="p-3.5 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] flex items-center justify-between text-xs"
                       >
                         <div className="flex items-center space-x-3">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                           <div>
-                            <div className="font-semibold text-stone-800">{probe.probeName}</div>
-                            <div className="text-[11px] text-stone-500">{probe.message}</div>
+                            <div className="font-semibold text-stone-900 dark:text-stone-100">{probe.probeName}</div>
+                            <div className="text-[11px] text-stone-600 dark:text-stone-400">{probe.message}</div>
                           </div>
                         </div>
-                        <div className="font-mono text-stone-400 text-[11px]">{probe.latencyMs}ms</div>
+                        <div className="font-mono text-stone-500 dark:text-stone-400 text-[11px]">{probe.latencyMs}ms</div>
                       </div>
                     ))}
                   </div>
                 </div>
               ) : (
-                <div className="py-12 text-center text-stone-400 text-xs">
+                <div className="py-12 text-center text-stone-500 dark:text-stone-400 text-xs">
                   No health check probe executed yet for this target. Click "Execute Health Check" above.
                 </div>
               )}
@@ -890,41 +898,43 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
 
         {/* TAB 4: AUDIT TRAIL */}
         {activeTab === 'audit' && (
-          <div className="bg-white rounded-xl border border-stone-200 p-6 shadow-2xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
+          <div className="bg-stone-200 dark:bg-[#141414] rounded-xl border border-stone-300 dark:border-stone-800 p-6 shadow-2xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-300 dark:border-stone-800 pb-3">
               <div>
                 <div className="flex items-center space-x-2">
-                  <h2 className="text-sm font-semibold text-stone-900">Cryptographic Deployment Audit Chain</h2>
+                  <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Cryptographic Deployment Audit Chain</h2>
                   <span
                     className={`text-[10px] font-mono px-2 py-0.5 rounded font-medium ${
-                      auditValid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700'
+                      auditValid
+                        ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800'
+                        : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-600/30 dark:border-rose-800'
                     }`}
                   >
                     {auditValid ? 'SHA-256 CHAIN INTACT' : 'CHAIN COMPROMISED'}
                   </span>
                 </div>
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-stone-600 dark:text-stone-400">
                   Immutable rolling cryptographic log of all deployments, authorizations, backups, and rollbacks.
                 </p>
               </div>
 
               <div className="flex items-center space-x-2">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5" />
+                  <Search className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 absolute left-2.5 top-2.5" />
                   <input
                     type="text"
                     value={searchFilter}
                     onChange={(e) => setSearchFilter(e.target.value)}
                     placeholder="Search audit records..."
-                    className="pl-8 pr-3 py-1.5 bg-stone-50 border border-stone-200 rounded text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-stone-900"
+                    className="pl-8 pr-3 py-1.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-stone-900 dark:focus:ring-stone-200"
                   />
                 </div>
               </div>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-stone-600">
-                <thead className="bg-stone-50 text-stone-500 uppercase tracking-wider text-[10px] border-b border-stone-200">
+              <table className="w-full text-left text-xs text-stone-700 dark:text-stone-300">
+                <thead className="bg-stone-300/75 dark:bg-[#111111] text-stone-600 dark:text-stone-400 uppercase tracking-wider text-[10px] border-b border-stone-300 dark:border-stone-800">
                   <tr>
                     <th className="py-2.5 px-3">Timestamp</th>
                     <th className="py-2.5 px-3">Stage</th>
@@ -934,29 +944,29 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
                     <th className="py-2.5 px-3">Rolling Hash</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-stone-300/70 dark:divide-stone-800">
                   {filteredAuditRecords.map((r) => (
-                    <tr key={r.id} className="hover:bg-stone-50/70">
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-stone-400">
+                    <tr key={r.id} className="hover:bg-stone-300/40 dark:hover:bg-stone-800/40">
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-stone-500 dark:text-stone-400">
                         {new Date(r.timestamp).toLocaleTimeString()}
                       </td>
-                      <td className="py-2.5 px-3 font-medium text-stone-800">{r.stage}</td>
-                      <td className="py-2.5 px-3 text-stone-700">{r.action}</td>
-                      <td className="py-2.5 px-3 text-stone-600">{r.targetDeviceId}</td>
+                      <td className="py-2.5 px-3 font-medium text-stone-900 dark:text-stone-100">{r.stage}</td>
+                      <td className="py-2.5 px-3 text-stone-800 dark:text-stone-200">{r.action}</td>
+                      <td className="py-2.5 px-3 text-stone-700 dark:text-stone-300">{r.targetDeviceId}</td>
                       <td className="py-2.5 px-3">
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-medium ${
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-medium border ${
                             r.status === 'SUCCESS'
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-800'
                               : r.status === 'WARNING'
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-red-50 text-red-700'
+                              ? 'bg-amber-500/15 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-500/50 dark:border-amber-700'
+                              : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-600/30 dark:border-rose-800'
                           }`}
                         >
                           {r.status}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-[10px] text-stone-400 truncate max-w-[120px]">
+                      <td className="py-2.5 px-3 font-mono text-[10px] text-stone-500 dark:text-stone-400 truncate max-w-[120px]">
                         {r.hash}
                       </td>
                     </tr>
@@ -969,20 +979,20 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
 
         {/* TAB 5: SECRET-MASKED LOGS */}
         {activeTab === 'logs' && (
-          <div className="bg-white rounded-xl border border-stone-200 p-6 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+          <div className="bg-stone-200 dark:bg-[#141414] rounded-xl border border-stone-300 dark:border-stone-800 p-6 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-3">
               <div>
-                <h2 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-                  <Terminal className="w-4 h-4 text-stone-600" />
+                <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                  <Terminal className="w-4 h-4 text-stone-700 dark:text-stone-300" />
                   <span>Deployment Stream Logs (Secret-Masked)</span>
                 </h2>
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-stone-600 dark:text-stone-400">
                   All passwords, tokens, private keys, and keystore references are automatically redacted.
                 </p>
               </div>
             </div>
 
-            <div className="bg-stone-900 rounded-lg p-4 font-mono text-xs text-stone-300 h-96 overflow-y-auto space-y-1.5">
+            <div className="bg-[#111111] border border-stone-800 rounded-lg p-4 font-mono text-xs text-stone-200 h-96 overflow-y-auto space-y-1.5">
               {logs.map((l, i) => {
                 const color =
                   l.level === 'ERROR'

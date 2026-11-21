@@ -37,14 +37,14 @@ export const BackgroundActivityBar: React.FC = () => {
         aria-expanded={isOpen}
         className={`px-2.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition border ${
           active.length > 0
-            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-            : 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
+            ? 'bg-emerald-500/15 text-emerald-800 border-emerald-600/30 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+            : 'bg-stone-300/70 text-stone-700 border-stone-400/60 dark:bg-[#181818] dark:text-stone-300 dark:border-stone-700'
         }`}
       >
         {active.length > 0 ? (
-          <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+          <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600 dark:text-emerald-400" />
         ) : (
-          <CheckCircle2 className="w-3.5 h-3.5 text-stone-500" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
         )}
         <span>
           {active.length > 0
@@ -55,8 +55,8 @@ export const BackgroundActivityBar: React.FC = () => {
 
       {/* Popover Card */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95">
-          <div className="px-4 py-3 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
+        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95">
+          <div className="px-4 py-3 border-b border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-stone-700 dark:text-stone-300" />
               <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">
@@ -67,43 +67,43 @@ export const BackgroundActivityBar: React.FC = () => {
               <button
                 onClick={() => manager.clearCompleted()}
                 title="Clear completed tasks"
-                className="p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded"
+                className="p-1 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 rounded"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setIsOpen(false)}
-                className="p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded"
+                className="p-1 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 rounded"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          <div className="max-h-72 overflow-y-auto p-3 space-y-2.5 divide-y divide-stone-100 dark:divide-stone-800">
+          <div className="max-h-72 overflow-y-auto p-3 space-y-2.5 divide-y divide-stone-300/70 dark:divide-stone-800">
             {tasks.map((task) => (
               <div key={task.id} className="pt-2 first:pt-0 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-stone-800 dark:text-stone-200 truncate pr-2">
+                  <span className="font-semibold text-stone-900 dark:text-stone-200 truncate pr-2">
                     {task.title}
                   </span>
                   <span
                     className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
                       task.status === 'running'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        ? 'bg-emerald-500/20 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                         : task.status === 'completed'
-                        ? 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
-                        : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                        ? 'bg-stone-300 text-stone-700 dark:bg-[#181818] dark:text-stone-400'
+                        : 'bg-rose-500/20 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                     }`}
                   >
                     {task.status}
                   </span>
                 </div>
 
-                <p className="text-[11px] text-stone-500">{task.statusMessage}</p>
+                <p className="text-[11px] text-stone-600 dark:text-stone-400">{task.statusMessage}</p>
 
                 {task.status === 'running' && (
-                  <div className="w-full bg-stone-100 dark:bg-stone-800 h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-stone-300 dark:bg-[#181818] h-1.5 rounded-full overflow-hidden">
                     <div
                       className="bg-emerald-600 h-full rounded-full transition-all duration-300"
                       style={{ width: `${task.progressPercent}%` }}

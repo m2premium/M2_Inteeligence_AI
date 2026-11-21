@@ -187,9 +187,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       aria-labelledby="account-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/70 backdrop-blur-sm overflow-y-auto"
     >
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-stone-900 dark:text-stone-100">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-xs shadow-xs">
               M2
@@ -199,33 +199,33 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <h2 id="account-modal-title" className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                   Public AI Access
                 </h2>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-semibold">
                   FREE
                 </span>
               </div>
-              <p className="text-[11px] text-stone-500">M2 Intelligence AI • No Password Required</p>
+              <p className="text-[11px] text-stone-600 dark:text-stone-400">M2 Intelligence AI • No Password Required</p>
             </div>
           </div>
           <button
             onClick={onClose}
             aria-label="Close Public Access Dialog"
-            className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
+            className="p-1.5 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 rounded-lg hover:bg-stone-400/40 dark:hover:bg-[#1f1f1f] transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Current Identity Banner */}
-        <div className="p-4 bg-stone-50 dark:bg-stone-850/60 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between text-xs">
+        <div className="p-4 bg-stone-300/50 dark:bg-[#181818] border-b border-stone-300 dark:border-stone-800 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-full bg-stone-200 dark:bg-stone-700 flex items-center justify-center font-bold text-xs text-stone-700 dark:text-stone-200 shrink-0">
+            <div className="w-7 h-7 rounded-full bg-stone-900 dark:bg-stone-100 flex items-center justify-center font-bold text-xs text-white dark:text-stone-900 shrink-0">
               {profile.name.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 truncate">
               <span className="font-semibold text-stone-900 dark:text-stone-100 block truncate">
                 {profile.name}
               </span>
-              <span className="text-[11px] text-stone-500 font-mono truncate block">
+              <span className="text-[11px] text-stone-600 dark:text-stone-400 font-mono truncate block">
                 {profile.provider === 'guest' ? 'Temporary Public Session' : profile.email || 'Verified User'}
               </span>
             </div>
@@ -233,13 +233,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           {profile.provider !== 'guest' ? (
             <button
               onClick={handleLogoutToGuest}
-              className="px-2.5 py-1 rounded-lg bg-stone-200/60 dark:bg-stone-700 hover:bg-stone-200 text-stone-700 dark:text-stone-200 text-[11px] font-medium transition cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-stone-300 dark:bg-[#222222] hover:bg-stone-400/60 dark:hover:bg-[#2c2c2c] text-stone-900 dark:text-stone-200 border border-stone-400/60 dark:border-stone-700 text-[11px] font-medium transition cursor-pointer"
               title="Switch back to Public Guest"
             >
               Reset to Guest
             </button>
           ) : (
-            <span className="px-2 py-0.5 rounded bg-cyan-100/70 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 font-mono text-[10px] font-semibold">
+            <span className="px-2 py-0.5 rounded bg-cyan-500/15 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 font-mono text-[10px] font-semibold">
               Guest Active
             </span>
           )}
@@ -247,26 +247,26 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
         {/* Multi-Device Cloud Sync Card */}
         {profile.email && (
-          <div className="mx-5 mt-4 p-3.5 bg-red-50/70 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl space-y-2 text-xs">
+          <div className="mx-5 mt-4 p-3.5 bg-stone-300/60 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700/80 rounded-xl space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-semibold text-red-900 dark:text-red-200">
-                <Cloud className={`w-4 h-4 text-red-600 dark:text-red-400 ${isSyncingNow || syncState.status === 'syncing' ? 'animate-bounce' : ''}`} />
+              <div className="flex items-center gap-2 font-semibold text-stone-900 dark:text-stone-100">
+                <Cloud className={`w-4 h-4 text-emerald-700 dark:text-emerald-400 ${isSyncingNow || syncState.status === 'syncing' ? 'animate-bounce' : ''}`} />
                 <span>Automatic Multi-Device Sync</span>
               </div>
               <button
                 type="button"
                 onClick={handleForceSync}
                 disabled={isSyncingNow || syncState.status === 'syncing'}
-                className="px-2.5 py-1 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                className="px-2.5 py-1 bg-stone-900 hover:bg-stone-800 dark:bg-[#262626] dark:hover:bg-[#323232] disabled:opacity-50 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer flex items-center gap-1 shadow-2xs"
               >
                 <RefreshCw className={`w-3 h-3 ${isSyncingNow || syncState.status === 'syncing' ? 'animate-spin' : ''}`} />
                 <span>{isSyncingNow || syncState.status === 'syncing' ? 'Syncing...' : 'Sync Now'}</span>
               </button>
             </div>
-            <p className="text-[11px] text-stone-600 dark:text-stone-300 leading-relaxed">
-              Duk lokacin da ka sake shiga (login) a wata sabuwar na&apos;ura ko computer da wannan email din (<strong className="font-mono text-red-700 dark:text-red-300">{profile.email}</strong>), duk tarihin hirarka (chat history) zai fito kai tsaye ba tare da wata asara ba.
+            <p className="text-[11px] text-stone-700 dark:text-stone-300 leading-relaxed">
+              Duk lokacin da ka sake shiga (login) a wata sabuwar na&apos;ura ko computer da wannan email din (<strong className="font-mono text-stone-900 dark:text-stone-100">{profile.email}</strong>), duk tarihin hirarka (chat history) zai fito kai tsaye ba tare da wata asara ba.
             </p>
-            <div className="pt-1 flex items-center justify-between text-[10px] text-stone-500 font-mono border-t border-red-200/50 dark:border-red-900/40">
+            <div className="pt-1 flex items-center justify-between text-[10px] text-stone-600 dark:text-stone-400 font-mono border-t border-stone-400/50 dark:border-stone-700/60">
               <span>{syncState.totalConversationsSynced} chats synced in cloud</span>
               <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" />
@@ -278,28 +278,28 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
         {/* Status / Error Toasts */}
         {statusMessage && (
-          <div className="mx-5 mt-4 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <div className="mx-5 mt-4 p-3 bg-emerald-500/15 dark:bg-emerald-950/40 border border-emerald-600/40 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
             <span className="leading-relaxed">{statusMessage}</span>
           </div>
         )}
         {errorMessage && (
-          <div className="mx-5 mt-4 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
-            <X className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+          <div className="mx-5 mt-4 p-3 bg-rose-500/15 dark:bg-rose-950/40 border border-rose-500/40 dark:border-rose-900 text-rose-900 dark:text-rose-200 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
+            <X className="w-4 h-4 shrink-0 text-rose-700 dark:text-rose-400" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Access Mode Selector: Guest vs Email */}
         <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl text-xs font-semibold">
+          <div className="grid grid-cols-2 p-1 bg-stone-300/75 dark:bg-[#111111] border border-stone-400/50 dark:border-stone-800 rounded-xl text-xs font-semibold">
             <button
               type="button"
               onClick={() => setActiveTab('guest')}
               className={`py-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'guest'
-                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
+                  ? 'bg-stone-200 dark:bg-[#1f1f1f] text-stone-900 dark:text-stone-100 shadow-xs border border-stone-400/50 dark:border-stone-700'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -310,8 +310,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               onClick={() => setActiveTab('email')}
               className={`py-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'email'
-                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
+                  ? 'bg-stone-200 dark:bg-[#1f1f1f] text-stone-900 dark:text-stone-100 shadow-xs border border-stone-400/50 dark:border-stone-700'
+                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
               <Mail className="w-3.5 h-3.5" />
@@ -322,12 +322,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           {/* TAB A: CONTINUE AS GUEST */}
           {activeTab === 'guest' && (
             <div className="space-y-4 pt-1">
-              <div className="p-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-850/40 space-y-2">
+              <div className="p-4 rounded-xl border border-stone-400/60 dark:border-stone-800 bg-stone-300/55 dark:bg-[#181818] space-y-2">
                 <div className="flex items-center gap-2 text-stone-900 dark:text-stone-100 font-semibold text-xs">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                   <span>Free Public Guest Session</span>
                 </div>
-                <ul className="text-xs text-stone-500 dark:text-stone-400 space-y-1.5">
+                <ul className="text-xs text-stone-700 dark:text-stone-400 space-y-1.5">
                   <li>• No registration or password required</li>
                   <li>• Immediate full access to M2 Intelligence AI Core</li>
                   <li>• Conversations saved locally on your current device</li>
@@ -352,7 +352,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               {!otpSent ? (
                 <form onSubmit={handleRequestOtp} className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-stone-600 dark:text-stone-400">
+                    <label className="text-[11px] font-medium text-stone-700 dark:text-stone-300">
                       Enter your Email (Optional Identity)
                     </label>
                     <input
@@ -361,9 +361,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       value={emailInput}
                       onChange={(e) => setEmailInput(e.target.value)}
                       placeholder="you@domain.com"
-                      className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-400"
+                      className="w-full px-3 py-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-stone-700 dark:focus:ring-stone-400"
                     />
-                    <p className="text-[10px] text-stone-400">
+                    <p className="text-[10px] text-stone-600 dark:text-stone-400">
                       We use passwordless verification codes. No password required.
                     </p>
                   </div>
@@ -379,20 +379,20 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               ) : (
                 <form onSubmit={handleVerifyOtp} className="space-y-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-stone-600 dark:text-stone-300 font-medium">
+                    <span className="text-stone-700 dark:text-stone-300 font-medium">
                       Code sent to <strong className="font-mono">{emailInput}</strong>
                     </span>
                     <button
                       type="button"
                       onClick={() => setOtpSent(false)}
-                      className="text-[11px] text-stone-400 hover:text-stone-600 underline cursor-pointer"
+                      className="text-[11px] text-stone-600 dark:text-stone-400 hover:text-stone-900 underline cursor-pointer"
                     >
                       Change
                     </button>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium text-stone-600 dark:text-stone-400">
+                    <label className="text-[11px] font-medium text-stone-700 dark:text-stone-300">
                       6-Digit Verification Code
                     </label>
                     <input
@@ -403,7 +403,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       value={otpInput}
                       onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
                       placeholder="e.g. 123456"
-                      className="w-full px-3 py-2 text-center font-mono tracking-widest text-base bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-900 dark:focus:ring-stone-400"
+                      className="w-full px-3 py-2 text-center font-mono tracking-widest text-base bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-700 dark:focus:ring-stone-400"
                     />
                   </div>
 
@@ -419,12 +419,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               )}
 
               {/* Optional Google Alternative */}
-              <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
+              <div className="pt-2 border-t border-stone-300 dark:border-stone-800">
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={isSubmitting}
-                  className="w-full py-2 px-3 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-xl text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center justify-center gap-2 transition cursor-pointer"
+                  className="w-full py-2 px-3 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-[#222222] border border-stone-400/60 dark:border-stone-700 rounded-xl text-xs font-medium text-stone-800 dark:text-stone-200 flex items-center justify-center gap-2 transition cursor-pointer"
                 >
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
                     <path

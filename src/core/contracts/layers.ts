@@ -21,6 +21,7 @@ export type {
   FeedForwardConfig,
   FineTuningConfig,
   FineTuningJobResult,
+  GroundingSource,
   IConfidenceEstimator,
   IContextWindowManager,
   IEmbeddingEngine,
@@ -54,6 +55,7 @@ export type {
   SpecialTokensMap,
   StageLatencyStats,
   StageTiming,
+  StreamChunkUpdate,
   Tensor2D,
   Tensor3D,
   Token,
@@ -144,12 +146,22 @@ export interface ModelRequest {
   readonly history?: readonly { readonly role: string; readonly content: string }[];
   readonly attachments?: readonly import('./multimodal.js').MultimodalAttachment[];
   readonly voiceMode?: boolean;
+  readonly modelTier?: 'standard' | 'deep_reasoning' | 'fast_flash';
+  readonly reasoningDepth?: 'concise' | 'balanced' | 'comprehensive';
+  readonly enableWebGrounding?: boolean;
+  readonly enableAdaptiveLearning?: boolean;
+  readonly thinkHarder?: boolean;
+  readonly activePlugins?: readonly string[];
+  readonly userEmail?: string;
   readonly onToken?: (fullTextSoFar: string) => void;
+  readonly onStreamChunk?: (update: import('./neural.js').StreamChunkUpdate) => void;
   readonly abortSignal?: AbortSignal;
 }
 
 export interface ModelResponse {
   readonly text: string;
+  readonly thinkingContent?: string;
+  readonly sources?: readonly import('./neural.js').GroundingSource[];
   readonly modelId: string;
   readonly tokenUsage: {
     readonly promptTokens: number;
@@ -933,6 +945,9 @@ export interface ChatMessage {
     readonly verified?: boolean;
     readonly participatingEngines?: readonly string[];
     readonly diagnosticDetails?: string;
+    readonly thinkingContent?: string;
+    readonly sources?: readonly import('./neural.js').GroundingSource[];
+    readonly isThinking?: boolean;
     readonly streaming?: boolean;
     readonly isError?: boolean;
   };
@@ -940,6 +955,8 @@ export interface ChatMessage {
 
 export interface ChatPostOptions {
   readonly voiceMode?: boolean;
+  readonly thinkHarder?: boolean;
+  readonly activePlugins?: readonly string[];
 }
 
 export interface IChatUIEngine extends IEngine {

@@ -235,13 +235,13 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-sm">
       <div
-        className="relative w-full max-w-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-2xl bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50/50 dark:bg-stone-950/40">
+        <div className="px-5 py-4 border-b border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
           <div className="flex items-center space-x-2.5">
             <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
               <UploadCloud className="w-4 h-4" />
@@ -250,7 +250,7 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
               <h2 className="text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100">
                 Upload / Import Real Dataset
               </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
+              <p className="text-xs text-stone-600 dark:text-stone-400">
                 Supports ZIP archives, CSV, Excel (.xlsx/.xls), JSON, and TSV
               </p>
             </div>
@@ -258,15 +258,15 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Close upload modal"
-            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-300 dark:hover:bg-stone-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Dual Mode Switcher: 1. Paste JSON | 2. Open Device */}
-        <div className="px-5 pt-4 pb-2 border-b border-stone-100 dark:border-stone-850">
-          <div className="grid grid-cols-2 p-1 bg-stone-100 dark:bg-stone-800/80 rounded-xl gap-1">
+        <div className="px-5 pt-4 pb-2 border-b border-stone-300 dark:border-stone-800">
+          <div className="grid grid-cols-2 p-1 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl gap-1">
             <button
               type="button"
               onClick={() => {
@@ -275,8 +275,8 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
               }}
               className={`flex items-center justify-center space-x-2 py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'device'
-                  ? 'bg-white dark:bg-stone-900 text-cyan-600 dark:text-cyan-400 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                  : 'text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
               <HardDrive className="w-4 h-4" />
@@ -290,8 +290,8 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
               }}
               className={`flex items-center justify-center space-x-2 py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 activeTab === 'json'
-                  ? 'bg-white dark:bg-stone-900 text-cyan-600 dark:text-cyan-400 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                  : 'text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
               <FileCode className="w-4 h-4" />
@@ -316,7 +316,7 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
 
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-stone-300 dark:border-stone-700 hover:border-cyan-500 dark:hover:border-cyan-400 rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-stone-50/50 dark:bg-stone-900/50 group"
+                className="border-2 border-dashed border-stone-400/70 dark:border-stone-700 hover:border-cyan-500 dark:hover:border-cyan-400 rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all bg-stone-300/55 dark:bg-[#181818] group"
               >
                 <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                   <HardDrive className="w-7 h-7" />
@@ -324,10 +324,10 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
                 <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 mb-1">
                   Click to choose file from your device
                 </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mb-3">
-                  Upload <span className="font-semibold text-stone-700 dark:text-stone-300">ZIP archive</span> (automatically extracts all data files), or <span className="font-semibold text-stone-700 dark:text-stone-300">CSV, Excel (.xlsx/.xls), JSON, TSV</span>.
+                <p className="text-xs text-stone-600 dark:text-stone-400 max-w-sm mb-3">
+                  Upload <span className="font-semibold text-stone-800 dark:text-stone-200">ZIP archive</span> (automatically extracts all data files), or <span className="font-semibold text-stone-800 dark:text-stone-200">CSV, Excel (.xlsx/.xls), JSON, TSV</span>.
                 </p>
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold group-hover:bg-cyan-500 group-hover:text-white transition-colors">
+                <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-stone-300 dark:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 text-xs font-semibold group-hover:bg-cyan-500 group-hover:text-white group-hover:border-cyan-500 transition-colors">
                   <span>Browse Device Files</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -339,7 +339,7 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
           {activeTab === 'json' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                   Dataset Label (Optional)
                 </label>
                 <input
@@ -347,12 +347,12 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
                   value={datasetLabel}
                   onChange={(e) => setDatasetLabel(e.target.value)}
                   placeholder="e.g., Q3 Customer Orders"
-                  className="w-full text-xs bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 rounded-xl px-3 py-2 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
+                  className="w-full text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl px-3 py-2 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1">
+                <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                   Paste Raw JSON Array or Object with records
                 </label>
                 <textarea
@@ -360,7 +360,7 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
                   value={pastedJson}
                   onChange={(e) => setPastedJson(e.target.value)}
                   placeholder={'[\n  { "date": "2026-09-17", "category": "Enterprise", "revenue": 14200, "region": "North" },\n  { "date": "2026-09-17", "category": "SMB", "revenue": 8900, "region": "South" }\n]'}
-                  className="w-full text-xs font-mono bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 rounded-xl p-3 text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-cyan-500 focus:outline-none resize-none"
+                  className="w-full text-xs font-mono bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl p-3 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:ring-2 focus:ring-cyan-500 focus:outline-none resize-none"
                 />
               </div>
 
@@ -380,25 +380,25 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xl flex items-start space-x-2 text-xs text-rose-800 dark:text-rose-200">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+            <div className="p-3 bg-rose-500/15 dark:bg-rose-950/60 border border-rose-600/30 dark:border-rose-800 rounded-xl flex items-start space-x-2 text-xs text-rose-800 dark:text-rose-200">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {/* Verification Pipeline Progress */}
           {pipelineSteps.length > 0 && (
-            <div className="bg-stone-50 dark:bg-stone-950/50 border border-stone-200 dark:border-stone-800 rounded-xl p-3.5 space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-stone-700 dark:text-stone-300 pb-1 border-b border-stone-200 dark:border-stone-800">
+            <div className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold text-stone-800 dark:text-stone-200 pb-1 border-b border-stone-400/40 dark:border-stone-700">
                 <span>Upload Verification Pipeline</span>
                 {isProcessing && (
-                  <span className="flex items-center space-x-1 text-cyan-600 dark:text-cyan-400">
+                  <span className="flex items-center space-x-1 text-cyan-700 dark:text-cyan-400">
                     <Loader2 className="w-3 h-3 animate-spin" />
                     <span>Processing real data...</span>
                   </span>
                 )}
                 {isDone && (
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                     ✓ Pipeline Complete
                   </span>
                 )}
@@ -417,25 +417,25 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
                       <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />
                     )}
                     {step.status === 'pending' && (
-                      <div className="w-3.5 h-3.5 rounded-full border border-stone-300 dark:border-stone-700 shrink-0 mt-0.5" />
+                      <div className="w-3.5 h-3.5 rounded-full border border-stone-400 dark:border-stone-600 shrink-0 mt-0.5" />
                     )}
 
                     <div className="min-w-0 flex-1">
                       <span
                         className={`font-medium ${
                           step.status === 'success'
-                            ? 'text-stone-800 dark:text-stone-200'
+                            ? 'text-stone-900 dark:text-stone-100'
                             : step.status === 'active'
-                            ? 'text-cyan-600 dark:text-cyan-400 font-semibold'
+                            ? 'text-cyan-700 dark:text-cyan-400 font-semibold'
                             : step.status === 'error'
-                            ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                            : 'text-stone-400 dark:text-stone-500'
+                            ? 'text-rose-700 dark:text-rose-400 font-semibold'
+                            : 'text-stone-500 dark:text-stone-400'
                         }`}
                       >
                         {step.label}
                       </span>
                       {step.message && (
-                        <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                        <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">
                           {step.message}
                         </p>
                       )}
@@ -448,10 +448,10 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
 
           {/* Discovered Datasets (for ZIP archives or multiple outputs) */}
           {isDone && discoveredResults.length > 0 && (
-            <div className="bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-3.5 space-y-2.5">
+            <div className="bg-emerald-500/15 dark:bg-emerald-950/40 border border-emerald-600/30 dark:border-emerald-800 rounded-xl p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center space-x-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Verified Real Datasets Ready for Analysis ({discoveredResults.length})</span>
                 </span>
               </div>
@@ -460,20 +460,20 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
                 {discoveredResults.map((ds) => (
                   <div
                     key={ds.fileName}
-                    className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs"
+                    className="flex items-center justify-between p-2 rounded-lg bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 text-xs"
                   >
                     <div className="flex items-center space-x-2 min-w-0">
                       <FileSpreadsheet className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
-                      <span className="font-semibold text-stone-800 dark:text-stone-200 truncate">
+                      <span className="font-semibold text-stone-900 dark:text-stone-100 truncate">
                         {ds.fileName}
                       </span>
                       {ds.archiveSource && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-500">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-stone-300/75 dark:bg-[#181818] text-stone-700 dark:text-stone-300">
                           from {ds.archiveSource}
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center space-x-3 shrink-0 text-stone-500 dark:text-stone-400 text-[11px]">
+                    <div className="flex items-center space-x-3 shrink-0 text-stone-600 dark:text-stone-400 text-[11px]">
                       <span>{ds.rowCount.toLocaleString()} records</span>
                       <span>{ds.columnNames.length} columns</span>
                     </div>
@@ -485,14 +485,14 @@ export const DatasetUploadModal: React.FC<DatasetUploadModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50/50 dark:bg-stone-950/40">
-          <span className="text-xs text-stone-500 dark:text-stone-400">
+        <div className="px-5 py-3.5 border-t border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
+          <span className="text-xs text-stone-600 dark:text-stone-400">
             Real data only • No synthetic rows
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-cyan-500 dark:hover:bg-cyan-400 text-white dark:text-stone-950 text-xs font-semibold transition cursor-pointer shadow-xs"
+            className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-stone-200 text-white dark:text-stone-900 text-xs font-semibold transition cursor-pointer shadow-xs"
           >
             {isDone ? 'Continue to Pivot Workspace' : 'Done'}
           </button>

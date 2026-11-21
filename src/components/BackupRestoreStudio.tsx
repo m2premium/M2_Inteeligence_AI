@@ -329,45 +329,45 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
   return (
     <div className="space-y-6">
       {/* Top Banner / Hero Card */}
-      <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start space-x-4">
-            <div className="w-12 h-12 rounded-xl bg-stone-900 text-amber-400 flex items-center justify-center shrink-0 shadow-inner">
+            <div className="w-12 h-12 rounded-xl bg-stone-900 dark:bg-stone-100 text-amber-400 dark:text-amber-600 flex items-center justify-center shrink-0 shadow-inner">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h1 className="text-lg font-semibold text-stone-900">Backup, Restore & Disaster Recovery</h1>
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                <h1 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Backup, Restore & Disaster Recovery</h1>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-500/50 dark:border-amber-700">
                   Layer 16
                 </span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-stone-100 text-stone-700 border border-stone-200">
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-stone-300/75 dark:bg-[#181818] text-stone-800 dark:text-stone-200 border border-stone-400/50 dark:border-stone-700">
                   Phase 14
                 </span>
               </div>
-              <p className="text-xs text-stone-600 mt-1 max-w-2xl leading-relaxed">
+              <p className="text-xs text-stone-700 dark:text-stone-300 mt-1 max-w-2xl leading-relaxed">
                 Enterprise disaster recovery engine providing portable, encrypted state snapshots, SHA-256 tamper verification,
                 an 8-stage restore pipeline, and fail-safe 5-stage atomic rollback across all 17 foundation engines.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center space-x-3 text-xs bg-stone-50 p-3 rounded-lg border border-stone-200 shrink-0">
+          <div className="flex items-center space-x-3 text-xs bg-stone-200 dark:bg-[#141414] p-3 rounded-lg border border-stone-300 dark:border-stone-800 shrink-0">
             <div>
-              <span className="text-stone-500 block text-[10px] uppercase font-mono">Snapshots</span>
-              <span className="font-semibold text-stone-900">{packages.length} Packages</span>
+              <span className="text-stone-600 dark:text-stone-400 block text-[10px] uppercase font-mono">Snapshots</span>
+              <span className="font-semibold text-stone-900 dark:text-stone-100">{packages.length} Packages</span>
             </div>
-            <div className="h-6 w-px bg-stone-200" />
+            <div className="h-6 w-px bg-stone-300 dark:bg-stone-800" />
             <div>
-              <span className="text-stone-500 block text-[10px] uppercase font-mono">Storage</span>
-              <span className="font-semibold text-stone-900">
+              <span className="text-stone-600 dark:text-stone-400 block text-[10px] uppercase font-mono">Storage</span>
+              <span className="font-semibold text-stone-900 dark:text-stone-100">
                 {storageCapabilities ? `${(storageCapabilities.usedBytes / 1024).toFixed(1)} KB` : 'Active'}
               </span>
             </div>
-            <div className="h-6 w-px bg-stone-200" />
+            <div className="h-6 w-px bg-stone-300 dark:bg-stone-800" />
             <div>
-              <span className="text-stone-500 block text-[10px] uppercase font-mono">Fail-Safe</span>
-              <span className="font-semibold text-emerald-600 flex items-center gap-1">
+              <span className="text-stone-600 dark:text-stone-400 block text-[10px] uppercase font-mono">Fail-Safe</span>
+              <span className="font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" /> Armed
               </span>
             </div>
@@ -375,13 +375,13 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
         </div>
 
         {/* Studio Sub-Navigation Tabs */}
-        <div className="flex items-center space-x-2 mt-6 border-b border-stone-100 pb-2">
+        <div className="flex items-center space-x-2 mt-6 border-b border-stone-300 dark:border-stone-800 pb-2">
           <button
             onClick={() => setActiveSubTab('create')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeSubTab === 'create'
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-sm'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-300/75 dark:hover:bg-[#181818]'
             }`}
           >
             <Download className="w-3.5 h-3.5" />
@@ -391,8 +391,8 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
             onClick={() => setActiveSubTab('restore')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeSubTab === 'restore'
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-sm'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-300/75 dark:hover:bg-[#181818]'
             }`}
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -402,8 +402,8 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
             onClick={() => setActiveSubTab('storage')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeSubTab === 'storage'
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-sm'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-300/75 dark:hover:bg-[#181818]'
             }`}
           >
             <HardDrive className="w-3.5 h-3.5" />
@@ -413,8 +413,8 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
             onClick={() => setActiveSubTab('history')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center space-x-1.5 ${
               activeSubTab === 'history'
-                ? 'bg-stone-900 text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-sm'
+                : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-300/75 dark:hover:bg-[#181818]'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
@@ -428,25 +428,25 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
         <div
           className={`p-3 rounded-lg text-xs flex items-center justify-between border ${
             statusMessage.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-800'
               : statusMessage.type === 'error'
-              ? 'bg-rose-50 text-rose-800 border-rose-200'
-              : 'bg-blue-50 text-blue-800 border-blue-200'
+              ? 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-600/30 dark:border-rose-800'
+              : 'bg-blue-500/15 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-600/30 dark:border-blue-800'
           }`}
         >
           <div className="flex items-center space-x-2">
             {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             ) : statusMessage.type === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-600" />
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
             ) : (
-              <Shield className="w-4 h-4 text-blue-600" />
+              <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             )}
             <span>{statusMessage.text}</span>
           </div>
           <button
             onClick={() => setStatusMessage(null)}
-            className="text-stone-400 hover:text-stone-600 font-bold ml-4"
+            className="text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 font-bold ml-4"
           >
             ×
           </button>
@@ -458,27 +458,27 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Configuration Form */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
-              <h2 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-                <Database className="w-4 h-4 text-amber-600" />
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                <Database className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Backup Specifications</span>
               </h2>
 
               <div className="space-y-3">
                 <div>
-                  <label htmlFor={labelId} className="block text-xs font-medium text-stone-700 mb-1">Backup Package Label</label>
+                  <label htmlFor={labelId} className="block text-xs font-medium text-stone-800 dark:text-stone-200 mb-1">Backup Package Label</label>
                   <input
                     id={labelId}
                     type="text"
                     value={backupLabel}
                     onChange={(e) => setBackupLabel(e.target.value)}
                     placeholder="e.g., M2 Production Stable Baseline"
-                    className="w-full text-xs px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900"
+                    className="w-full text-xs px-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900 dark:focus:ring-stone-200"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor={scopeId} className="block text-xs font-medium text-stone-700 mb-1">Backup Scope</label>
+                  <label htmlFor={scopeId} className="block text-xs font-medium text-stone-800 dark:text-stone-200 mb-1">Backup Scope</label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       id={scopeId}
@@ -486,8 +486,8 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                       onClick={() => setBackupScope('full')}
                       className={`p-3 rounded-lg border text-left transition-all ${
                         backupScope === 'full'
-                          ? 'border-stone-900 bg-stone-900 text-white'
-                          : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                          ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                          : 'border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] text-stone-800 dark:text-stone-200 hover:bg-stone-300 dark:hover:bg-stone-800'
                       }`}
                     >
                       <div className="font-semibold text-xs flex items-center justify-between">
@@ -504,8 +504,8 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                       onClick={() => setBackupScope('selective')}
                       className={`p-3 rounded-lg border text-left transition-all ${
                         backupScope === 'selective'
-                          ? 'border-stone-900 bg-stone-900 text-white'
-                          : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                          ? 'border-stone-900 dark:border-stone-100 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900'
+                          : 'border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818] text-stone-800 dark:text-stone-200 hover:bg-stone-300 dark:hover:bg-stone-800'
                       }`}
                     >
                       <div className="font-semibold text-xs flex items-center justify-between">
@@ -520,24 +520,24 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                 </div>
 
                 {/* Encryption Settings */}
-                <div className="pt-2 border-t border-stone-100">
+                <div className="pt-2 border-t border-stone-300 dark:border-stone-800">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      {isEncrypted ? <Lock className="w-4 h-4 text-emerald-600" /> : <Unlock className="w-4 h-4 text-stone-400" />}
+                      {isEncrypted ? <Lock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Unlock className="w-4 h-4 text-stone-500 dark:text-stone-400" />}
                       <div>
-                        <span className="text-xs font-medium text-stone-800">AES-256-GCM Payload Encryption</span>
-                        <p className="text-[11px] text-stone-500">Cryptographically protects sensitive secrets and state data.</p>
+                        <span className="text-xs font-medium text-stone-900 dark:text-stone-100">AES-256-GCM Payload Encryption</span>
+                        <p className="text-[11px] text-stone-600 dark:text-stone-400">Cryptographically protects sensitive secrets and state data.</p>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setIsEncrypted(!isEncrypted)}
                       className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                        isEncrypted ? 'bg-stone-900' : 'bg-stone-200'
+                        isEncrypted ? 'bg-stone-900 dark:bg-stone-100' : 'bg-stone-400 dark:bg-stone-700'
                       }`}
                     >
                       <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white dark:bg-stone-900 transition-transform ${
                           isEncrypted ? 'translate-x-4' : 'translate-x-1'
                         }`}
                       />
@@ -546,7 +546,7 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
 
                   {isEncrypted && (
                     <div className="mt-3">
-                      <label htmlFor={passphraseId} className="block text-xs font-medium text-stone-700 mb-1">Passphrase</label>
+                      <label htmlFor={passphraseId} className="block text-xs font-medium text-stone-800 dark:text-stone-200 mb-1">Passphrase</label>
                       <div className="relative">
                         <input
                           id={passphraseId}
@@ -554,9 +554,9 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                           value={passphrase}
                           onChange={(e) => setPassphrase(e.target.value)}
                           placeholder="Enter strong encryption passphrase"
-                          className="w-full text-xs px-3 py-2 pl-8 bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900"
+                          className="w-full text-xs px-3 py-2 pl-8 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-lg focus:outline-none focus:ring-1 focus:ring-stone-900 dark:focus:ring-stone-200"
                         />
-                        <Key className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2.5" />
+                        <Key className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 absolute left-2.5 top-2.5" />
                       </div>
                     </div>
                   )}
@@ -566,23 +566,23 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
 
             {/* Component Selection Grid (Only if selective) */}
             {backupScope === 'selective' && (
-              <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+              <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-sm font-semibold text-stone-900">Target Foundation Components</h2>
-                    <p className="text-xs text-stone-500">Select which component stores will be archived into the package.</p>
+                    <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Target Foundation Components</h2>
+                    <p className="text-xs text-stone-600 dark:text-stone-400">Select which component stores will be archived into the package.</p>
                   </div>
                   <div className="flex space-x-2 text-[11px]">
                     <button
                       onClick={handleSelectAll}
-                      className="text-stone-700 font-medium hover:underline"
+                      className="text-stone-800 dark:text-stone-200 font-medium hover:underline"
                     >
                       Select All
                     </button>
-                    <span className="text-stone-300">|</span>
+                    <span className="text-stone-400 dark:text-stone-600">|</span>
                     <button
                       onClick={handleDeselectAll}
-                      className="text-stone-700 font-medium hover:underline"
+                      className="text-stone-800 dark:text-stone-200 font-medium hover:underline"
                     >
                       Deselect All
                     </button>
@@ -598,19 +598,19 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                         onClick={() => handleToggleComponent(comp.id)}
                         className={`p-2.5 rounded-lg border cursor-pointer transition-all flex items-start space-x-2.5 ${
                           isSelected
-                            ? 'border-stone-900 bg-stone-50'
-                            : 'border-stone-200 bg-white hover:bg-stone-50/50'
+                            ? 'border-stone-900 dark:border-stone-200 bg-stone-300/75 dark:bg-[#181818]'
+                            : 'border-stone-300 dark:border-stone-800 bg-stone-300/40 dark:bg-[#141414] hover:bg-stone-300/60 dark:hover:bg-[#181818]'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => {}} // Handled by parent div
-                          className="mt-0.5 rounded border-stone-300 text-stone-900 focus:ring-stone-900"
+                          className="mt-0.5 rounded border-stone-400 dark:border-stone-600 accent-stone-900 dark:accent-stone-100"
                         />
                         <div>
-                          <div className="text-xs font-semibold text-stone-800">{comp.label}</div>
-                          <div className="text-[10px] text-stone-500 leading-tight">{comp.description}</div>
+                          <div className="text-xs font-semibold text-stone-900 dark:text-stone-100">{comp.label}</div>
+                          <div className="text-[10px] text-stone-600 dark:text-stone-400 leading-tight">{comp.description}</div>
                         </div>
                       </div>
                     );
@@ -622,56 +622,56 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
 
           {/* Sidebar & Action Execution Card */}
           <div className="space-y-6">
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
-              <h2 className="text-sm font-semibold text-stone-900">Execution Summary</h2>
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Execution Summary</h2>
 
-              <div className="space-y-2 text-xs text-stone-600">
-                <div className="flex justify-between py-1 border-b border-stone-100">
+              <div className="space-y-2 text-xs text-stone-700 dark:text-stone-300">
+                <div className="flex justify-between py-1 border-b border-stone-300 dark:border-stone-800">
                   <span>Scope:</span>
-                  <span className="font-semibold text-stone-900 uppercase font-mono">{backupScope}</span>
+                  <span className="font-semibold text-stone-900 dark:text-stone-100 uppercase font-mono">{backupScope}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-stone-100">
+                <div className="flex justify-between py-1 border-b border-stone-300 dark:border-stone-800">
                   <span>Components:</span>
-                  <span className="font-semibold text-stone-900">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
                     {backupScope === 'full' ? 'All 17 Foundations' : `${selectedComponents.size} selected`}
                   </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-stone-100">
+                <div className="flex justify-between py-1 border-b border-stone-300 dark:border-stone-800">
                   <span>Encryption:</span>
-                  <span className="font-semibold text-stone-900">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
                     {isEncrypted ? 'AES-256-GCM' : 'Disabled'}
                   </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-stone-100">
+                <div className="flex justify-between py-1 border-b border-stone-300 dark:border-stone-800">
                   <span>Tamper Protection:</span>
-                  <span className="font-semibold text-stone-900">SHA-256 Hashes</span>
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">SHA-256 Hashes</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-stone-100">
+                <div className="flex justify-between py-1 border-b border-stone-300 dark:border-stone-800">
                   <span>Storage Adapter:</span>
-                  <span className="font-semibold text-stone-900">Universal M2 Provider</span>
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">Universal M2 Provider</span>
                 </div>
               </div>
 
               {isCreating && (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-2">
-                  <div className="flex justify-between text-xs font-semibold text-amber-900">
+                <div className="p-3 bg-amber-500/15 dark:bg-amber-950/40 border border-amber-500/50 dark:border-amber-700 rounded-lg space-y-2">
+                  <div className="flex justify-between text-xs font-semibold text-amber-900 dark:text-amber-300">
                     <span>Creating Backup...</span>
                     <span>{creationProgress !== null ? `${creationProgress}%` : ''}</span>
                   </div>
-                  <div className="w-full bg-amber-100 rounded-full h-1.5 overflow-hidden">
+                  <div className="w-full bg-amber-500/20 dark:bg-amber-900/40 rounded-full h-1.5 overflow-hidden">
                     <div
-                      className="bg-amber-600 h-1.5 rounded-full transition-all duration-300"
+                      className="bg-amber-600 dark:bg-amber-400 h-1.5 rounded-full transition-all duration-300"
                       style={{ width: `${creationProgress ?? 0}%` }}
                     />
                   </div>
-                  <div className="text-[11px] text-amber-700 truncate">{creationStage}</div>
+                  <div className="text-[11px] text-amber-800 dark:text-amber-300 truncate">{creationStage}</div>
                 </div>
               )}
 
               <button
                 disabled={isCreating}
                 onClick={handleCreateBackup}
-                className="w-full py-2.5 bg-stone-900 text-white rounded-lg text-xs font-semibold hover:bg-stone-800 disabled:opacity-50 transition-colors flex items-center justify-center space-x-2 shadow-sm"
+                className="w-full py-2.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 disabled:opacity-50 transition-colors flex items-center justify-center space-x-2 shadow-sm"
               >
                 {isCreating ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -689,14 +689,14 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
       {activeSubTab === 'restore' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
-              <h2 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-                <RotateCcw className="w-4 h-4 text-emerald-600" />
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                <RotateCcw className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Select Target Backup Package</span>
               </h2>
 
               {packages.length === 0 ? (
-                <div className="p-6 text-center text-xs text-stone-500 bg-stone-50 rounded-lg border border-dashed border-stone-300">
+                <div className="p-6 text-center text-xs text-stone-600 dark:text-stone-400 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-dashed border-stone-400/60 dark:border-stone-700">
                   No backup packages available in storage. Generate a backup from the Create Backup tab first.
                 </div>
               ) : (
@@ -712,23 +712,23 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                         }}
                         className={`p-3 rounded-lg border cursor-pointer transition-all flex items-center justify-between ${
                           isSelected
-                            ? 'border-stone-900 bg-stone-50 shadow-xs'
-                            : 'border-stone-200 bg-white hover:bg-stone-50/50'
+                            ? 'border-stone-900 dark:border-stone-200 bg-stone-300/75 dark:bg-[#181818] shadow-xs'
+                            : 'border-stone-300 dark:border-stone-800 bg-stone-300/40 dark:bg-[#141414] hover:bg-stone-300/60 dark:hover:bg-[#181818]'
                         }`}
                       >
                         <div className="space-y-1">
                           <div className="flex items-center space-x-2">
-                            <span className="font-semibold text-xs text-stone-900">{pkg.manifest.label}</span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-200 text-stone-700">
+                            <span className="font-semibold text-xs text-stone-900 dark:text-stone-100">{pkg.manifest.label}</span>
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-300/75 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200">
                               {pkg.manifest.packageId}
                             </span>
                             {pkg.manifest.isEncrypted && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold flex items-center gap-1">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-500/40 dark:border-amber-700 font-semibold flex items-center gap-1">
                                 <Lock className="w-2.5 h-2.5" /> Encrypted
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-stone-500 flex items-center space-x-3">
+                          <div className="text-[11px] text-stone-600 dark:text-stone-400 flex items-center space-x-3">
                             <span>v{pkg.manifest.versionMetadata.appVersion}</span>
                             <span>•</span>
                             <span>{pkg.manifest.totalItemCount} items</span>
@@ -745,7 +745,7 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                             setSelectedPackageId(pkg.manifest.packageId);
                             handlePlanRestore();
                           }}
-                          className="px-2.5 py-1 bg-stone-900 text-white text-xs font-semibold rounded hover:bg-stone-800 transition-colors"
+                          className="px-2.5 py-1 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold rounded hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors"
                         >
                           Analyze Plan
                         </button>
@@ -758,19 +758,19 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
 
             {/* Restore Plan Analysis Card */}
             {currentPlan && (
-              <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+              <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>8-Stage Disaster Recovery Lifecycle Plan</span>
                   </h2>
                   <span
-                    className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                    className={`px-2 py-0.5 rounded text-xs font-semibold border ${
                       currentPlan.riskLevel === 'critical'
-                        ? 'bg-rose-100 text-rose-800'
+                        ? 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-600/30 dark:border-rose-800'
                         : currentPlan.riskLevel === 'high'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-amber-500/15 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-500/50 dark:border-amber-700'
+                        : 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-800'
                     }`}
                   >
                     Risk Level: {currentPlan.riskLevel.toUpperCase()}
@@ -778,27 +778,27 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <div className="p-2 bg-stone-50 rounded border border-stone-100">
-                    <span className="text-stone-400 block text-[10px]">Components</span>
-                    <span className="font-semibold text-stone-900">{currentPlan.componentsToRestore.length}</span>
+                  <div className="p-2 bg-stone-300/55 dark:bg-[#181818] rounded border border-stone-400/50 dark:border-stone-700">
+                    <span className="text-stone-500 dark:text-stone-400 block text-[10px]">Components</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">{currentPlan.componentsToRestore.length}</span>
                   </div>
-                  <div className="p-2 bg-stone-50 rounded border border-stone-100">
-                    <span className="text-stone-400 block text-[10px]">Pre-Snapshot</span>
-                    <span className="font-semibold text-stone-900">{currentPlan.requiresPreRestoreSnapshot ? 'Enforced' : 'No'}</span>
+                  <div className="p-2 bg-stone-300/55 dark:bg-[#181818] rounded border border-stone-400/50 dark:border-stone-700">
+                    <span className="text-stone-500 dark:text-stone-400 block text-[10px]">Pre-Snapshot</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">{currentPlan.requiresPreRestoreSnapshot ? 'Enforced' : 'No'}</span>
                   </div>
-                  <div className="p-2 bg-stone-50 rounded border border-stone-100">
-                    <span className="text-stone-400 block text-[10px]">Neural Assessment</span>
-                    <span className="font-semibold text-stone-900">{currentPlan.compatibilityCheck.compatible ? 'Compatible' : 'Mismatch'}</span>
+                  <div className="p-2 bg-stone-300/55 dark:bg-[#181818] rounded border border-stone-400/50 dark:border-stone-700">
+                    <span className="text-stone-500 dark:text-stone-400 block text-[10px]">Neural Assessment</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">{currentPlan.compatibilityCheck.compatible ? 'Compatible' : 'Mismatch'}</span>
                   </div>
-                  <div className="p-2 bg-stone-50 rounded border border-stone-100">
-                    <span className="text-stone-400 block text-[10px]">Rollback Defense</span>
-                    <span className="font-semibold text-emerald-700">5-Stage Atomic</span>
+                  <div className="p-2 bg-stone-300/55 dark:bg-[#181818] rounded border border-stone-400/50 dark:border-stone-700">
+                    <span className="text-stone-500 dark:text-stone-400 block text-[10px]">Rollback Defense</span>
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">5-Stage Atomic</span>
                   </div>
                 </div>
 
                 {/* 8-Stage Pipeline Visualization */}
-                <div className="pt-3 border-t border-stone-100 space-y-2">
-                  <div className="text-xs font-semibold text-stone-800">8-Stage Lifecycle Verification Order:</div>
+                <div className="pt-3 border-t border-stone-300 dark:border-stone-800 space-y-2">
+                  <div className="text-xs font-semibold text-stone-900 dark:text-stone-100">8-Stage Lifecycle Verification Order:</div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
                     {[
                       '1. VALIDATE_PACKAGE',
@@ -810,7 +810,7 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                       '7. RESTORE',
                       '8. VERIFY_HEALTH',
                     ].map((st, i) => (
-                      <div key={st} className="p-1.5 rounded bg-stone-100 text-stone-700 font-mono text-[10px]">
+                      <div key={st} className="p-1.5 rounded bg-stone-300/75 dark:bg-[#181818] text-stone-800 dark:text-stone-200 border border-stone-400/50 dark:border-stone-700 font-mono text-[10px]">
                         {st}
                       </div>
                     ))}
@@ -819,12 +819,12 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
 
                 {/* Simulated Rollback Button for Demonstration */}
                 <div className="pt-2 flex items-center justify-between">
-                  <div className="text-xs text-stone-500">
+                  <div className="text-xs text-stone-600 dark:text-stone-400">
                     Fail-safe rollback automatically protects state if any error occurs.
                   </div>
                   <button
                     onClick={() => handleExecuteRestore(true)}
-                    className="text-xs text-rose-600 hover:text-rose-800 font-medium underline"
+                    className="text-xs text-rose-700 dark:text-rose-400 hover:text-rose-900 dark:hover:text-rose-300 font-medium underline"
                   >
                     Simulate Restore Failure & Atomic Rollback
                   </button>
@@ -837,16 +837,16 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
               <div
                 className={`p-5 rounded-xl border ${
                   restoreResult.success
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                    : 'bg-rose-50 border-rose-200 text-rose-900'
+                    ? 'bg-emerald-500/15 dark:bg-emerald-950/60 border-emerald-600/30 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                    : 'bg-rose-500/15 dark:bg-rose-950/60 border-rose-600/30 dark:border-rose-800 text-rose-900 dark:text-rose-200'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     {restoreResult.success ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <ShieldAlert className="w-5 h-5 text-rose-600" />
+                      <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400" />
                     )}
                     <span className="font-semibold text-sm">
                       {restoreResult.success ? 'Restore Succeeded' : 'Restore Failed & Rolled Back'}
@@ -862,10 +862,10 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                 </p>
 
                 {restoreResult.rollbackReport && (
-                  <div className="mt-3 p-3 bg-white/70 rounded-lg border border-rose-200 text-xs space-y-1">
-                    <div className="font-semibold text-rose-800">Atomic Rollback Execution Log:</div>
-                    <div className="text-[11px] text-stone-600">Snapshot ID: {restoreResult.rollbackReport.snapshotId}</div>
-                    <div className="text-[11px] text-stone-600">
+                  <div className="mt-3 p-3 bg-stone-200/80 dark:bg-[#141414] rounded-lg border border-rose-600/30 dark:border-rose-800 text-xs space-y-1">
+                    <div className="font-semibold text-rose-800 dark:text-rose-300">Atomic Rollback Execution Log:</div>
+                    <div className="text-[11px] text-stone-700 dark:text-stone-300">Snapshot ID: {restoreResult.rollbackReport.snapshotId}</div>
+                    <div className="text-[11px] text-stone-700 dark:text-stone-300">
                       Stages: STOP → ROLLBACK → RESTORE_PREVIOUS_STATE → VERIFY → REPORT
                     </div>
                   </div>
@@ -876,29 +876,29 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
 
           {/* Action Sidebar */}
           <div className="space-y-6">
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
-              <h2 className="text-sm font-semibold text-stone-900">Execution Panel</h2>
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Execution Panel</h2>
 
               {isRestoring && (
-                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg space-y-2">
-                  <div className="flex justify-between text-xs font-semibold text-blue-900">
+                <div className="p-3 bg-blue-500/15 dark:bg-blue-950/60 border border-blue-600/30 dark:border-blue-800 rounded-lg space-y-2">
+                  <div className="flex justify-between text-xs font-semibold text-blue-900 dark:text-blue-200">
                     <span>Disaster Recovery in Progress...</span>
                     <span>{restoreProgress !== null ? `${restoreProgress}%` : ''}</span>
                   </div>
-                  <div className="w-full bg-blue-100 rounded-full h-1.5 overflow-hidden">
+                  <div className="w-full bg-blue-500/20 dark:bg-blue-900/40 rounded-full h-1.5 overflow-hidden">
                     <div
-                      className="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
+                      className="bg-blue-600 dark:bg-blue-400 h-1.5 rounded-full transition-all duration-300"
                       style={{ width: `${restoreProgress ?? 0}%` }}
                     />
                   </div>
-                  <div className="text-[11px] text-blue-700 truncate">{restoreStage}</div>
+                  <div className="text-[11px] text-blue-800 dark:text-blue-300 truncate">{restoreStage}</div>
                 </div>
               )}
 
               <button
                 disabled={!selectedPackageId || isPlanning}
                 onClick={handlePlanRestore}
-                className="w-full py-2 bg-stone-100 text-stone-800 rounded-lg text-xs font-semibold hover:bg-stone-200 disabled:opacity-50 transition-colors flex items-center justify-center space-x-2"
+                className="w-full py-2 bg-stone-300/75 dark:bg-[#181818] text-stone-900 dark:text-stone-100 border border-stone-400/50 dark:border-stone-700 rounded-lg text-xs font-semibold hover:bg-stone-300 dark:hover:bg-stone-800 disabled:opacity-50 transition-colors flex items-center justify-center space-x-2"
               >
                 {isPlanning ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
                 <span>Pre-Validate & Plan Restore</span>
@@ -921,58 +921,58 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
       {activeSubTab === 'storage' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
-              <h2 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-                <HardDrive className="w-4 h-4 text-stone-700" />
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                <HardDrive className="w-4 h-4 text-stone-700 dark:text-stone-300" />
                 <span>Device Storage Adapters</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-lg border border-stone-200 bg-stone-50">
-                  <span className="text-[10px] uppercase font-mono text-stone-400">Adapter 1</span>
-                  <div className="font-semibold text-xs text-stone-800 mt-1">Memory Adapter</div>
-                  <p className="text-[11px] text-stone-500 mt-0.5">Volatile, zero-latency in-memory buffer.</p>
-                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 font-semibold">
+                <div className="p-3 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818]">
+                  <span className="text-[10px] uppercase font-mono text-stone-500 dark:text-stone-400">Adapter 1</span>
+                  <div className="font-semibold text-xs text-stone-900 dark:text-stone-100 mt-1">Memory Adapter</div>
+                  <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">Volatile, zero-latency in-memory buffer.</p>
+                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800 font-semibold">
                     Active
                   </span>
                 </div>
 
-                <div className="p-3 rounded-lg border border-stone-200 bg-stone-50">
-                  <span className="text-[10px] uppercase font-mono text-stone-400">Adapter 2</span>
-                  <div className="font-semibold text-xs text-stone-800 mt-1">Local Storage Adapter</div>
-                  <p className="text-[11px] text-stone-500 mt-0.5">Browser client-side durable quota store.</p>
-                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 font-semibold">
+                <div className="p-3 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818]">
+                  <span className="text-[10px] uppercase font-mono text-stone-500 dark:text-stone-400">Adapter 2</span>
+                  <div className="font-semibold text-xs text-stone-900 dark:text-stone-100 mt-1">Local Storage Adapter</div>
+                  <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">Browser client-side durable quota store.</p>
+                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800 font-semibold">
                     Ready
                   </span>
                 </div>
 
-                <div className="p-3 rounded-lg border border-stone-200 bg-stone-50">
-                  <span className="text-[10px] uppercase font-mono text-stone-400">Adapter 3</span>
-                  <div className="font-semibold text-xs text-stone-800 mt-1">Device File Adapter</div>
-                  <p className="text-[11px] text-stone-500 mt-0.5">Portable .m2pkg portable archive importer.</p>
-                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 font-semibold">
+                <div className="p-3 rounded-lg border border-stone-400/50 dark:border-stone-700 bg-stone-300/55 dark:bg-[#181818]">
+                  <span className="text-[10px] uppercase font-mono text-stone-500 dark:text-stone-400">Adapter 3</span>
+                  <div className="font-semibold text-xs text-stone-900 dark:text-stone-100 mt-1">Device File Adapter</div>
+                  <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">Portable .m2pkg portable archive importer.</p>
+                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800 font-semibold">
                     Ready
                   </span>
                 </div>
               </div>
 
               {storageCapabilities && (
-                <div className="p-4 bg-stone-50 rounded-lg border border-stone-200 space-y-2">
-                  <div className="flex justify-between text-xs font-semibold text-stone-800">
+                <div className="p-4 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-stone-400/50 dark:border-stone-700 space-y-2">
+                  <div className="flex justify-between text-xs font-semibold text-stone-900 dark:text-stone-100">
                     <span>Active Storage Quota</span>
                     <span>
                       {(storageCapabilities.usedBytes / 1024).toFixed(1)} KB / {(storageCapabilities.totalBytes / (1024 * 1024)).toFixed(0)} MB
                     </span>
                   </div>
-                  <div className="w-full bg-stone-200 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-stone-300 dark:bg-stone-800 rounded-full h-2 overflow-hidden">
                     <div
-                      className="bg-stone-900 h-2 rounded-full"
+                      className="bg-stone-900 dark:bg-stone-100 h-2 rounded-full"
                       style={{
                         width: `${Math.max(2, Math.min(100, (storageCapabilities.usedBytes / storageCapabilities.totalBytes) * 100))}%`,
                       }}
                     />
                   </div>
-                  <div className="text-[11px] text-stone-500 flex justify-between">
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400 flex justify-between">
                     <span>Available: {(storageCapabilities.availableBytes / (1024 * 1024)).toFixed(1)} MB</span>
                     <span>Provider: {storageCapabilities.provider}</span>
                   </div>
@@ -981,39 +981,39 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
             </div>
 
             {/* Export / Import Section */}
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
-              <h2 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-                <Download className="w-4 h-4 text-stone-700" />
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+                <Download className="w-4 h-4 text-stone-700 dark:text-stone-300" />
                 <span>Export & Import .m2pkg Archives</span>
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 border border-stone-200 rounded-lg space-y-3">
-                  <div className="text-xs font-semibold text-stone-900 flex items-center space-x-1.5">
-                    <Download className="w-4 h-4 text-amber-600" />
+                <div className="p-4 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg space-y-3">
+                  <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1.5">
+                    <Download className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Export to Device</span>
                   </div>
-                  <p className="text-[11px] text-stone-500 leading-relaxed">
+                  <p className="text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed">
                     Downloads selected package ({selectedPackageId || 'none selected'}) as a standalone signed .m2pkg file.
                   </p>
                   <button
                     disabled={!selectedPackageId}
                     onClick={handleExportJson}
-                    className="w-full py-2 bg-stone-900 text-white rounded text-xs font-semibold hover:bg-stone-800 disabled:opacity-50 transition-colors"
+                    className="w-full py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 disabled:opacity-50 transition-colors"
                   >
                     Export .m2pkg Bundle
                   </button>
                 </div>
 
-                <div className="p-4 border border-stone-200 rounded-lg space-y-3">
-                  <div className="text-xs font-semibold text-stone-900 flex items-center space-x-1.5">
-                    <Upload className="w-4 h-4 text-emerald-600" />
+                <div className="p-4 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg space-y-3">
+                  <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1.5">
+                    <Upload className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>Import Archive</span>
                   </div>
-                  <p className="text-[11px] text-stone-500 leading-relaxed">
+                  <p className="text-[11px] text-stone-600 dark:text-stone-400 leading-relaxed">
                     Upload an external .m2pkg archive file. Manifest and cryptographic signatures will be verified.
                   </p>
-                  <label className="block w-full py-2 bg-stone-100 text-stone-800 text-center rounded text-xs font-semibold hover:bg-stone-200 cursor-pointer transition-colors">
+                  <label className="block w-full py-2 bg-stone-300/75 dark:bg-stone-800 text-stone-900 dark:text-stone-100 border border-stone-400/50 dark:border-stone-700 text-center rounded text-xs font-semibold hover:bg-stone-300 dark:hover:bg-stone-700 cursor-pointer transition-colors">
                     <span>Select .m2pkg File</span>
                     <input
                       type="file"
@@ -1031,15 +1031,15 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
 
       {/* SUB-TAB 4: AUDIT HISTORY */}
       {activeSubTab === 'history' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-4">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-stone-900 flex items-center space-x-2">
-              <Clock className="w-4 h-4 text-stone-600" />
+            <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
+              <Clock className="w-4 h-4 text-stone-700 dark:text-stone-300" />
               <span>Immutable Backup & Disaster Recovery Audit Trail</span>
             </h2>
             <button
               onClick={() => settingsService && loadSystemData(settingsService)}
-              className="text-xs text-stone-600 hover:text-stone-900 flex items-center space-x-1"
+              className="text-xs text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 flex items-center space-x-1"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh</span>
@@ -1047,14 +1047,14 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
           </div>
 
           {history.length === 0 ? (
-            <div className="p-6 text-center text-xs text-stone-500 bg-stone-50 rounded-lg">
+            <div className="p-6 text-center text-xs text-stone-600 dark:text-stone-400 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg">
               No historical operations recorded yet.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-stone-200 text-[11px] font-mono text-stone-400 uppercase">
+                <thead className="bg-stone-300/75 dark:bg-[#111111]">
+                  <tr className="border-b border-stone-300 dark:border-stone-800 text-[11px] font-mono text-stone-600 dark:text-stone-400 uppercase">
                     <th className="py-2.5 px-3">Operation</th>
                     <th className="py-2.5 px-3">Package ID</th>
                     <th className="py-2.5 px-3">Label</th>
@@ -1063,25 +1063,25 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
                     <th className="py-2.5 px-3">Timestamp</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-stone-300/70 dark:divide-stone-800 text-stone-700 dark:text-stone-300">
                   {history.map((h) => (
-                    <tr key={h.id} className="hover:bg-stone-50">
-                      <td className="py-2.5 px-3 font-semibold text-stone-900">
+                    <tr key={h.id} className="hover:bg-stone-300/40 dark:hover:bg-stone-800/40">
+                      <td className="py-2.5 px-3 font-semibold text-stone-900 dark:text-stone-100">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] ${
+                          className={`px-2 py-0.5 rounded text-[10px] border ${
                             h.operationType === 'backup'
-                              ? 'bg-amber-50 text-amber-800'
-                              : 'bg-emerald-50 text-emerald-800'
+                              ? 'bg-amber-500/15 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-500/50 dark:border-amber-700'
+                              : 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-600/30 dark:border-emerald-800'
                           }`}
                         >
                           {h.operationType.toUpperCase()}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-stone-600">{h.packageId}</td>
-                      <td className="py-2.5 px-3 text-stone-800">{h.label}</td>
-                      <td className="py-2.5 px-3 text-stone-600">{h.itemCount} items</td>
-                      <td className="py-2.5 px-3 text-stone-600">{(h.totalSizeBytes / 1024).toFixed(1)} KB</td>
-                      <td className="py-2.5 px-3 text-stone-400 font-mono text-[10px]">
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-stone-700 dark:text-stone-300">{h.packageId}</td>
+                      <td className="py-2.5 px-3 text-stone-900 dark:text-stone-100">{h.label}</td>
+                      <td className="py-2.5 px-3 text-stone-700 dark:text-stone-300">{h.itemCount} items</td>
+                      <td className="py-2.5 px-3 text-stone-700 dark:text-stone-300">{(h.totalSizeBytes / 1024).toFixed(1)} KB</td>
+                      <td className="py-2.5 px-3 text-stone-500 dark:text-stone-400 font-mono text-[10px]">
                         {new Date(h.timestamp).toLocaleString()}
                       </td>
                     </tr>

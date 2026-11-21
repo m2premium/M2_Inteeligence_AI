@@ -226,10 +226,10 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
       </div>
 
       {/* 10-Stage Pipeline Visual Stepper */}
-      <div className="bg-white border border-stone-200 rounded-xl p-4 shadow-sm">
-        <div className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-3 flex items-center justify-between">
+      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-4 shadow-sm">
+        <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider mb-3 flex items-center justify-between">
           <span>Standard 10-Stage Onboarding Pipeline</span>
-          <span className="text-stone-400 font-normal">Strict Zero-Trust Enforcement</span>
+          <span className="text-stone-600 dark:text-stone-400 font-normal">Strict Zero-Trust Enforcement</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-1.5 text-[11px]">
@@ -244,32 +244,32 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
             { step: '8', title: 'TEST', desc: '9-stage suite' },
             { step: '9', title: 'USE', desc: 'Live invocation' },
             { step: '10', title: 'MONITOR', desc: 'Auto-reverify' },
-          ].map((s, idx) => (
+          ].map((s) => (
             <div
               key={s.step}
-              className="p-2 rounded-lg bg-stone-50 border border-stone-200/80 text-center flex flex-col justify-between"
+              className="p-2 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-center flex flex-col justify-between"
             >
-              <div className="w-5 h-5 rounded-full bg-stone-200 text-stone-700 font-bold mx-auto text-[10px] flex items-center justify-center">
+              <div className="w-5 h-5 rounded-full bg-stone-300 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-bold mx-auto text-[10px] flex items-center justify-center">
                 {s.step}
               </div>
-              <div className="font-semibold text-stone-800 mt-1 truncate">{s.title}</div>
-              <div className="text-[9px] text-stone-400 truncate">{s.desc}</div>
+              <div className="font-semibold text-stone-900 dark:text-stone-100 mt-1 truncate">{s.title}</div>
+              <div className="text-[9px] text-stone-600 dark:text-stone-400 truncate">{s.desc}</div>
             </div>
           ))}
         </div>
       </div>
 
       {/* Discovery Workbench Input */}
-      <div className="bg-white border border-stone-200 rounded-xl p-4 shadow-sm space-y-3">
+      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-4 shadow-sm space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
+            <Search className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3 top-3" />
             <input
               type="text"
               value={searchIntent}
               onChange={(e) => setSearchIntent(e.target.value)}
               placeholder="Enter discovery query, intent, or documentation endpoint..."
-              className="w-full pl-9 pr-3 py-2 bg-stone-50 border border-stone-200 rounded-lg text-xs text-stone-800 placeholder-stone-400 focus:outline-hidden focus:ring-1 focus:ring-stone-900"
+              className="w-full pl-9 pr-3 py-2 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden focus:ring-1 focus:ring-stone-700"
             />
           </div>
 
@@ -277,7 +277,7 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as any)}
-              className="text-xs bg-stone-50 border border-stone-200 rounded-lg px-3 py-2 text-stone-700 focus:outline-hidden"
+              className="text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 rounded-lg px-3 py-2 text-stone-900 dark:text-stone-100 focus:outline-hidden"
             >
               <option value="all">All Categories</option>
               <option value="finance">Finance & Stocks</option>
@@ -292,7 +292,7 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
             <button
               onClick={handleDiscover}
               disabled={isDiscovering || !searchIntent.trim()}
-              className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-white dark:text-stone-900 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer disabled:opacity-50"
             >
               <Search className={`w-3.5 h-3.5 ${isDiscovering ? 'animate-spin' : ''}`} />
               <span>{isDiscovering ? 'Discovering...' : 'Discover'}</span>
@@ -312,7 +312,7 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
 
         {/* Status message or feedback */}
         {reverifyMessage && (
-          <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-center justify-between">
+          <div className="p-2.5 rounded-lg bg-indigo-500/15 dark:bg-indigo-950/50 border border-indigo-600/30 dark:border-indigo-800 text-xs text-indigo-900 dark:text-indigo-200 flex items-center justify-between">
             <span className="font-medium">{reverifyMessage}</span>
             <X className="w-3.5 h-3.5 cursor-pointer" onClick={() => setReverifyMessage(null)} />
           </div>
@@ -323,11 +323,11 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Candidate List */}
         <div className="lg:col-span-5 space-y-3">
-          <div className="flex items-center justify-between text-xs font-semibold text-stone-700 px-1">
+          <div className="flex items-center justify-between text-xs font-semibold text-stone-800 dark:text-stone-200 px-1">
             <span>Discovered Candidates ({candidates.length})</span>
             <button
               onClick={refreshCandidates}
-              className="text-stone-400 hover:text-stone-700 transition"
+              className="text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition"
               title="Refresh catalog"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -336,7 +336,7 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
 
           <div className="space-y-2 max-h-[580px] overflow-y-auto pr-1">
             {candidates.length === 0 ? (
-              <div className="p-6 text-center bg-white border border-stone-200 rounded-xl text-xs text-stone-400">
+              <div className="p-6 text-center bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-600 dark:text-stone-400">
                 No API candidates discovered yet. Try searching above or import an OpenAPI spec.
               </div>
             ) : (
@@ -344,17 +344,17 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
                 const isSelected = selectedCandidate?.id === cand.id;
                 const riskBadge =
                   cand.securityRisk === 'LOW'
-                    ? 'bg-emerald-100 text-emerald-800'
+                    ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                     : cand.securityRisk === 'MEDIUM'
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-rose-100 text-rose-800';
+                    ? 'bg-amber-500/15 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                    : 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300';
 
                 const statusBadge =
                   cand.status === 'registered'
-                    ? 'bg-emerald-100 text-emerald-800'
+                    ? 'bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                     : cand.status === 'quarantined'
-                    ? 'bg-rose-100 text-rose-800'
-                    : 'bg-stone-100 text-stone-700';
+                    ? 'bg-rose-500/15 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300'
+                    : 'bg-stone-300 dark:bg-stone-800 text-stone-800 dark:text-stone-300';
 
                 return (
                   <div
@@ -362,15 +362,15 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
                     onClick={() => setSelectedCandidate(cand)}
                     className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-stone-900 text-white border-stone-900 shadow-md'
-                        : 'bg-white text-stone-800 border-stone-200 hover:border-stone-300'
+                        ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100 shadow-md'
+                        : 'bg-stone-200 dark:bg-[#141414] text-stone-900 dark:text-stone-100 border-stone-300 dark:border-stone-800 hover:border-stone-400 dark:hover:border-stone-700'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-xs font-semibold truncate">{cand.name}</div>
                         <div
-                          className={`text-[11px] truncate ${isSelected ? 'text-stone-300' : 'text-stone-500'}`}
+                          className={`text-[11px] truncate ${isSelected ? 'text-stone-300 dark:text-stone-600' : 'text-stone-600 dark:text-stone-400'}`}
                         >
                           {cand.providerName} · {cand.category}
                         </div>
@@ -385,8 +385,8 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-stone-200/40 text-[10px]">
-                      <span className={isSelected ? 'text-stone-300' : 'text-stone-500'}>
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-stone-400/30 dark:border-stone-700/60 text-[10px]">
+                      <span className={isSelected ? 'text-stone-300 dark:text-stone-600' : 'text-stone-600 dark:text-stone-400'}>
                         Trust: {(cand.trustScore * 100).toFixed(0)}% · P95: {cand.latencyP95Ms}ms
                       </span>
                       <span className="font-mono">{cand.protocol}</span>
@@ -401,23 +401,23 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
         {/* Right Column: Selected Candidate Inspector & Pre-Activation Test Suite */}
         <div className="lg:col-span-7 space-y-4">
           {selectedCandidate ? (
-            <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm space-y-5">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-5">
               {/* Header Info */}
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-stone-200">
+              <div className="flex items-start justify-between gap-4 pb-4 border-b border-stone-300 dark:border-stone-800">
                 <div>
                   <div className="flex items-center space-x-2">
-                    <h3 className="text-sm font-bold text-stone-900">{selectedCandidate.name}</h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-stone-100 text-stone-700">
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">{selectedCandidate.name}</h3>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-stone-300 dark:bg-[#181818] text-stone-800 dark:text-stone-300">
                       {selectedCandidate.id}
                     </span>
                   </div>
-                  <p className="text-xs text-stone-500 mt-1">{selectedCandidate.description}</p>
+                  <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">{selectedCandidate.description}</p>
                 </div>
 
                 <div className="flex items-center space-x-2 shrink-0">
                   <button
                     onClick={() => handleReverify(selectedCandidate.id)}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 rounded-lg text-xs transition cursor-pointer"
+                    className="p-1.5 text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 rounded-lg text-xs transition cursor-pointer"
                     title="Re-verify candidate"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -426,12 +426,12 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
                   {selectedCandidate.status !== 'quarantined' ? (
                     <button
                       onClick={() => handleQuarantine(selectedCandidate.id)}
-                      className="px-2.5 py-1 text-xs text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg font-medium transition cursor-pointer"
+                      className="px-2.5 py-1 text-xs text-rose-700 dark:text-rose-300 bg-rose-500/15 dark:bg-rose-950/50 hover:bg-rose-500/25 border border-rose-600/30 dark:border-rose-800 rounded-lg font-medium transition cursor-pointer"
                     >
                       Quarantine
                     </button>
                   ) : (
-                    <span className="text-xs font-semibold text-rose-600">Quarantined</span>
+                    <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">Quarantined</span>
                   )}
 
                   <button
@@ -447,49 +447,49 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
 
               {/* Candidate Metadata Summary */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="p-2.5 rounded-lg bg-stone-50 border border-stone-200">
-                  <div className="text-[10px] text-stone-400">Provider</div>
-                  <div className="font-semibold text-stone-800">{selectedCandidate.providerName}</div>
+                <div className="p-2.5 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700">
+                  <div className="text-[10px] text-stone-600 dark:text-stone-400">Provider</div>
+                  <div className="font-semibold text-stone-900 dark:text-stone-100">{selectedCandidate.providerName}</div>
                 </div>
-                <div className="p-2.5 rounded-lg bg-stone-50 border border-stone-200">
-                  <div className="text-[10px] text-stone-400">Security Risk</div>
-                  <div className="font-semibold text-stone-800 flex items-center space-x-1">
+                <div className="p-2.5 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700">
+                  <div className="text-[10px] text-stone-600 dark:text-stone-400">Security Risk</div>
+                  <div className="font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-1">
                     {selectedCandidate.securityRisk === 'LOW' ? (
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+                      <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                     )}
                     <span>{selectedCandidate.securityRisk}</span>
                   </div>
                 </div>
-                <div className="p-2.5 rounded-lg bg-stone-50 border border-stone-200">
-                  <div className="text-[10px] text-stone-400">Trust Score</div>
-                  <div className="font-semibold text-stone-800">
+                <div className="p-2.5 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700">
+                  <div className="text-[10px] text-stone-600 dark:text-stone-400">Trust Score</div>
+                  <div className="font-semibold text-stone-900 dark:text-stone-100">
                     {(selectedCandidate.trustScore * 100).toFixed(0)}%
                   </div>
                 </div>
-                <div className="p-2.5 rounded-lg bg-stone-50 border border-stone-200">
-                  <div className="text-[10px] text-stone-400">Auth Method</div>
-                  <div className="font-semibold text-stone-800">{selectedCandidate.authType}</div>
+                <div className="p-2.5 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700">
+                  <div className="text-[10px] text-stone-600 dark:text-stone-400">Auth Method</div>
+                  <div className="font-semibold text-stone-900 dark:text-stone-100">{selectedCandidate.authType}</div>
                 </div>
               </div>
 
               {/* Endpoints preview */}
               <div>
-                <div className="text-xs font-semibold text-stone-700 mb-2">Discovered Endpoints</div>
+                <div className="text-xs font-semibold text-stone-800 dark:text-stone-200 mb-2">Discovered Endpoints</div>
                 <div className="space-y-1.5 text-xs">
                   {selectedCandidate.endpoints.map((ep, idx) => (
                     <div
                       key={idx}
-                      className="p-2 rounded-lg bg-stone-50 border border-stone-200 flex items-center justify-between font-mono"
+                      className="p-2 rounded-lg bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 flex items-center justify-between font-mono"
                     >
                       <div className="flex items-center space-x-2">
-                        <span className="px-1.5 py-0.5 rounded bg-stone-200 text-stone-800 font-bold text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-stone-300 dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-bold text-[10px]">
                           {ep.method}
                         </span>
-                        <span className="text-stone-800 text-[11px]">{ep.path}</span>
+                        <span className="text-stone-900 dark:text-stone-100 text-[11px]">{ep.path}</span>
                       </div>
-                      <span className="text-[10px] text-stone-500">{ep.description}</span>
+                      <span className="text-[10px] text-stone-600 dark:text-stone-400">{ep.description}</span>
                     </div>
                   ))}
                 </div>
@@ -497,9 +497,9 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
 
               {/* Pre-Activation 9-Stage Test Suite Inspector */}
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-stone-700 flex items-center justify-between">
+                <div className="text-xs font-semibold text-stone-800 dark:text-stone-200 flex items-center justify-between">
                   <span>Pre-Activation 9-Stage Test Results</span>
-                  <span className="text-[11px] font-normal text-stone-400">Zero unverified activations</span>
+                  <span className="text-[11px] font-normal text-stone-600 dark:text-stone-400">Zero unverified activations</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
@@ -516,13 +516,13 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
                   ].map((step, idx) => (
                     <div
                       key={idx}
-                      className="p-2 rounded-lg bg-emerald-50/50 border border-emerald-200 flex items-center justify-between"
+                      className="p-2 rounded-lg bg-emerald-500/10 dark:bg-emerald-950/35 border border-emerald-600/30 dark:border-emerald-800 flex items-center justify-between"
                     >
                       <div className="flex items-center space-x-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span className="font-medium text-stone-800 truncate">{step.name}</span>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span className="font-medium text-stone-900 dark:text-stone-100 truncate">{step.name}</span>
                       </div>
-                      <span className="text-[10px] font-mono text-stone-500">{step.latency}</span>
+                      <span className="text-[10px] font-mono text-stone-600 dark:text-stone-400">{step.latency}</span>
                     </div>
                   ))}
                 </div>
@@ -533,16 +533,16 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
                 <div
                   className={`p-3.5 rounded-xl border ${
                     pipelineResult.success
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
-                      : 'bg-rose-50 border-rose-200 text-rose-950'
+                      ? 'bg-emerald-500/15 dark:bg-emerald-950/50 border-emerald-600/30 dark:border-emerald-800 text-emerald-950 dark:text-emerald-200'
+                      : 'bg-rose-500/15 dark:bg-rose-950/50 border-rose-600/30 dark:border-rose-800 text-rose-950 dark:text-rose-200'
                   } space-y-2`}
                 >
                   <div className="flex items-center justify-between text-xs font-bold">
                     <div className="flex items-center space-x-1.5">
                       {pipelineResult.success ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       ) : (
-                        <AlertTriangle className="w-4 h-4 text-rose-600" />
+                        <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                       )}
                       <span>
                         {pipelineResult.success
@@ -561,14 +561,14 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
                       : pipelineResult.errorMessage}
                   </p>
 
-                  <div className="text-[10px] font-mono bg-white/60 p-2 rounded-lg border border-black/5">
+                  <div className="text-[10px] font-mono bg-stone-300/60 dark:bg-[#181818] p-2 rounded-lg border border-stone-400/40 dark:border-stone-700">
                     Pipeline Stages: DISCOVERY ✓ → VERIFY ✓ → SECURITY ✓ → SELECT ✓ → PERMISSION ✓ → REGISTER ✓ → CREDENTIAL ✓ → TEST ✓ → ACTIVE ✓
                   </div>
                 </div>
               )}
             </div>
           ) : (
-            <div className="bg-white border border-stone-200 rounded-xl p-8 text-center text-stone-400 text-xs shadow-sm">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-8 text-center text-stone-600 dark:text-stone-400 text-xs shadow-sm">
               Select an API candidate on the left to inspect metadata, view security classification, or run the pre-activation test suite.
             </div>
           )}
@@ -582,21 +582,21 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs"
         >
-          <div className="w-full max-w-lg bg-white rounded-2xl border border-stone-200 shadow-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+          <div className="w-full max-w-lg bg-stone-200 dark:bg-[#141414] rounded-2xl border border-stone-300 dark:border-stone-800 shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-300 dark:border-stone-800">
               <div className="flex items-center space-x-2">
-                <FileCode className="w-5 h-5 text-indigo-600" />
-                <h3 className="text-sm font-semibold text-stone-900">Import OpenAPI / Swagger Spec</h3>
+                <FileCode className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Import OpenAPI / Swagger Spec</h3>
               </div>
               <button
                 onClick={() => setIsOpenApiModalOpen(false)}
-                className="text-stone-400 hover:text-stone-700"
+                className="text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-stone-600 dark:text-stone-400">
               Paste an OpenAPI 3.0 or Swagger 2.0 specification (JSON or YAML format). The engine parses endpoints, generates schemas, and subjects the API to verification and security auditing.
             </p>
 
@@ -614,13 +614,13 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
     }
   }
 }`}
-              className="w-full text-xs font-mono p-3 bg-stone-50 border border-stone-200 rounded-xl focus:outline-hidden focus:ring-1 focus:ring-stone-900"
+              className="w-full text-xs font-mono p-3 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 rounded-xl focus:outline-hidden focus:ring-1 focus:ring-stone-700"
             />
 
             <div className="flex items-center justify-end space-x-2 pt-2">
               <button
                 onClick={() => setIsOpenApiModalOpen(false)}
-                className="px-3 py-1.5 text-xs text-stone-600 hover:bg-stone-100 rounded-lg"
+                className="px-3 py-1.5 text-xs text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800 rounded-lg"
               >
                 Cancel
               </button>

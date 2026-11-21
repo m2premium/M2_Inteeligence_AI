@@ -230,7 +230,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       <aside
         role="dialog"
         aria-label="Navigation Drawer"
-        className="fixed inset-y-0 left-0 z-50 w-[88vw] xs:w-[84vw] sm:w-80 md:w-84 max-w-sm bg-white dark:bg-stone-900 border-r border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-left duration-250 ease-out"
+        className="fixed inset-y-0 left-0 z-50 w-[88vw] xs:w-[84vw] sm:w-80 md:w-84 max-w-sm bg-stone-200 dark:bg-[#141414] text-stone-900 dark:text-stone-100 border-r border-stone-300 dark:border-stone-800 shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-left duration-250 ease-out"
       >
         {/* Drawer Inner Settings Subview (if active) */}
         {isSettingsOpen && (
@@ -245,13 +245,13 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           />
         )}
 
-        {/* Top Header - styled in deep red matching header */}
-        <div className="p-3.5 sm:p-4 border-b border-red-700/70 dark:border-red-800 bg-red-600 dark:bg-red-700 text-white flex items-center justify-between shadow-xs">
+        {/* Top Header - matches main chat header tone */}
+        <div className="p-3.5 sm:p-4 border-b border-stone-300 dark:border-stone-800 bg-stone-300/70 dark:bg-[#111111] text-stone-900 dark:text-stone-100 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-white text-red-700 flex items-center justify-center font-black text-xs shadow-sm">
+            <div className="w-7 h-7 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-black text-xs shadow-sm">
               M2
             </div>
-            <span className="font-semibold text-xs tracking-tight text-white">
+            <span className="font-semibold text-xs tracking-tight text-stone-900 dark:text-stone-100">
               M2 Intelligence AI
             </span>
           </div>
@@ -259,39 +259,39 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           <button
             onClick={onClose}
             aria-label="Close Navigation Drawer"
-            className="p-1.5 text-white/80 hover:text-white rounded-lg hover:bg-red-700/80 transition cursor-pointer"
+            className="p-1.5 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-stone-400/40 dark:hover:bg-stone-800 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Action: New Chat */}
-        <div className="p-3 border-b border-stone-100 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/50">
+        <div className="p-3 border-b border-stone-300/80 dark:border-stone-800">
           <button
             onClick={() => {
               onNewChat();
               onClose();
             }}
-            className="w-full py-2.5 px-3 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs transition cursor-pointer"
+            className="w-full py-2.5 px-3 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 dark:bg-[#1f1f1f] dark:hover:bg-[#2a2a2a] text-white border border-stone-800 dark:border-stone-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs transition cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <Plus className="w-4 h-4" />
               New Chat
             </span>
-            <span className="text-[10px] opacity-80 font-mono bg-red-700/70 px-1.5 py-0.5 rounded">⌘N</span>
+            <span className="text-[10px] opacity-80 font-mono bg-stone-800 dark:bg-stone-700 px-1.5 py-0.5 rounded">⌘N</span>
           </button>
         </div>
 
         {/* Search Chats Input */}
         <div className="px-3 pt-3">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-500 dark:text-stone-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search conversations..."
-              className="w-full pl-8 pr-3 py-1.5 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-lg text-xs text-stone-800 dark:text-stone-200 focus:outline-hidden focus:ring-1 focus:ring-red-500 dark:focus:ring-red-400"
+              className="w-full pl-8 pr-3 py-1.5 bg-stone-300/75 dark:bg-[#1c1c1c] border border-stone-400/60 dark:border-stone-700/80 rounded-lg text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden focus:ring-1 focus:ring-stone-500 dark:focus:ring-stone-400"
             />
             {searchQuery && (
               <button
@@ -309,7 +309,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           {/* Pinned Section */}
           {pinnedList.length > 0 && (
             <div className="space-y-1">
-              <div className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider px-2 flex items-center gap-1.5">
+              <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider px-2 flex items-center gap-1.5">
                 <Pin className="w-3 h-3" />
                 Pinned
               </div>
@@ -343,11 +343,11 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
           {/* Recent Chats Section */}
           <div className="space-y-1">
-            <div className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider px-2">
+            <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider px-2">
               Recent Chats
             </div>
             {recentList.length === 0 ? (
-              <div className="p-3 text-[11px] text-stone-400 italic">No recent chats found</div>
+              <div className="p-3 text-[11px] text-stone-600 dark:text-stone-400 italic">No recent chats found</div>
             ) : (
               <div className="space-y-0.5">
                 {recentList.map((conv) => (
@@ -378,10 +378,10 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           </div>
 
           {/* Archived Section Toggle */}
-          <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
+          <div className="pt-2 border-t border-stone-300/80 dark:border-stone-800">
             <button
               onClick={() => setShowArchived(!showArchived)}
-              className="w-full px-2 py-1.5 text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 text-xs font-medium flex items-center justify-between rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+              className="w-full px-2 py-1.5 text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white text-xs font-medium flex items-center justify-between rounded-lg hover:bg-stone-300/70 dark:hover:bg-[#1e1e1e] transition"
             >
               <span className="flex items-center gap-1.5">
                 <Archive className="w-3.5 h-3.5" />
@@ -395,7 +395,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             {showArchived && (
               <div className="mt-1 space-y-0.5">
                 {archivedList.length === 0 ? (
-                  <div className="p-2 text-[11px] text-stone-400 italic">No archived conversations</div>
+                  <div className="p-2 text-[11px] text-stone-600 dark:text-stone-400 italic">No archived conversations</div>
                 ) : (
                   archivedList.map((conv) => (
                     <ConversationRow
@@ -427,12 +427,12 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
         </div>
 
         {/* Footer: Profile & Responsive Shortcuts */}
-        <div className="p-2.5 border-t border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/50 space-y-2">
+        <div className="p-2.5 border-t border-stone-300 dark:border-stone-800 bg-stone-300/70 dark:bg-[#111111] space-y-2">
           {/* Compact Profile Row */}
           <button
             onClick={() => setIsAccountModalOpen(true)}
             id="navbar-profile-card-btn"
-            className="w-full px-2 py-1.5 hover:bg-stone-200/60 dark:hover:bg-stone-800 rounded-lg flex items-center justify-between transition cursor-pointer text-left"
+            className="w-full px-2.5 py-2 bg-stone-200/80 dark:bg-[#181818] hover:bg-stone-200 dark:hover:bg-[#1f1f1f] border border-stone-400/50 dark:border-stone-800 rounded-xl flex items-center justify-between transition cursor-pointer text-left"
             title="Account Profile & Real-Time Sync"
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -443,18 +443,18 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                 <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
                   {userProfile.name}
                 </div>
-                <div className="text-[10px] text-stone-400 font-mono truncate flex items-center gap-1">
+                <div className="text-[10px] text-stone-600 dark:text-stone-400 font-mono truncate flex items-center gap-1">
                   <span>{userProfile.email || (userProfile.provider === 'guest' ? 'Public Guest' : 'Verified')}</span>
                 </div>
                 {userProfile.email && (
-                  <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <div className="text-[9px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
                     <Cloud className={`w-2.5 h-2.5 ${syncState.status === 'syncing' ? 'animate-bounce' : ''}`} />
                     <span>{syncState.status === 'syncing' ? 'Syncing...' : 'Multi-device sync active'}</span>
                   </div>
                 )}
               </div>
             </div>
-            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded shrink-0">
+            <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded shrink-0">
               {userProfile.tier || 'Free'}
             </span>
           </button>
@@ -465,10 +465,10 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             <button
               onClick={() => setIsSettingsOpen(true)}
               id="navbar-settings-btn"
-              className="px-1.5 sm:px-2 py-2 text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 border border-stone-200 dark:border-stone-700/80 rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs min-h-[40px]"
+              className="px-1.5 sm:px-2 py-2 text-stone-900 dark:text-stone-200 hover:text-stone-950 dark:hover:text-white bg-stone-200/85 dark:bg-[#181818] hover:bg-stone-200 dark:hover:bg-[#222222] border border-stone-400/60 dark:border-stone-700/80 rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs min-h-[40px]"
               title="Open Settings: Themes, Foundation & Layers, AI, Memory, Security"
             >
-              <Settings className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+              <Settings className="w-3.5 h-3.5 text-stone-700 dark:text-stone-400 shrink-0" />
               <span className="truncate">Settings</span>
             </button>
 
@@ -477,10 +477,10 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               id="navbar-reload-app-btn"
               onClick={handleReloadAndOptimize}
               disabled={isReloading}
-              className="px-1.5 sm:px-2 py-2 text-stone-700 dark:text-stone-300 hover:text-emerald-700 dark:hover:text-emerald-300 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-750 border border-stone-200 dark:border-stone-700/80 rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs disabled:opacity-60 min-h-[40px]"
+              className="px-1.5 sm:px-2 py-2 text-stone-900 dark:text-stone-200 hover:text-emerald-800 dark:hover:text-emerald-300 bg-stone-200/85 dark:bg-[#181818] hover:bg-stone-200 dark:hover:bg-[#222222] border border-stone-400/60 dark:border-stone-700/80 rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs disabled:opacity-60 min-h-[40px]"
               title="Refresh and reload the app from initial stage with full system performance optimization"
             >
-              <RotateCcw className={`w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 ${isReloading ? 'animate-spin' : ''}`} />
+              <RotateCcw className={`w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 ${isReloading ? 'animate-spin' : ''}`} />
               <span className="truncate">{isReloading ? 'Reloading...' : 'Reload & Opt'}</span>
             </button>
 
@@ -489,10 +489,10 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               id="navbar-clear-caches-btn"
               onClick={handleClearCaches}
               disabled={isClearingCaches}
-              className="px-1.5 sm:px-2 py-2 text-stone-700 dark:text-stone-300 hover:text-rose-600 dark:hover:text-rose-400 bg-white dark:bg-stone-800 hover:bg-rose-50/50 dark:hover:bg-rose-950/30 border border-stone-200 dark:border-stone-700/80 rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs disabled:opacity-60 min-h-[40px]"
+              className="px-1.5 sm:px-2 py-2 text-stone-900 dark:text-stone-200 hover:text-rose-700 dark:hover:text-rose-400 bg-stone-200/85 dark:bg-[#181818] hover:bg-rose-500/15 dark:hover:bg-rose-950/30 border border-stone-400/60 dark:border-stone-700/80 rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs disabled:opacity-60 min-h-[40px]"
               title="Clear temporary subsystem caches, LRU caches, and vector buffers"
             >
-              <Trash2 className={`w-3.5 h-3.5 text-rose-500 shrink-0 ${isClearingCaches ? 'animate-pulse' : ''}`} />
+              <Trash2 className={`w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0 ${isClearingCaches ? 'animate-pulse' : ''}`} />
               <span className="truncate">{isClearingCaches ? 'Clearing...' : 'Clear Cache'}</span>
             </button>
           </div>
@@ -501,9 +501,9 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           {actionFeedback && (
             <div
               id="navbar-action-feedback"
-              className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] flex items-center gap-1.5 animate-in fade-in"
+              className="px-2 py-1 rounded-lg bg-stone-200 dark:bg-emerald-950/50 border border-emerald-600/40 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] flex items-center gap-1.5 animate-in fade-in"
             >
-              <CheckCircle2 className="w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="w-3 h-3 shrink-0 text-emerald-700 dark:text-emerald-400" />
               <span className="truncate">{actionFeedback}</span>
             </div>
           )}
@@ -561,7 +561,7 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
           e.preventDefault();
           onSaveRename(e);
         }}
-        className="px-2 py-1 flex items-center gap-1 bg-stone-100 dark:bg-stone-800 rounded-lg"
+        className="px-2 py-1 flex items-center gap-1 bg-stone-300/80 dark:bg-[#1c1c1c] rounded-lg"
       >
         <input
           type="text"
@@ -573,13 +573,13 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
               onCancelRename(e as unknown as React.MouseEvent);
             }
           }}
-          className="w-full px-2 py-1 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded text-xs text-stone-900 dark:text-stone-100 outline-none focus:ring-1 focus:ring-emerald-500"
+          className="w-full px-2 py-1 bg-stone-200 dark:bg-[#141414] border border-stone-400/70 dark:border-stone-700 rounded text-xs text-stone-900 dark:text-stone-100 outline-none focus:ring-1 focus:ring-emerald-500"
           placeholder="Conversation title"
         />
         <button
           type="submit"
           title="Save title"
-          className="p-1 text-emerald-600 hover:text-emerald-700 rounded hover:bg-white dark:hover:bg-stone-700"
+          className="p-1 text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 rounded hover:bg-stone-200 dark:hover:bg-stone-700"
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
         </button>
@@ -587,7 +587,7 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
           type="button"
           onClick={onCancelRename}
           title="Cancel"
-          className="p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded hover:bg-white dark:hover:bg-stone-700"
+          className="p-1 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 rounded hover:bg-stone-200 dark:hover:bg-stone-700"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -597,8 +597,8 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
 
   if (isConfirmingDelete) {
     return (
-      <div className="px-2 py-1.5 flex items-center justify-between bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-lg text-xs animate-in fade-in">
-        <span className="text-rose-700 dark:text-rose-300 font-medium text-[11px] truncate mr-2">
+      <div className="px-2 py-1.5 flex items-center justify-between bg-rose-500/15 dark:bg-rose-950/40 border border-rose-500/40 dark:border-rose-900/60 rounded-lg text-xs animate-in fade-in">
+        <span className="text-rose-800 dark:text-rose-300 font-medium text-[11px] truncate mr-2">
           Delete this chat?
         </span>
         <div className="flex items-center gap-1 shrink-0">
@@ -610,7 +610,7 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
           </button>
           <button
             onClick={onCancelDelete}
-            className="px-2 py-0.5 bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-200 rounded text-[11px] transition"
+            className="px-2 py-0.5 bg-stone-300 dark:bg-stone-700 hover:bg-stone-400/60 dark:hover:bg-stone-600 text-stone-800 dark:text-stone-200 rounded text-[11px] transition"
           >
             Cancel
           </button>
@@ -624,12 +624,12 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
       onClick={onSelect}
       className={`group px-2.5 py-1.5 rounded-xl cursor-pointer flex items-center justify-between transition ${
         isActive
-          ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 font-semibold shadow-xs'
-          : 'text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-850 hover:text-stone-900 dark:hover:text-stone-200'
+          ? 'bg-stone-300/95 dark:bg-[#1f1f1f] text-stone-950 dark:text-white border border-stone-400/80 dark:border-stone-700 font-semibold shadow-xs'
+          : 'text-stone-800 dark:text-stone-300 hover:bg-stone-300/65 dark:hover:bg-[#1b1b1b] hover:text-stone-950 dark:hover:text-white'
       }`}
     >
       <div className="flex items-center gap-2 truncate pr-2">
-        <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-red-600 dark:text-red-400' : 'text-stone-400'}`} />
+        <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-stone-900 dark:text-stone-100' : 'text-stone-600 dark:text-stone-400'}`} />
         <span className="truncate text-xs">{conv.title}</span>
       </div>
 
@@ -638,28 +638,28 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
         <button
           onClick={onTogglePin}
           title={conv.pinned ? 'Unpin' : 'Pin to top'}
-          className="p-1 text-stone-400 hover:text-stone-900 dark:hover:text-white rounded hover:bg-stone-200/50 dark:hover:bg-stone-700"
+          className="p-1 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white rounded hover:bg-stone-400/40 dark:hover:bg-stone-700"
         >
           <Pin className={`w-3 h-3 ${conv.pinned ? 'text-emerald-600 fill-emerald-600' : ''}`} />
         </button>
         <button
           onClick={onStartRename}
           title="Rename conversation"
-          className="p-1 text-stone-400 hover:text-stone-900 dark:hover:text-white rounded hover:bg-stone-200/50 dark:hover:bg-stone-700"
+          className="p-1 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white rounded hover:bg-stone-400/40 dark:hover:bg-stone-700"
         >
           <Edit2 className="w-3 h-3" />
         </button>
         <button
           onClick={onToggleArchive}
           title={conv.archived ? 'Unarchive' : 'Archive'}
-          className="p-1 text-stone-400 hover:text-stone-900 dark:hover:text-white rounded hover:bg-stone-200/50 dark:hover:bg-stone-700"
+          className="p-1 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white rounded hover:bg-stone-400/40 dark:hover:bg-stone-700"
         >
           <Archive className="w-3 h-3" />
         </button>
         <button
           onClick={onDeleteClick}
           title="Delete conversation"
-          className="p-1 text-stone-400 hover:text-rose-600 rounded hover:bg-rose-100/50 dark:hover:bg-rose-950/40"
+          className="p-1 text-stone-500 dark:text-stone-400 hover:text-rose-600 rounded hover:bg-rose-500/15 dark:hover:bg-rose-950/40"
         >
           <Trash2 className="w-3 h-3" />
         </button>

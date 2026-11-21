@@ -198,17 +198,17 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
   return (
     <div className="w-full space-y-4 sm:space-y-6 pb-6">
       {/* 1. EXECUTIVE REPORT BANNER */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-6 shadow-xs">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 sm:p-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
-              <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">
+              <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-cyan-500/15 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 border border-cyan-600/30 dark:border-cyan-800">
                 Executive Dashboard Report
               </span>
-              <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
+              <span className="text-[10px] font-mono text-stone-600 dark:text-stone-400">
                 Generated: {new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
               </span>
-              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center space-x-1">
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium flex items-center space-x-1">
                 <CheckCircle2 className="w-3 h-3" />
                 <span>Verified Schema</span>
               </span>
@@ -216,21 +216,21 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
               {spec.title}
             </h1>
-            <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1 max-w-2xl">
+            <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 mt-1 max-w-2xl">
               {userIntent || `Comprehensive analytical evaluation and operational performance report for ${datasetName}.`}
             </p>
           </div>
 
           {/* Analysis View Mode Switcher & Export Actions */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center space-x-1 bg-stone-100 dark:bg-stone-800 p-1 rounded-xl border border-stone-200 dark:border-stone-700">
+            <div className="flex items-center space-x-1 bg-stone-200/80 dark:bg-[#181818] p-1 rounded-xl border border-stone-400/50 dark:border-stone-700">
               <button
                 type="button"
                 onClick={() => setAnalysisMode('pivot')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer ${
                   analysisMode === 'pivot'
-                    ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs ring-1 ring-cyan-500/30'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                    ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                    : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
                 title="Interactive Pivot Table Matrix with customizable Category and Data selection"
               >
@@ -243,8 +243,8 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
                 onClick={() => setAnalysisMode('executive')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer ${
                   analysisMode === 'executive'
-                    ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs ring-1 ring-blue-500/30'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                    ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                    : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
                 title="Executive Overview Visuals & KPI Cards"
               >
@@ -259,14 +259,14 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
               disabled={exportingType !== null}
               className={`px-3 py-1.5 text-xs font-medium rounded-xl transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs ${
                 exportingType === 'png'
-                  ? 'bg-cyan-50 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-200 ring-2 ring-cyan-500'
-                  : 'bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-300'
+                  ? 'bg-cyan-500/15 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-200 ring-2 ring-cyan-500'
+                  : 'bg-stone-200/80 hover:bg-stone-200 dark:bg-[#181818] dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200'
               }`}
             >
               {exportingType === 'png' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-600 dark:text-cyan-400" />
               ) : (
-                <Download className="w-3.5 h-3.5 text-stone-500" />
+                <Download className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
               )}
               <span>{exportingType === 'png' ? 'Exporting...' : 'Export PNG'}</span>
             </button>
@@ -275,14 +275,14 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
               disabled={exportingType !== null}
               className={`px-3 py-1.5 text-xs font-medium rounded-xl transition-all active:scale-95 duration-150 flex items-center space-x-1.5 cursor-pointer shadow-xs ${
                 exportingType === 'csv'
-                  ? 'bg-cyan-50 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-200 ring-2 ring-cyan-500'
-                  : 'bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-300'
+                  ? 'bg-cyan-500/15 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-200 ring-2 ring-cyan-500'
+                  : 'bg-stone-200/80 hover:bg-stone-200 dark:bg-[#181818] dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200'
               }`}
             >
               {exportingType === 'csv' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-600 dark:text-cyan-400" />
               ) : (
-                <FileSpreadsheet className="w-3.5 h-3.5 text-stone-500" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
               )}
               <span>{exportingType === 'csv' ? 'Exporting...' : 'Export CSV'}</span>
             </button>
@@ -340,38 +340,38 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
           {/* 3. EXECUTIVE KPI CARDS */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Metric 1: Record Volume */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-stone-600 dark:text-stone-400 mb-2">
             <span className="text-xs font-medium uppercase tracking-wider">Total Records</span>
-            <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 flex items-center justify-center">
               <Layers className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
             {totalRecords.toLocaleString()}
           </div>
-          <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 flex items-center space-x-1">
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium">100% Ingested</span>
+          <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-1 flex items-center space-x-1">
+            <span className="text-emerald-700 dark:text-emerald-400 font-medium">100% Ingested</span>
             <span>•</span>
             <span>{validationReport?.columnCount || Object.keys(dataRows[0] || {}).length} columns</span>
           </div>
         </div>
 
         {/* Metric 2: Primary Metric Sum */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-stone-600 dark:text-stone-400 mb-2">
             <span className="text-xs font-medium uppercase tracking-wider truncate mr-2">
               Aggregate {primaryNumKey.replace(/_/g, ' ')}
             </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <TrendingUp className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
             {formatNum(sumTotal)}
           </div>
-          <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 flex items-center space-x-1">
-            <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center">
+          <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-1 flex items-center space-x-1">
+            <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center">
               ▲ Primary driver
             </span>
             <span>•</span>
@@ -380,36 +380,36 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
         </div>
 
         {/* Metric 3: Peak Category Leader */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-stone-600 dark:text-stone-400 mb-2">
             <span className="text-xs font-medium uppercase tracking-wider truncate mr-2">Top Performer</span>
-            <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
               <ArrowUpRight className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 truncate" title={topCategoryName}>
             {topCategoryName}
           </div>
-          <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 flex items-center space-x-1">
-            <span className="font-semibold text-stone-700 dark:text-stone-300">{formatNum(maxValue)}</span>
+          <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-1 flex items-center space-x-1">
+            <span className="font-semibold text-stone-800 dark:text-stone-200">{formatNum(maxValue)}</span>
             <span>•</span>
             <span>Avg: {formatNum(avgValue)}</span>
           </div>
         </div>
 
         {/* Metric 4: Data Quality Score */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-stone-600 dark:text-stone-400 mb-2">
             <span className="text-xs font-medium uppercase tracking-wider">Quality Index</span>
-            <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 flex items-center justify-center">
               <ShieldCheck className="w-3.5 h-3.5" />
             </div>
           </div>
           <div className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">
             {qualityScore}%
           </div>
-          <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 flex items-center space-x-1">
-            <span className="text-cyan-600 dark:text-cyan-400 font-medium">Cleanse Verified</span>
+          <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-1 flex items-center space-x-1">
+            <span className="text-cyan-700 dark:text-cyan-400 font-medium">Cleanse Verified</span>
             <span>•</span>
             <span>{validationReport?.missingValuesCount || 0} nulls</span>
           </div>
@@ -419,20 +419,20 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
       {/* 3. MULTI-CHART DASHBOARD GRID */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Panel A: Primary Performance & Trends (2 cols) */}
-        <div className="lg:col-span-2 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-3 border-b border-stone-100 dark:border-stone-800 gap-2">
+        <div className="lg:col-span-2 bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-3 border-b border-stone-300 dark:border-stone-800 gap-2">
             <div>
               <h2 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100">
                 Primary Performance Analysis
               </h2>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400">
+              <p className="text-[11px] text-stone-600 dark:text-stone-400">
                 {primaryNumKey.replace(/_/g, ' ')} distribution across {primaryCatKey}
               </p>
             </div>
 
             {/* In-Panel Quick Chart Type Buttons */}
             {onChartTypeChange && (
-              <div className="flex items-center space-x-1 bg-stone-100 dark:bg-stone-800/80 p-0.5 rounded-lg border border-stone-200 dark:border-stone-700">
+              <div className="flex items-center space-x-1 bg-stone-300/55 dark:bg-[#181818] p-0.5 rounded-lg border border-stone-400/50 dark:border-stone-700">
                 {(['bar', 'line', 'area', 'pie', 'radar', 'scatter'] as ChartType[]).map((cType) => {
                   const isActive = activeChartType === cType;
                   return (
@@ -442,7 +442,7 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
                       className={`px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-md transition cursor-pointer ${
                         isActive
                           ? 'bg-stone-900 dark:bg-cyan-500 text-white dark:text-stone-950 shadow-xs'
-                          : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                          : 'text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100'
                       }`}
                     >
                       {cType}
@@ -457,10 +457,10 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
             <ResponsiveContainer width="100%" height="100%">
               {activeChartType === 'line' ? (
                 <LineChart data={dataRows}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.15} />
-                  <XAxis dataKey={primaryCatKey} stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: '#1c1917', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.2} />
+                  <XAxis dataKey={primaryCatKey} stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={11} />
+                  <YAxis stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={11} />
+                  <Tooltip contentStyle={{ backgroundColor: '#141414', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
                   <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '4px' }} />
                   {activeSeries.map((s, idx) => (
                     <Line
@@ -476,10 +476,10 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
                 </LineChart>
               ) : activeChartType === 'area' ? (
                 <AreaChart data={dataRows}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.15} />
-                  <XAxis dataKey={primaryCatKey} stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: '#1c1917', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.2} />
+                  <XAxis dataKey={primaryCatKey} stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={11} />
+                  <YAxis stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={11} />
+                  <Tooltip contentStyle={{ backgroundColor: '#141414', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
                   {activeSeries.map((s, idx) => (
                     <Area
@@ -495,7 +495,7 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
                 </AreaChart>
               ) : activeChartType === 'pie' ? (
                 <PieChart>
-                  <Tooltip contentStyle={{ backgroundColor: '#1c1917', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
+                  <Tooltip contentStyle={{ backgroundColor: '#141414', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
                   <Pie
                     data={dataRows}
@@ -513,10 +513,10 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
                 </PieChart>
               ) : activeChartType === 'radar' ? (
                 <RadarChart data={dataRows}>
-                  <PolarGrid stroke="#64748b" strokeOpacity={0.25} />
-                  <PolarAngleAxis dataKey={primaryCatKey} stroke="#94a3b8" fontSize={10} />
-                  <PolarRadiusAxis stroke="#64748b" fontSize={10} />
-                  <Tooltip contentStyle={{ backgroundColor: '#1c1917', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
+                  <PolarGrid stroke="#78716c" strokeOpacity={0.25} />
+                  <PolarAngleAxis dataKey={primaryCatKey} stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={10} />
+                  <PolarRadiusAxis stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={10} />
+                  <Tooltip contentStyle={{ backgroundColor: '#141414', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
                   {activeSeries.map((s, idx) => (
                     <Radar
@@ -531,18 +531,18 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
                 </RadarChart>
               ) : activeChartType === 'scatter' ? (
                 <ScatterChart>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.15} />
-                  <XAxis dataKey={primaryCatKey} stroke="#94a3b8" fontSize={11} name="Category" />
-                  <YAxis dataKey={primaryNumKey} stroke="#94a3b8" fontSize={11} name="Value" />
-                  <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ backgroundColor: '#1c1917', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.2} />
+                  <XAxis dataKey={primaryCatKey} stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={11} name="Category" />
+                  <YAxis dataKey={primaryNumKey} stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={11} name="Value" />
+                  <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ backgroundColor: '#141414', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
                   <Scatter name="Points" data={dataRows} fill={palette[0]} />
                 </ScatterChart>
               ) : (
                 <BarChart data={dataRows}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.15} />
-                  <XAxis dataKey={primaryCatKey} stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} />
-                  <Tooltip contentStyle={{ backgroundColor: '#1c1917', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.2} />
+                  <XAxis dataKey={primaryCatKey} stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={11} />
+                  <YAxis stroke="#78716c" tick={{ fill: '#78716c' }} fontSize={11} />
+                  <Tooltip contentStyle={{ backgroundColor: '#141414', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
                   {activeSeries.map((s, idx) => (
                     <Bar
@@ -560,17 +560,17 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
         </div>
 
         {/* Panel B: Category Breakdown & Composition (1 col) */}
-        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-stone-100 dark:border-stone-800">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-stone-300 dark:border-stone-800">
             <div>
               <h2 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100">
                 Composition Share
               </h2>
-              <p className="text-[11px] text-stone-500 dark:text-stone-400">
+              <p className="text-[11px] text-stone-600 dark:text-stone-400">
                 Relative contribution by category
               </p>
             </div>
-            <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
+            <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-stone-300/75 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-stone-700 dark:text-stone-300">
               DONUT
             </span>
           </div>
@@ -578,7 +578,7 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
           <div className="w-full h-[220px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Tooltip contentStyle={{ backgroundColor: '#1c1917', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
+                <Tooltip contentStyle={{ backgroundColor: '#141414', color: '#f5f5f4', borderRadius: '8px', border: '1px solid #44403c', fontSize: '11px' }} />
                 <Pie
                   data={pieData}
                   cx="50%"
@@ -609,7 +609,7 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
                     />
                     <span className="text-stone-700 dark:text-stone-300 truncate">{entry.name}</span>
                   </div>
-                  <span className="font-mono text-stone-500 dark:text-stone-400 shrink-0 font-medium">
+                  <span className="font-mono text-stone-600 dark:text-stone-400 shrink-0 font-medium">
                     {pct}%
                   </span>
                 </div>
@@ -620,60 +620,60 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
       </div>
 
       {/* 4. EXECUTIVE AI ANALYSIS & OBSERVATIONS */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 sm:p-6 shadow-xs">
-        <div className="flex items-center space-x-2 pb-3 mb-4 border-b border-stone-100 dark:border-stone-800">
-          <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 sm:p-6 shadow-xs">
+        <div className="flex items-center space-x-2 pb-3 mb-4 border-b border-stone-300 dark:border-stone-800">
+          <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 flex items-center justify-center">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
             <h2 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100">
               Executive AI Insights & Strategic Synthesis
             </h2>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] text-stone-600 dark:text-stone-400">
               Autonomous findings synthesized from {totalRecords} verified records
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-850/60 border border-stone-200/70 dark:border-stone-800/80">
+          <div className="p-3.5 rounded-xl bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700">
             <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100 mb-1 flex items-center space-x-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-500" />
               <span>Distribution Analysis</span>
             </h3>
-            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+            <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
               <strong>{topCategoryName}</strong> commands the top position with <strong>{formatNum(maxValue)}</strong> in {primaryNumKey.replace(/_/g, ' ')}, demonstrating healthy momentum compared to the dataset mean of {formatNum(avgValue)}.
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-850/60 border border-stone-200/70 dark:border-stone-800/80">
+          <div className="p-3.5 rounded-xl bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700">
             <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100 mb-1 flex items-center space-x-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span>Data Quality & Integrity</span>
             </h3>
-            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+            <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
               Schema validator confirmed <strong>{qualityScore}% data completeness</strong> across {validationReport?.columnCount || 0} recognized columns with {validationReport?.missingValuesCount || 0} null records safely cleansed for accurate visual vector projection.
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-stone-850/60 border border-stone-200/70 dark:border-stone-800/80">
+          <div className="p-3.5 rounded-xl bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700">
             <h3 className="text-xs font-bold text-stone-900 dark:text-stone-100 mb-1 flex items-center space-x-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
               <span>Recommended Next Step</span>
             </h3>
-            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+            <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
               Explore secondary time-series comparisons in <strong>Chart Studio</strong> or drill down into individual row telemetry in the <strong>Data Records Table</strong>.
             </p>
           </div>
         </div>
 
         {/* Quick Navigation Footer */}
-        <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+        <div className="mt-4 pt-3 border-t border-stone-300 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
           <span>Explore granular views:</span>
           <div className="flex items-center space-x-2">
             <button
               onClick={() => onNavigateTab('table')}
-              className="text-cyan-600 dark:text-cyan-400 hover:underline flex items-center space-x-1 font-medium"
+              className="text-cyan-700 dark:text-cyan-400 hover:underline flex items-center space-x-1 font-medium cursor-pointer"
             >
               <TableIcon className="w-3.5 h-3.5" />
               <span>Inspect Raw Records Table ({totalRecords})</span>
@@ -681,7 +681,7 @@ export const DashboardReportView: React.FC<DashboardReportViewProps> = ({
             <span>•</span>
             <button
               onClick={() => onNavigateTab('validation')}
-              className="text-cyan-600 dark:text-cyan-400 hover:underline flex items-center space-x-1 font-medium"
+              className="text-cyan-700 dark:text-cyan-400 hover:underline flex items-center space-x-1 font-medium cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>View Schema Quality Audit</span>

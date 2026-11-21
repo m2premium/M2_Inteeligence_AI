@@ -14,11 +14,14 @@ export interface SystemSettings {
   autoSummarizeLongChats: boolean;
   workingMemoryPruning: boolean;
   maxEpisodicTurns: number;
+  continuousAdaptiveLearning: boolean;
 
   // 3. Knowledge & Research
   multiSourceCrossChecking: boolean;
   minCitationsRequired: number;
   enableLiveWebGrounding: boolean;
+  continuousBackgroundResearch: boolean;
+  researchIntervalMinutes: number;
 
   // 4. Tools & Permissions
   autonomousToolExecution: boolean;
@@ -37,6 +40,7 @@ export interface SystemSettings {
 
   // 7. Updates & Upgrades
   autoCheckForUpdates: boolean;
+  autoApplyUpdates: boolean;
   zeroDowntimeMigration: boolean;
   allowCanaryPreviewFeatures: boolean;
 
@@ -62,10 +66,13 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   autoSummarizeLongChats: true,
   workingMemoryPruning: true,
   maxEpisodicTurns: 30,
+  continuousAdaptiveLearning: true,
 
   multiSourceCrossChecking: true,
   minCitationsRequired: 2,
   enableLiveWebGrounding: true,
+  continuousBackgroundResearch: true,
+  researchIntervalMinutes: 15,
 
   autonomousToolExecution: false,
   sandboxedExecutionMode: true,
@@ -80,6 +87,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   cloudVaultSync: false,
 
   autoCheckForUpdates: true,
+  autoApplyUpdates: true,
   zeroDowntimeMigration: true,
   allowCanaryPreviewFeatures: false,
 
@@ -87,9 +95,9 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   cryptographicProvenanceBadges: true,
   redactSensitivesInDiagnostics: true,
 
-  systemVersion: '2.2.0 (Phase 22 Final)',
-  architectureTier: 'Complete 22-Layer Autonomous System',
-  totalEngineLayers: 22,
+  systemVersion: '2.4.0 (Continuous Intelligence)',
+  architectureTier: 'Complete 24-Layer Autonomous System',
+  totalEngineLayers: 24,
 };
 
 export class SettingsManager {
@@ -155,6 +163,31 @@ export class SettingsManager {
   public updateSettings(partial: Partial<SystemSettings>): void {
     this.settings = { ...this.settings, ...partial };
     this.saveSettings();
+    this.syncContinuousIntelligenceConfig(partial);
+  }
+
+  private syncContinuousIntelligenceConfig(partial: Partial<SystemSettings>): void {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+    const keys = [
+      'continuousAdaptiveLearning',
+      'continuousBackgroundResearch',
+      'autoCheckForUpdates',
+      'autoApplyUpdates',
+      'researchIntervalMinutes',
+    ];
+    if (!keys.some((k) => k in partial)) return;
+
+    fetch('/api/intelligence/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        adaptiveLearningEnabled: this.settings.continuousAdaptiveLearning,
+        backgroundResearchEnabled: this.settings.continuousBackgroundResearch,
+        autoUpdateEnabled: this.settings.autoCheckForUpdates,
+        autoApplyUpdates: this.settings.autoApplyUpdates,
+        researchIntervalMinutes: this.settings.researchIntervalMinutes,
+      }),
+    }).catch(() => {});
   }
 
   public resetToDefaults(): void {

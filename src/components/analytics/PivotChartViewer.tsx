@@ -94,12 +94,12 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
 
   if (matrix.rowKeys.length === 0) {
     return (
-      <div className="p-8 text-center bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl">
-        <BarChart3 className="w-8 h-8 text-stone-400 mx-auto mb-2" />
-        <h4 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+      <div className="p-8 text-center bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl">
+        <BarChart3 className="w-8 h-8 text-stone-500 dark:text-stone-400 mx-auto mb-2" />
+        <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
           No Data to Chart
         </h4>
-        <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+        <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
           Adjust filters to produce chart points.
         </p>
       </div>
@@ -109,9 +109,9 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
   const seriesKeys = matrix.colKeys;
 
   return (
-    <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs space-y-4">
+    <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 shadow-xs space-y-4">
       {/* Chart Type Selector Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-stone-100 dark:border-stone-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-stone-300 dark:border-stone-800">
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
             <BarChart3 className="w-4 h-4" />
@@ -120,14 +120,14 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
             <h3 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100">
               Pivot Chart Projection
             </h3>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] text-stone-600 dark:text-stone-400">
               Visualizing {aggregation} of {valueMetric} grouped by {rowDimension}
             </p>
           </div>
         </div>
 
         {/* Chart Type Toggle Pills */}
-        <div className="flex items-center space-x-1 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-300/75 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl">
           {(['bar', 'line', 'area', 'pie', 'radar', 'scatter'] as PivotChartType[]).map((type) => (
             <button
               key={type}
@@ -135,8 +135,8 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
               onClick={() => setChartType(type)}
               className={`px-2.5 py-1 text-xs font-semibold rounded-lg uppercase tracking-wider transition cursor-pointer ${
                 chartType === type
-                  ? 'bg-white dark:bg-stone-900 text-cyan-600 dark:text-cyan-400 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                  : 'text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-300/70 dark:hover:bg-stone-800/70'
               }`}
             >
               {type}
@@ -150,15 +150,15 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
         <ResponsiveContainer width="100%" height="100%">
           {chartType === 'bar' ? (
             <BarChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey={rowDimension} tick={{ fontSize: 11 }} angle={-25} textAnchor="end" height={50} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.22} />
+              <XAxis dataKey={rowDimension} stroke="#78716c" tick={{ fontSize: 11, fill: '#78716c' }} angle={-25} textAnchor="end" height={50} />
+              <YAxis stroke="#78716c" tick={{ fontSize: 11, fill: '#78716c' }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'rgba(23, 23, 23, 0.9)',
-                  borderColor: 'rgba(255, 255, 255, 0.1)',
+                  backgroundColor: '#141414',
+                  borderColor: '#44403c',
                   borderRadius: '12px',
-                  color: '#fff',
+                  color: '#f5f5f4',
                   fontSize: '12px',
                 }}
               />
@@ -174,15 +174,15 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
             </BarChart>
           ) : chartType === 'line' ? (
             <LineChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey={rowDimension} tick={{ fontSize: 11 }} angle={-25} textAnchor="end" height={50} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.22} />
+              <XAxis dataKey={rowDimension} stroke="#78716c" tick={{ fontSize: 11, fill: '#78716c' }} angle={-25} textAnchor="end" height={50} />
+              <YAxis stroke="#78716c" tick={{ fontSize: 11, fill: '#78716c' }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'rgba(23, 23, 23, 0.9)',
-                  borderColor: 'rgba(255, 255, 255, 0.1)',
+                  backgroundColor: '#141414',
+                  borderColor: '#44403c',
                   borderRadius: '12px',
-                  color: '#fff',
+                  color: '#f5f5f4',
                   fontSize: '12px',
                 }}
               />
@@ -200,15 +200,15 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
             </LineChart>
           ) : chartType === 'area' ? (
             <AreaChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey={rowDimension} tick={{ fontSize: 11 }} angle={-25} textAnchor="end" height={50} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.22} />
+              <XAxis dataKey={rowDimension} stroke="#78716c" tick={{ fontSize: 11, fill: '#78716c' }} angle={-25} textAnchor="end" height={50} />
+              <YAxis stroke="#78716c" tick={{ fontSize: 11, fill: '#78716c' }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'rgba(23, 23, 23, 0.9)',
-                  borderColor: 'rgba(255, 255, 255, 0.1)',
+                  backgroundColor: '#141414',
+                  borderColor: '#44403c',
                   borderRadius: '12px',
-                  color: '#fff',
+                  color: '#f5f5f4',
                   fontSize: '12px',
                 }}
               />
@@ -228,10 +228,10 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
             <PieChart>
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'rgba(23, 23, 23, 0.9)',
-                  borderColor: 'rgba(255, 255, 255, 0.1)',
+                  backgroundColor: '#141414',
+                  borderColor: '#44403c',
                   borderRadius: '12px',
-                  color: '#fff',
+                  color: '#f5f5f4',
                   fontSize: '12px',
                 }}
               />
@@ -254,15 +254,15 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
             </PieChart>
           ) : chartType === 'radar' ? (
             <RadarChart outerRadius={90} data={chartData}>
-              <PolarGrid opacity={0.3} />
-              <PolarAngleAxis dataKey={rowDimension} tick={{ fontSize: 11 }} />
-              <PolarRadiusAxis tick={{ fontSize: 10 }} />
+              <PolarGrid stroke="#78716c" strokeOpacity={0.3} />
+              <PolarAngleAxis dataKey={rowDimension} tick={{ fontSize: 11, fill: '#78716c' }} />
+              <PolarRadiusAxis tick={{ fontSize: 10, fill: '#78716c' }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'rgba(23, 23, 23, 0.9)',
-                  borderColor: 'rgba(255, 255, 255, 0.1)',
+                  backgroundColor: '#141414',
+                  borderColor: '#44403c',
                   borderRadius: '12px',
-                  color: '#fff',
+                  color: '#f5f5f4',
                   fontSize: '12px',
                 }}
               />
@@ -281,15 +281,15 @@ export const PivotChartViewer: React.FC<PivotChartViewerProps> = ({
           ) : (
             /* Scatter chart */
             <ScatterChart margin={{ top: 20, right: 30, left: 10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey={rowDimension} tick={{ fontSize: 11 }} height={50} />
-              <YAxis dataKey="total" tick={{ fontSize: 11 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#78716c" strokeOpacity={0.22} />
+              <XAxis dataKey={rowDimension} stroke="#78716c" tick={{ fontSize: 11, fill: '#78716c' }} height={50} />
+              <YAxis dataKey="total" stroke="#78716c" tick={{ fontSize: 11, fill: '#78716c' }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: 'rgba(23, 23, 23, 0.9)',
-                  borderColor: 'rgba(255, 255, 255, 0.1)',
+                  backgroundColor: '#141414',
+                  borderColor: '#44403c',
                   borderRadius: '12px',
-                  color: '#fff',
+                  color: '#f5f5f4',
                   fontSize: '12px',
                 }}
               />

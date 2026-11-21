@@ -52,7 +52,10 @@ export interface OrchestrationRequest {
   readonly skipMemoryCommit?: boolean;
   readonly history?: readonly { readonly role: string; readonly content: string }[];
   readonly voiceMode?: boolean;
+  readonly thinkHarder?: boolean;
+  readonly activePlugins?: readonly string[];
   readonly onToken?: (fullTextSoFar: string) => void;
+  readonly onStreamChunk?: (update: import('./neural.js').StreamChunkUpdate) => void;
   readonly abortSignal?: AbortSignal;
 }
 
@@ -61,6 +64,8 @@ export interface OrchestrationResult {
   readonly prompt: string;
   readonly status: OrchestrationTaskStatus;
   readonly finalOutput: string;
+  readonly thinkingContent?: string;
+  readonly sources?: readonly import('./neural.js').GroundingSource[];
   readonly primaryEngine: string;
   readonly participatingEngines: readonly string[];
   readonly stagesExecuted: readonly StageExecutionRecord[];

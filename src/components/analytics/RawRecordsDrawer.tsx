@@ -45,15 +45,15 @@ export const RawRecordsDrawer: React.FC<RawRecordsDrawerProps> = ({
   const executionTime = new Date(result.executionTimestamp).toLocaleTimeString();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/60 backdrop-blur-sm">
       <div
-        className="relative w-full max-w-5xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-5xl bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header & Provenance Badge */}
-        <div className="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50/70 dark:bg-stone-950/40">
+        <div className="px-5 py-4 border-b border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
           <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-600/30 dark:border-cyan-800 text-cyan-700 dark:text-cyan-400 flex items-center justify-center">
               <Database className="w-4 h-4" />
             </div>
             <div>
@@ -62,12 +62,12 @@ export const RawRecordsDrawer: React.FC<RawRecordsDrawerProps> = ({
                   Raw Source Records Inspection
                 </h3>
                 {/* Real Data Provenance Badge */}
-                <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
+                <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-950/60 border border-emerald-600/30 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span>● Real Uploaded Data</span>
                 </span>
               </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 {result.sourceDatasetNames.join(', ')} • {result.filteredRows.length.toLocaleString()} matching records
               </p>
             </div>
@@ -76,54 +76,54 @@ export const RawRecordsDrawer: React.FC<RawRecordsDrawerProps> = ({
           <button
             onClick={onClose}
             aria-label="Close raw records drawer"
-            className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-300 dark:hover:bg-stone-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Provenance Details Ribbon */}
-        <div className="px-5 py-2.5 bg-emerald-50/50 dark:bg-emerald-950/20 border-b border-emerald-100 dark:border-emerald-900/30 text-[11px] grid grid-cols-2 sm:grid-cols-4 gap-2 text-stone-700 dark:text-stone-300">
+        <div className="px-5 py-2.5 bg-emerald-500/15 dark:bg-emerald-950/40 border-b border-emerald-600/30 dark:border-emerald-800 text-[11px] grid grid-cols-2 sm:grid-cols-4 gap-2 text-stone-800 dark:text-stone-200">
           <div>
-            <span className="text-stone-400 block">Loaded Records:</span>
+            <span className="text-stone-600 dark:text-stone-400 block">Loaded Records:</span>
             <span className="font-semibold">{result.summary.totalRecordsLoaded.toLocaleString()}</span>
           </div>
           <div>
-            <span className="text-stone-400 block">Filtered Records:</span>
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="text-stone-600 dark:text-stone-400 block">Filtered Records:</span>
+            <span className="font-semibold text-emerald-800 dark:text-emerald-300">
               {result.summary.filteredRecordCount.toLocaleString()}
             </span>
           </div>
           <div>
-            <span className="text-stone-400 block">Active Metric:</span>
+            <span className="text-stone-600 dark:text-stone-400 block">Active Metric:</span>
             <span className="font-semibold">{result.config.aggregation}({result.config.valueMetric})</span>
           </div>
           <div>
-            <span className="text-stone-400 block">Audit Timestamp:</span>
+            <span className="text-stone-600 dark:text-stone-400 block">Audit Timestamp:</span>
             <span className="font-mono">{executionTime}</span>
           </div>
         </div>
 
         {/* Search Input */}
-        <div className="p-3 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900">
+        <div className="p-3 border-b border-stone-300 dark:border-stone-800 bg-stone-200 dark:bg-[#141414]">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-stone-400" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-stone-600 dark:text-stone-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search across all fields in real records..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl text-stone-800 dark:text-stone-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-cyan-500"
             />
           </div>
         </div>
 
         {/* Records Table */}
-        <div className="flex-1 overflow-auto max-h-[60vh]">
+        <div className="flex-1 overflow-auto max-h-[60vh] bg-stone-200 dark:bg-[#141414]">
           <table className="w-full text-left text-xs border-collapse font-mono">
             <thead>
-              <tr className="border-b border-stone-200 dark:border-stone-800 bg-stone-100/90 dark:bg-stone-800/90 text-stone-700 dark:text-stone-300 font-bold sticky top-0 z-10 backdrop-blur-xs font-sans">
-                <th className="py-2.5 px-3 sticky left-0 z-20 bg-stone-100 dark:bg-stone-800 w-14">#</th>
+              <tr className="border-b border-stone-300 dark:border-stone-800 bg-stone-300 dark:bg-[#111111] text-stone-700 dark:text-stone-300 font-bold sticky top-0 z-10 font-sans">
+                <th className="py-2.5 px-3 sticky left-0 z-20 bg-stone-300 dark:bg-[#111111] w-14 border-r border-stone-300 dark:border-stone-800">#</th>
                 {columns.map((col) => (
                   <th key={col} className="py-2.5 px-3 whitespace-nowrap">
                     {col}
@@ -131,13 +131,13 @@ export const RawRecordsDrawer: React.FC<RawRecordsDrawerProps> = ({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100 dark:divide-stone-850">
+            <tbody className="divide-y divide-stone-300/70 dark:divide-stone-800">
               {filteredRows.slice(0, 500).map((row, idx) => (
                 <tr
                   key={idx}
-                  className="hover:bg-cyan-50/40 dark:hover:bg-cyan-950/20 transition-colors"
+                  className="bg-stone-200 dark:bg-[#141414] hover:bg-stone-300/40 dark:hover:bg-stone-800/40 transition-colors"
                 >
-                  <td className="py-2 px-3 text-stone-400 text-[11px] sticky left-0 z-10 bg-inherit border-r border-stone-100 dark:border-stone-850">
+                  <td className="py-2 px-3 text-stone-600 dark:text-stone-400 text-[11px] sticky left-0 z-10 bg-stone-200 dark:bg-[#141414] border-r border-stone-300 dark:border-stone-800">
                     {idx + 1}
                   </td>
                   {columns.map((col) => {
@@ -155,15 +155,15 @@ export const RawRecordsDrawer: React.FC<RawRecordsDrawerProps> = ({
           </table>
 
           {filteredRows.length > 500 && (
-            <div className="p-3 text-center text-xs text-stone-400 border-t border-stone-200 dark:border-stone-800">
+            <div className="p-3 text-center text-xs text-stone-600 dark:text-stone-400 border-t border-stone-300 dark:border-stone-800">
               Showing first 500 records of {filteredRows.length.toLocaleString()} total filtered rows.
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50/50 dark:bg-stone-950/40">
-          <span className="text-xs text-stone-500 dark:text-stone-400">
+        <div className="px-5 py-3 border-t border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
+          <span className="text-xs text-stone-600 dark:text-stone-400">
             Source dataset records authenticated directly from user upload
           </span>
           <button

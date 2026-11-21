@@ -74,6 +74,8 @@ export class PipelineStageCoordinator {
     let primaryEngine = 'ai_core';
     let executionArtifacts: { type: 'code' | 'chart' | 'package' | 'table' | 'diagram' | 'deployment'; data: unknown }[] = [];
     let executionOutputText = '';
+    let thinkingContent: string | undefined = undefined;
+    let groundingSources: readonly import('../contracts/neural.js').GroundingSource[] | undefined = undefined;
     let verified = true;
     let verificationVerdict: 'VERIFIED' | 'FAILED' | 'CONDITIONAL' | 'UNVERIFIED' = 'VERIFIED';
     let recoveryTriggered = false;
@@ -579,10 +581,15 @@ export class PipelineStageCoordinator {
             history: task.request.history,
             attachments: task.request.attachments,
             voiceMode: task.request.voiceMode,
+            thinkHarder: task.request.thinkHarder,
+            activePlugins: task.request.activePlugins,
             onToken: task.request.onToken,
+            onStreamChunk: task.request.onStreamChunk,
             abortSignal,
           });
           aiText = res.text;
+          thinkingContent = res.thinkingContent;
+          groundingSources = res.sources;
           tokenUsage = res.tokenUsage;
         }
         if (knowledge) {
@@ -603,10 +610,15 @@ export class PipelineStageCoordinator {
             history: task.request.history,
             attachments: task.request.attachments,
             voiceMode: task.request.voiceMode,
+            thinkHarder: task.request.thinkHarder,
+            activePlugins: task.request.activePlugins,
             onToken: task.request.onToken,
+            onStreamChunk: task.request.onStreamChunk,
             abortSignal,
           });
           aiText = res.text;
+          thinkingContent = res.thinkingContent;
+          groundingSources = res.sources;
           tokenUsage = res.tokenUsage;
         }
         if (memory) {
@@ -624,10 +636,15 @@ export class PipelineStageCoordinator {
             history: task.request.history,
             attachments: task.request.attachments,
             voiceMode: task.request.voiceMode,
+            thinkHarder: task.request.thinkHarder,
+            activePlugins: task.request.activePlugins,
             onToken: task.request.onToken,
+            onStreamChunk: task.request.onStreamChunk,
             abortSignal,
           });
           executionOutputText = res.text;
+          thinkingContent = res.thinkingContent;
+          groundingSources = res.sources;
           tokenUsage = res.tokenUsage;
         } else {
           executionOutputText = prompt;
@@ -641,10 +658,15 @@ export class PipelineStageCoordinator {
             history: task.request.history,
             attachments: task.request.attachments,
             voiceMode: task.request.voiceMode,
+            thinkHarder: task.request.thinkHarder,
+            activePlugins: task.request.activePlugins,
             onToken: task.request.onToken,
+            onStreamChunk: task.request.onStreamChunk,
             abortSignal,
           });
           executionOutputText = res.text;
+          thinkingContent = res.thinkingContent;
+          groundingSources = res.sources;
           tokenUsage = res.tokenUsage;
         } else {
           executionOutputText = prompt;
@@ -762,6 +784,8 @@ export class PipelineStageCoordinator {
         prompt: task.request.prompt,
         status: 'completed',
         finalOutput: executionOutputText,
+        thinkingContent,
+        sources: groundingSources,
         primaryEngine,
         participatingEngines: Array.from(participatingEngines),
         stagesExecuted,

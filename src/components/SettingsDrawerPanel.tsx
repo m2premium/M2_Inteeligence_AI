@@ -50,8 +50,12 @@ import {
   CheckCircle2,
   ExternalLink,
   MapPin,
+  Plus,
+  RefreshCw,
+  Loader2,
 } from 'lucide-react';
 import { SettingsManager, type SystemSettings } from '../core/settings/SettingsManager.js';
+import { AccountManager } from '../core/auth/AccountManager.js';
 import {
   GlobalThemeManager,
   type GlobalThemeId,
@@ -65,6 +69,54 @@ import {
   reloadAndOptimizeSystem,
   clearAllSystemCaches,
 } from '../core/bootstrap.js';
+
+interface LearnedInsightView {
+  id: string;
+  category: string;
+  content: string;
+  confidence: number;
+  hitCount: number;
+  source: string;
+  updatedAt: number;
+}
+
+interface ResearchBriefView {
+  id: string;
+  topic: string;
+  summary: string;
+  keyFindings: string[];
+  sources: { title: string; uri: string }[];
+  researchedAt: number;
+}
+
+interface UpdateHistoryView {
+  id: string;
+  version: string;
+  knowledgePackVersion: string;
+  title: string;
+  summary: string;
+  appliedAt: number;
+  mode: string;
+}
+
+interface IntelligenceSnapshotView {
+  state: {
+    runtimeVersion: string;
+    knowledgePackVersion: string;
+    autoUpdateEnabled: boolean;
+    autoApplyUpdates: boolean;
+    backgroundResearchEnabled: boolean;
+    adaptiveLearningEnabled: boolean;
+    researchIntervalMinutes: number;
+    lastResearchAt: number | null;
+    lastUpdateCheckAt: number | null;
+    lastUpdateAppliedAt: number | null;
+    researchTopics: string[];
+    updateHistory: UpdateHistoryView[];
+  };
+  insights: LearnedInsightView[];
+  briefs: ResearchBriefView[];
+}
 
 interface SettingsDrawerPanelProps {
   isOpen: boolean;
@@ -105,6 +157,38 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   const [isReloading, setIsReloading] = useState(false);
   const [isClearingCaches, setIsClearingCaches] = useState(false);
   const [opFeedback, setOpFeedback] = useState<string | null>(null);
+  const [intelData, setIntelData] = useState<IntelligenceSnapshotView | null>(null);
+  const [intelBusy, setIntelBusy] = useState<string | null>(null);
+  const [intelMessage, setIntelMessage] = useState<string | null>(null);
+  const [newInsightText, setNewInsightText] = useState('');
+  const [newTopicText, setNewTopicText] = useState('');
+
+  const fetchIntelligenceState = async () => {
+    try {
+      const email = AccountManager.getInstance().getProfile().email || '';
+      const q = email ? `?email=${encodeURIComponent(email)}` : '';
+      const res = await fetch(`/api/intelligence/state${q}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.success && data?.state) {
+          setIntelData({
+            state: data.state,
+            insights: Array.isArray(data.insights) ? data.insights : [],
+            briefs: Array.isArray(data.briefs) ? data.briefs : [],
+          });
+        }
+      }
+    } catch {
+      // Silently preserve existing state
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (['memory', 'knowledge', 'background', 'updates', 'ai'].includes(activeSection)) {
+      fetchIntelligenceState();
+    }
+  }, [isOpen, activeSection]);
 
   const handleReloadAndOptimize = async () => {
     try {
@@ -213,9 +297,9 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   ];
 
   return (
-    <div className="absolute inset-0 z-20 bg-white dark:bg-stone-900 flex flex-col animate-in slide-in-from-right duration-200">
+    <div className="absolute inset-0 z-20 bg-stone-200 dark:bg-[#141414] flex flex-col animate-in slide-in-from-right duration-200">
       {/* Header */}
-      <div className="px-4 py-3.5 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
+      <div className="px-4 py-3.5 border-b border-stone-300 dark:border-stone-800 bg-stone-300/70 dark:bg-[#111111] flex items-center justify-between">
         <button
           onClick={onBack}
           className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
@@ -241,15 +325,15 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
       )}
 
       {/* Navigation Pills */}
-      <div className="flex overflow-x-auto p-2 border-b border-stone-100 dark:border-stone-800 gap-1 scrollbar-none">
+      <div className="flex overflow-x-auto p-2 border-b border-stone-300 dark:border-stone-800 bg-stone-300/50 dark:bg-[#111111] gap-1 scrollbar-none">
         {navItems.map((item) => (
           <button
             key={item.id}
             onClick={() => setActiveSection(item.id)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer ${
               activeSection === item.id
-                ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
-                : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
+                ? 'bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700'
+                : 'text-stone-700 dark:text-stone-400 hover:bg-stone-300 dark:hover:bg-[#1c1c1c]'
             }`}
           >
             {item.icon}
@@ -283,8 +367,8 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                     onClick={() => setTheme(t.id)}
                     className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between relative ${
                       isActive
-                        ? 'border-amber-500/80 bg-stone-50 dark:bg-stone-800/80 shadow-xs ring-1 ring-amber-500/40'
-                        : 'border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 bg-white dark:bg-stone-850'
+                        ? 'border-amber-600/80 dark:border-amber-500/80 bg-stone-300/85 dark:bg-[#1e1e1e] shadow-xs ring-1 ring-amber-500/40'
+                        : 'border-stone-400/60 dark:border-stone-800 hover:border-stone-500 dark:hover:border-stone-700 bg-stone-300/55 dark:bg-[#181818]'
                     }`}
                   >
                     <div className={`h-3 w-full rounded-md bg-gradient-to-r ${t.previewGradient} mb-2.5 opacity-90`} />
@@ -299,15 +383,15 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                         </span>
                       </div>
                       {isActive ? (
-                        <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="text-[10px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-500/20 dark:bg-amber-950/60 px-2 py-0.5 rounded-full flex items-center gap-1">
                           <Check className="w-2.5 h-2.5" />
                           Active
                         </span>
                       ) : (
-                        <span className="text-[10px] text-stone-400">Select</span>
+                        <span className="text-[10px] text-stone-600 dark:text-stone-400">Select</span>
                       )}
                     </div>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
+                    <p className="text-[11px] text-stone-700 dark:text-stone-400 mt-1 leading-relaxed">
                       {t.description}
                     </p>
                   </button>
@@ -316,14 +400,14 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
             </div>
 
             {/* Automatic Text Readability Adjustment Controls */}
-            <div className="pt-4 border-t border-stone-200 dark:border-stone-800 space-y-3.5">
+            <div className="pt-4 border-t border-stone-300 dark:border-stone-800 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-semibold text-stone-900 dark:text-stone-100 text-xs flex items-center gap-1.5">
-                    <Type className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <Type className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                     Automatic Text Adjustment
                   </div>
-                  <div className="text-[11px] text-stone-500">
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">
                     Auto-calibrates contrast, leading, and luminance per theme skin for easy reading
                   </div>
                 </div>
@@ -337,7 +421,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
 
               {/* Readability Mode Selection */}
               <div>
-                <label className="font-medium text-stone-800 dark:text-stone-200 block mb-1">
+                <label className="font-medium text-stone-900 dark:text-stone-200 block mb-1">
                   Text Readability Mode
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -354,12 +438,12 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                         onClick={() => setReadabilityConfig({ mode: mode.id as TextReadabilityMode })}
                         className={`p-2 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${
                           isSelected
-                            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200'
-                            : 'border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+                            ? 'border-emerald-600 bg-emerald-500/15 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200'
+                            : 'border-stone-400/60 dark:border-stone-800 bg-stone-300/55 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-[#222222]'
                         }`}
                       >
                         <span className="font-semibold text-[11px]">{mode.label}</span>
-                        <span className="text-[9px] text-stone-400 dark:text-stone-500 mt-1 leading-tight">
+                        <span className="text-[9px] text-stone-600 dark:text-stone-400 mt-1 leading-tight">
                           {mode.desc}
                         </span>
                       </button>
@@ -370,7 +454,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
 
               {/* Typography Scale Selection */}
               <div>
-                <label className="font-medium text-stone-800 dark:text-stone-200 block mb-1">
+                <label className="font-medium text-stone-900 dark:text-stone-200 block mb-1">
                   Text Scaling
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -387,8 +471,8 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                         onClick={() => setReadabilityConfig({ scale: scale.id as TextScale })}
                         className={`py-1.5 px-2 rounded-lg border text-center text-xs font-medium transition cursor-pointer ${
                           isSelected
-                            ? 'border-stone-900 dark:border-stone-100 bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900'
-                            : 'border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
+                            ? 'border-stone-900 dark:border-stone-600 bg-stone-900 text-white dark:bg-[#242424] dark:text-white'
+                            : 'border-stone-400/60 dark:border-stone-800 bg-stone-300/55 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-[#222222]'
                         }`}
                       >
                         {scale.label}
@@ -399,13 +483,13 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
               </div>
 
               {/* Live Readability Text Preview Box */}
-              <div className="p-3.5 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-850/80 space-y-2">
+              <div className="p-3.5 rounded-xl border border-stone-400/60 dark:border-stone-800 bg-stone-300/60 dark:bg-[#181818] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400 flex items-center gap-1">
-                    <Eye className="w-3 h-3 text-emerald-500" />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400 flex items-center gap-1">
+                    <Eye className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                     Live Readability Preview
                   </span>
-                  <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                  <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                     WCAG AAA Passed
                   </span>
                 </div>
@@ -413,10 +497,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   <h4 className="font-semibold text-stone-950 dark:text-white text-xs">
                     Autonomous Multi-Engine Intelligence v2.3
                   </h4>
-                  <p className="text-[11px] text-stone-700 dark:text-stone-200 leading-relaxed">
+                  <p className="text-[11px] text-stone-800 dark:text-stone-200 leading-relaxed">
                     M2 Intelligence AI automatically calibrates typography, contrast ratios, and optical line spacing for effortless reading across every theme skin.
                   </p>
-                  <div className="font-mono text-[10px] text-stone-500 dark:text-stone-400 pt-1">
+                  <div className="font-mono text-[10px] text-stone-600 dark:text-stone-400 pt-1">
                     Telemetry: 0ms latency · Contrast: {readabilityConfig.mode === 'high_contrast' ? '12.4:1' : '8.6:1'} · Verified
                   </div>
                 </div>
@@ -461,7 +545,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
 
             {/* Foundation Studios Switcher Grid */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+              <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">
                 Foundation Studios Quick Jump
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -473,15 +557,15 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                       onSelectTab?.(studio.tab);
                       onBack();
                     }}
-                    className="p-2 rounded-lg border border-stone-200 dark:border-stone-800 hover:border-emerald-500 dark:hover:border-emerald-600 bg-white dark:bg-stone-850 hover:bg-stone-50 dark:hover:bg-stone-800 text-left transition cursor-pointer flex items-center justify-between group"
+                    className="p-2 rounded-lg border border-stone-400/60 dark:border-stone-800 hover:border-emerald-600 dark:hover:border-emerald-600 bg-stone-300/60 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-[#222222] text-left transition cursor-pointer flex items-center justify-between group"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       {studio.icon}
                       <div className="min-w-0">
-                        <div className="font-semibold text-stone-900 dark:text-stone-100 text-[11px] truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400">
+                        <div className="font-semibold text-stone-900 dark:text-stone-100 text-[11px] truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
                           {studio.label}
                         </div>
-                        <div className="text-[9px] text-stone-400 font-mono">
+                        <div className="text-[9px] text-stone-600 dark:text-stone-400 font-mono">
                           {studio.layer}
                         </div>
                       </div>
@@ -492,26 +576,26 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
             </div>
 
             {/* Complete 23-Layer Registry Matrix */}
-            <div className="space-y-1.5 pt-2 border-t border-stone-200 dark:border-stone-800">
-              <div className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider flex justify-between">
+            <div className="space-y-1.5 pt-2 border-t border-stone-300 dark:border-stone-800">
+              <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider flex justify-between">
                 <span>All 23 Foundation Engine Layers</span>
-                <span className="text-emerald-600 font-mono">100% Passing</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-mono">100% Passing</span>
               </div>
-              <div className="max-h-56 overflow-y-auto space-y-1 p-1 bg-stone-50 dark:bg-stone-850 rounded-xl border border-stone-200 dark:border-stone-800 scrollbar-none">
+              <div className="max-h-56 overflow-y-auto space-y-1 p-1 bg-stone-300/50 dark:bg-[#111111] rounded-xl border border-stone-400/60 dark:border-stone-800 scrollbar-none">
                 {foundationLayers.map((layer) => (
                   <div
                     key={layer.id}
-                    className="p-1.5 rounded-lg bg-white dark:bg-stone-800/80 border border-stone-100 dark:border-stone-750 flex items-center justify-between text-[11px]"
+                    className="p-1.5 rounded-lg bg-stone-200/90 dark:bg-[#181818] border border-stone-300 dark:border-stone-800 flex items-center justify-between text-[11px]"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[10px] font-bold text-stone-400 shrink-0">
+                      <span className="font-mono text-[10px] font-bold text-stone-600 dark:text-stone-400 shrink-0">
                         {layer.id}
                       </span>
-                      <span className="font-medium text-stone-800 dark:text-stone-200 truncate">
+                      <span className="font-medium text-stone-900 dark:text-stone-200 truncate">
                         {layer.name}
                       </span>
                     </div>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0">
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-600/30 dark:border-emerald-800 shrink-0">
                       Verified
                     </span>
                   </div>
@@ -524,25 +608,38 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {/* 2. AI & Intelligence */}
         {activeSection === 'ai' && (
           <div className="space-y-4">
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">AI & Intelligence</h3>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">AI &amp; Intelligence</h3>
             <div className="space-y-3">
               <div>
                 <label className="font-medium block mb-1">Reasoning Tier</label>
                 <select
                   value={settings.aiModelTier}
                   onChange={(e) => update({ aiModelTier: e.target.value as any })}
-                  className="w-full p-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg text-xs"
+                  className="w-full p-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100"
                 >
-                  <option value="deep_reasoning">Deep Neural Reasoning (Autonomous Multi-Step)</option>
+                  <option value="deep_reasoning">Deep Neural Reasoning (Gemini 4 Hydrogen + Fast Fallback)</option>
                   <option value="standard">Standard Balanced Intelligence</option>
                   <option value="fast_flash">Fast Flash Low-Latency</option>
                 </select>
               </div>
 
               <div>
+                <label className="font-medium block mb-1">Response Depth</label>
+                <select
+                  value={settings.reasoningDepth}
+                  onChange={(e) => update({ reasoningDepth: e.target.value as any })}
+                  className="w-full p-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100"
+                >
+                  <option value="concise">Concise (Direct &amp; Crisp)</option>
+                  <option value="balanced">Balanced (ChatGPT-Style Adaptive)</option>
+                  <option value="comprehensive">Comprehensive (In-Depth Analysis)</option>
+                </select>
+              </div>
+
+              <div>
                 <div className="flex justify-between font-medium mb-1">
                   <span>Temperature (Creativity / Focus)</span>
-                  <span>{settings.inferenceTemperature}</span>
+                  <span className="font-mono tabular-nums">{settings.inferenceTemperature}</span>
                 </div>
                 <input
                   type="range"
@@ -555,7 +652,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
+              <div className="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-stone-800">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Neural Activation Caching</div>
                   <div className="text-[11px] text-stone-500">Reuses 384-dim vector embeddings for speed</div>
@@ -564,7 +661,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   type="checkbox"
                   checked={settings.enableNeuralEmbeddingCache}
                   onChange={(e) => update({ enableNeuralEmbeddingCache: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
             </div>
@@ -574,9 +671,24 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {/* 2. Memory & Learning */}
         {activeSection === 'memory' && (
           <div className="space-y-4">
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Memory & Learning</h3>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Memory &amp; Adaptive Learning</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium text-stone-900 dark:text-stone-100">Continuous Adaptive Learning</div>
+                  <div className="text-[11px] text-stone-500">
+                    Learns your preferences, language, and ongoing projects asynchronously after chats
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.continuousAdaptiveLearning}
+                  onChange={(e) => update({ continuousAdaptiveLearning: e.target.checked })}
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-stone-800">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Auto-Summarize Long Chats</div>
                   <div className="text-[11px] text-stone-500">Compacts conversations exceeding 30 turns</div>
@@ -585,11 +697,11 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   type="checkbox"
                   checked={settings.autoSummarizeLongChats}
                   onChange={(e) => update({ autoSummarizeLongChats: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
+              <div className="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-stone-800">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Working Memory Pruning</div>
                   <div className="text-[11px] text-stone-500">Evicts stale working buffers under memory pressure</div>
@@ -598,8 +710,95 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   type="checkbox"
                   checked={settings.workingMemoryPruning}
                   onChange={(e) => update({ workingMemoryPruning: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
+              </div>
+
+              <div className="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
+                    Learned Insights ({intelData?.insights.length ?? 0})
+                  </span>
+                  {intelData && intelData.insights.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const email = AccountManager.getInstance().getProfile().email || '';
+                        const q = email ? `?email=${encodeURIComponent(email)}` : '';
+                        await fetch(`/api/intelligence/learning${q}`, { method: 'DELETE' });
+                        fetchIntelligenceState();
+                      }}
+                      className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newInsightText}
+                    onChange={(e) => setNewInsightText(e.target.value)}
+                    placeholder="Teach AI a preference or fact..."
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-400/70 dark:border-stone-700 bg-stone-300/65 dark:bg-[#181818] text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400"
+                  />
+                  <button
+                    type="button"
+                    disabled={intelBusy === 'add_insight' || newInsightText.trim().length < 4}
+                    onClick={async () => {
+                      setIntelBusy('add_insight');
+                      try {
+                        const email = AccountManager.getInstance().getProfile().email || '';
+                        const res = await fetch('/api/intelligence/learning/add', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ content: newInsightText.trim(), category: 'preference', email }),
+                        });
+                        if (res.ok) {
+                          setNewInsightText('');
+                          await fetchIntelligenceState();
+                        }
+                      } finally {
+                        setIntelBusy(null);
+                      }
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700 text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Save</span>
+                  </button>
+                </div>
+
+                {!intelData || intelData.insights.length === 0 ? (
+                  <p className="text-[11px] text-stone-600 dark:text-stone-400">
+                    No learned insights saved yet. Chat naturally or save a preference above.
+                  </p>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto divide-y divide-stone-300 dark:divide-stone-800 border border-stone-400/60 dark:border-stone-800 rounded-lg">
+                    {intelData.insights.map((ins) => (
+                      <div key={ins.id} className="p-2.5 flex items-start justify-between gap-2 bg-stone-300/55 dark:bg-[#181818]">
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-mono uppercase text-stone-600 dark:text-stone-400">
+                            {ins.category} · {ins.hitCount}x
+                          </div>
+                          <div className="text-xs text-stone-900 dark:text-stone-200 break-words">{ins.content}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await fetch(`/api/intelligence/learning/${encodeURIComponent(ins.id)}`, { method: 'DELETE' });
+                            fetchIntelligenceState();
+                          }}
+                          className="p-1 text-stone-600 dark:text-stone-400 hover:text-rose-600 cursor-pointer shrink-0"
+                          title="Delete learned insight"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -608,9 +807,24 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {/* 3. Knowledge & Research */}
         {activeSection === 'knowledge' && (
           <div className="space-y-4">
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Knowledge & Research</h3>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Knowledge &amp; Live Web Research</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium text-stone-900 dark:text-stone-100">Live Web Grounding (Google Search)</div>
+                  <div className="text-[11px] text-stone-500">
+                    Grounds answers with live web search and verified source citations
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.enableLiveWebGrounding}
+                  onChange={(e) => update({ enableLiveWebGrounding: e.target.checked })}
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-stone-800">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Multi-Source Cross-Checking</div>
                   <div className="text-[11px] text-stone-500">Verifies factual claims across independent sources</div>
@@ -619,21 +833,92 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   type="checkbox"
                   checked={settings.multiSourceCrossChecking}
                   onChange={(e) => update({ multiSourceCrossChecking: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
-                <div>
-                  <div className="font-medium text-stone-900 dark:text-stone-100">Live Web Grounding</div>
-                  <div className="text-[11px] text-stone-500">Grounds technical answers with fresh documentation</div>
+              <div className="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">
+                    Verified Research Briefs ({intelData?.briefs.length ?? 0})
+                  </span>
+                  <button
+                    type="button"
+                    disabled={intelBusy === 'research_run'}
+                    onClick={async () => {
+                      setIntelBusy('research_run');
+                      setIntelMessage('Running live Google Search background research...');
+                      try {
+                        const res = await fetch('/api/intelligence/research/run', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify(newTopicText.trim() ? { topic: newTopicText.trim() } : {}),
+                        });
+                        const data = await res.json();
+                        if (res.ok && data?.success) {
+                          setNewTopicText('');
+                          setIntelMessage(`Research completed: ${data.brief?.topic || 'Topic updated'}`);
+                          await fetchIntelligenceState();
+                        } else {
+                          setIntelMessage(data?.error || 'Research cycle could not complete.');
+                        }
+                      } finally {
+                        setIntelBusy(null);
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 text-[11px] font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  >
+                    {intelBusy === 'research_run' ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3 h-3" />
+                    )}
+                    <span>Research Now</span>
+                  </button>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={settings.enableLiveWebGrounding}
-                  onChange={(e) => update({ enableLiveWebGrounding: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
-                />
+
+                {intelMessage && (
+                  <div className="p-2 rounded-lg border border-stone-400/60 dark:border-stone-700 bg-stone-300/60 dark:bg-[#181818] text-[11px]">
+                    {intelMessage}
+                  </div>
+                )}
+
+                {!intelData || intelData.briefs.length === 0 ? (
+                  <p className="text-[11px] text-stone-600 dark:text-stone-400">
+                    Background research briefs will appear here after the first cycle runs.
+                  </p>
+                ) : (
+                  <div className="max-h-56 overflow-y-auto divide-y divide-stone-300 dark:divide-stone-800 border border-stone-400/60 dark:border-stone-800 rounded-lg">
+                    {intelData.briefs.slice(0, 6).map((b) => (
+                      <div key={b.id} className="p-2.5 space-y-1 bg-stone-300/55 dark:bg-[#181818]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-stone-900 dark:text-stone-100 text-xs truncate">
+                            {b.topic}
+                          </span>
+                          <span className="font-mono tabular-nums text-[10px] text-stone-600 dark:text-stone-400 shrink-0">
+                            {new Date(b.researchedAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-stone-700 dark:text-stone-300 leading-relaxed">{b.summary}</p>
+                        {b.sources && b.sources.length > 0 && (
+                          <div className="flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5">
+                            {b.sources.slice(0, 3).map((s, sIdx) => (
+                              <a
+                                key={sIdx}
+                                href={s.uri}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[10px] text-stone-700 dark:text-stone-400 underline hover:text-stone-950 dark:hover:text-white truncate max-w-[180px]"
+                              >
+                                {s.title || s.uri}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -642,7 +927,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {/* 4. Tools & Permissions */}
         {activeSection === 'tools' && (
           <div className="space-y-4">
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Tools & Permissions</h3>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Tools &amp; Permissions</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
@@ -653,11 +938,11 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   type="checkbox"
                   checked={settings.autonomousToolExecution}
                   onChange={(e) => update({ autonomousToolExecution: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
+              <div className="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-stone-800">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Strict Sandboxed Execution</div>
                   <div className="text-[11px] text-stone-500">Prevents filesystem write operations outside project scope</div>
@@ -666,7 +951,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   type="checkbox"
                   checked={settings.sandboxedExecutionMode}
                   onChange={(e) => update({ sandboxedExecutionMode: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
             </div>
@@ -676,31 +961,124 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {/* 5. Background Activity */}
         {activeSection === 'background' && (
           <div className="space-y-4">
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Background Activity</h3>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Continuous Background Activity</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
+                  <div className="font-medium text-stone-900 dark:text-stone-100">Continuous Background Research</div>
+                  <div className="text-[11px] text-stone-500">
+                    Automatically researches current technology and user topics in the background
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.continuousBackgroundResearch}
+                  onChange={(e) => update({ continuousBackgroundResearch: e.target.checked })}
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <label className="font-medium block mb-1">Research Cycle Interval</label>
+                <select
+                  value={settings.researchIntervalMinutes}
+                  onChange={(e) => update({ researchIntervalMinutes: parseInt(e.target.value, 10) || 15 })}
+                  className="w-full p-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100"
+                >
+                  <option value={15}>Every 15 minutes</option>
+                  <option value={30}>Every 30 minutes</option>
+                  <option value={60}>Every 60 minutes</option>
+                </select>
+              </div>
+
+              <div className="pt-2 border-t border-stone-300 dark:border-stone-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-stone-900 dark:text-stone-100">Tracked Research Topics</span>
+                  <span className="font-mono tabular-nums text-[10px] text-stone-600 dark:text-stone-400">
+                    {intelData?.state.lastResearchAt
+                      ? `Last: ${new Date(intelData.state.lastResearchAt).toLocaleTimeString()}`
+                      : 'Scheduled'}
+                  </span>
+                </div>
+
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newTopicText}
+                    onChange={(e) => setNewTopicText(e.target.value)}
+                    placeholder="Add a research topic (e.g. Next.js 16, AI Agents)..."
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-400/70 dark:border-stone-700 bg-stone-300/65 dark:bg-[#181818] text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400"
+                  />
+                  <button
+                    type="button"
+                    disabled={newTopicText.trim().length < 3}
+                    onClick={async () => {
+                      const topic = newTopicText.trim();
+                      if (!topic) return;
+                      await fetch('/api/intelligence/research/topics', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'add', topic }),
+                      });
+                      setNewTopicText('');
+                      fetchIntelligenceState();
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700 text-xs font-medium inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+
+                {intelData && intelData.state.researchTopics.length > 0 && (
+                  <div className="max-h-36 overflow-y-auto divide-y divide-stone-300 dark:divide-stone-800 border border-stone-400/60 dark:border-stone-800 rounded-lg">
+                    {intelData.state.researchTopics.map((topic, tIdx) => (
+                      <div key={tIdx} className="px-2.5 py-1.5 flex items-center justify-between gap-2 bg-stone-300/55 dark:bg-[#181818]">
+                        <span className="text-[11px] text-stone-800 dark:text-stone-300 truncate">{topic}</span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await fetch('/api/intelligence/research/topics', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ action: 'remove', topic }),
+                            });
+                            fetchIntelligenceState();
+                          }}
+                          className="p-1 text-stone-600 dark:text-stone-400 hover:text-rose-600 cursor-pointer shrink-0"
+                          title="Remove topic"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-stone-300 dark:border-stone-800">
+                <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Background Package Compilation</div>
-                  <div className="text-[11px] text-stone-500">Compiles APK/AAB and ZIP bundles asynchronously</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Compiles APK/AAB and ZIP bundles asynchronously</div>
                 </div>
                 <input
                   type="checkbox"
                   checked={settings.backgroundPackageBuilding}
                   onChange={(e) => update({ backgroundPackageBuilding: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
+              <div className="flex items-center justify-between pt-2 border-t border-stone-300 dark:border-stone-800">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Offline Task Synchronization</div>
-                  <div className="text-[11px] text-stone-500">Replays queued tasks on reconnection automatically</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Replays queued tasks on reconnection automatically</div>
                 </div>
                 <input
                   type="checkbox"
                   checked={settings.autoOfflineQueueSync}
                   onChange={(e) => update({ autoOfflineQueueSync: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
             </div>
@@ -710,18 +1088,18 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {/* 6. Backup & Restore */}
         {activeSection === 'backup' && (
           <div className="space-y-4">
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Backup & Restore</h3>
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Backup &amp; Restore</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Auto Differential Backup</div>
-                  <div className="text-[11px] text-stone-500">Creates SHA-256 delta snapshots after critical updates</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Creates SHA-256 delta snapshots after critical updates</div>
                 </div>
                 <input
                   type="checkbox"
                   checked={settings.autoDifferentialBackup}
                   onChange={(e) => update({ autoDifferentialBackup: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
 
@@ -733,7 +1111,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   max="365"
                   value={settings.backupRetentionDays}
                   onChange={(e) => update({ backupRetentionDays: parseInt(e.target.value) || 30 })}
-                  className="w-full p-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-lg text-xs"
+                  className="w-full p-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100"
                 />
               </div>
             </div>
@@ -743,33 +1121,133 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {/* 7. Updates & Upgrades */}
         {activeSection === 'updates' && (
           <div className="space-y-4">
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Updates & Upgrades</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Continuous Updates &amp; Upgrades</h3>
+              <button
+                type="button"
+                disabled={intelBusy === 'update_check'}
+                onClick={async () => {
+                  setIntelBusy('update_check');
+                  setIntelMessage('Checking & syncing latest knowledge pack...');
+                  try {
+                    const res = await fetch('/api/intelligence/updates/check', { method: 'POST' });
+                    const data = await res.json();
+                    if (res.ok && data?.success) {
+                      setIntelMessage(
+                        data.applied
+                          ? `Updated to Knowledge Pack ${data.state?.knowledgePackVersion}`
+                          : 'System and knowledge pack are already up to date.'
+                      );
+                      await fetchIntelligenceState();
+                    } else {
+                      setIntelMessage(data?.error || 'Update check failed.');
+                    }
+                  } finally {
+                    setIntelBusy(null);
+                  }
+                }}
+                className="px-2.5 py-1 rounded-lg bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700 text-[11px] font-medium inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                {intelBusy === 'update_check' ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-3 h-3" />
+                )}
+                <span>Check Now</span>
+              </button>
+            </div>
+
+            {intelData && (
+              <div className="p-3 rounded-lg border border-stone-400/60 dark:border-stone-800 bg-stone-300/55 dark:bg-[#181818] space-y-1.5">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-stone-600 dark:text-stone-400">Runtime Version</span>
+                  <span className="font-mono tabular-nums font-semibold text-stone-900 dark:text-stone-100">
+                    v{intelData.state.runtimeVersion}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-stone-600 dark:text-stone-400">Knowledge Pack</span>
+                  <span className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                    {intelData.state.knowledgePackVersion}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-stone-600 dark:text-stone-400">Last Checked</span>
+                  <span className="font-mono tabular-nums text-stone-800 dark:text-stone-300">
+                    {intelData.state.lastUpdateCheckAt
+                      ? new Date(intelData.state.lastUpdateCheckAt).toLocaleString()
+                      : 'Pending initial check'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {intelMessage && (
+              <div className="p-2 rounded-lg border border-stone-400/60 dark:border-stone-700 bg-stone-300/60 dark:bg-[#181818] text-[11px]">
+                {intelMessage}
+              </div>
+            )}
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="font-medium text-stone-900 dark:text-stone-100">Zero-Downtime Live Migration</div>
-                  <div className="text-[11px] text-stone-500">Seamless schema migrations with automatic fallback</div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={settings.zeroDowntimeMigration}
-                  onChange={(e) => update({ zeroDowntimeMigration: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
-                />
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
-                <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Auto Check For Updates</div>
-                  <div className="text-[11px] text-stone-500">Periodic checks for foundation layer improvements</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Continuously monitors for knowledge and model updates</div>
                 </div>
                 <input
                   type="checkbox"
                   checked={settings.autoCheckForUpdates}
                   onChange={(e) => update({ autoCheckForUpdates: e.target.checked })}
-                  className="w-4 h-4 accent-emerald-600 rounded"
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
                 />
               </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-stone-300 dark:border-stone-800">
+                <div>
+                  <div className="font-medium text-stone-900 dark:text-stone-100">Auto-Apply Continuous Updates</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Automatically installs non-breaking updates to stay current</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.autoApplyUpdates}
+                  onChange={(e) => update({ autoApplyUpdates: e.target.checked })}
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-stone-300 dark:border-stone-800">
+                <div>
+                  <div className="font-medium text-stone-900 dark:text-stone-100">Zero-Downtime Live Migration</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Seamless schema migrations with automatic fallback</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.zeroDowntimeMigration}
+                  onChange={(e) => update({ zeroDowntimeMigration: e.target.checked })}
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                />
+              </div>
+
+              {intelData && intelData.state.updateHistory.length > 0 && (
+                <div className="pt-2 border-t border-stone-300 dark:border-stone-800 space-y-1.5">
+                  <div className="font-medium text-stone-900 dark:text-stone-100 text-[11px]">Recent Update Log</div>
+                  <div className="max-h-40 overflow-y-auto divide-y divide-stone-300 dark:divide-stone-800 border border-stone-400/60 dark:border-stone-800 rounded-lg">
+                    {intelData.state.updateHistory.slice(0, 5).map((upd) => (
+                      <div key={upd.id} className="p-2 bg-stone-300/55 dark:bg-[#181818] space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-stone-900 dark:text-stone-100 text-[11px] truncate">
+                            {upd.title}
+                          </span>
+                          <span className="font-mono tabular-nums text-[10px] text-stone-600 dark:text-stone-400 shrink-0">
+                            {upd.mode}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-stone-700 dark:text-stone-400 leading-snug">{upd.summary}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -782,7 +1260,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Strict Policy Verification</div>
-                  <div className="text-[11px] text-stone-500">Validates all requests through Permission & Policy (Layer 04)</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Validates all requests through Permission & Policy (Layer 04)</div>
                 </div>
                 <input
                   type="checkbox"
@@ -792,10 +1270,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
+              <div className="flex items-center justify-between pt-2 border-t border-stone-300 dark:border-stone-800">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Cryptographic Provenance Badges</div>
-                  <div className="text-[11px] text-stone-500">Labels verified AI outputs and audit chains</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Labels verified AI outputs and audit chains</div>
                 </div>
                 <input
                   type="checkbox"
@@ -805,10 +1283,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800">
+              <div className="flex items-center justify-between pt-2 border-t border-stone-300 dark:border-stone-800">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Redact Diagnostics Data</div>
-                  <div className="text-[11px] text-stone-500">Strips keys, authorization tokens, and private paths</div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">Strips keys, authorization tokens, and private paths</div>
                 </div>
                 <input
                   type="checkbox"
@@ -825,33 +1303,57 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {activeSection === 'about' && (
           <div className="space-y-4">
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">About M2 Intelligence AI</h3>
-            <div className="p-3 bg-stone-50 dark:bg-stone-800/50 rounded-xl space-y-2 border border-stone-200 dark:border-stone-700">
+            <div className="p-3 bg-stone-300/60 dark:bg-[#181818] rounded-xl space-y-2 border border-stone-400/60 dark:border-stone-700">
               <div className="flex justify-between">
-                <span className="text-stone-500">System Version</span>
+                <span className="text-stone-600 dark:text-stone-400">Founder &amp; Owner</span>
+                <span className="font-semibold text-stone-900 dark:text-stone-100">
+                  M2 Master
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-600 dark:text-stone-400">Organization</span>
+                <span className="font-semibold text-stone-900 dark:text-stone-100">
+                  M2 Master Software
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-600 dark:text-stone-400">Location</span>
+                <span className="font-medium text-stone-900 dark:text-stone-100 text-right">
+                  Birnin Ruwa, Talata Mafara, Zamfara, Nigeria
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-600 dark:text-stone-400">Contact</span>
+                <span className="font-mono text-[11px] font-medium text-stone-900 dark:text-stone-100">
+                  m2premium.bus@gmail.com
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-600 dark:text-stone-400">System Version</span>
                 <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
                   {settings.systemVersion}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-stone-500">Active Layers</span>
+                <span className="text-stone-600 dark:text-stone-400">Active Layers</span>
                 <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
                   {settings.totalEngineLayers} Foundation Engines
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-stone-500">Architecture</span>
+                <span className="text-stone-600 dark:text-stone-400">Architecture</span>
                 <span className="font-semibold text-stone-900 dark:text-stone-100">
                   Autonomous Multi-Engine Stack
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-stone-500">Verification</span>
-                <span className="text-emerald-600 font-semibold">100% Passing (52/52 checks)</span>
+                <span className="text-stone-600 dark:text-stone-400">Verification</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">100% Passing (52/52 checks)</span>
               </div>
             </div>
 
             {/* Quick Actions: Reload & Optimization, Clear Caches */}
-            <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-2">
+            <div className="pt-2 border-t border-stone-300 dark:border-stone-800 space-y-2">
               <h4 className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                 System Reset & Cache Management
               </h4>
@@ -859,7 +1361,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 <button
                   onClick={handleReloadAndOptimize}
                   disabled={isReloading}
-                  className="p-2 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  className="p-2 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-[#222222] border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-200 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                   title="Reload from initial stage and optimize"
                 >
                   <RotateCcw className={`w-3.5 h-3.5 ${isReloading ? 'animate-spin' : ''}`} />
@@ -868,7 +1370,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 <button
                   onClick={handleClearCaches}
                   disabled={isClearingCaches}
-                  className="p-2 bg-stone-100 dark:bg-stone-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-stone-800 dark:text-stone-200 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  className="p-2 bg-stone-300/75 dark:bg-[#181818] hover:bg-rose-500/15 dark:hover:bg-rose-950/40 border border-stone-400/60 dark:border-stone-700 text-stone-900 dark:text-stone-200 hover:text-rose-700 dark:hover:text-rose-400 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                   title="Clear all system caches"
                 >
                   <Trash2 className={`w-3.5 h-3.5 ${isClearingCaches ? 'animate-pulse' : ''}`} />
@@ -876,7 +1378,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 </button>
               </div>
               {opFeedback && (
-                <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px]">
+                <div className="p-2 rounded-lg bg-emerald-500/15 dark:bg-emerald-950/40 border border-emerald-600/40 dark:border-emerald-800 text-emerald-900 dark:text-emerald-300 text-[11px]">
                   {opFeedback}
                 </div>
               )}

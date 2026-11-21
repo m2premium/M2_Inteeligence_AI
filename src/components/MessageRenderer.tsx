@@ -18,10 +18,20 @@ import {
   VolumeX,
   ShieldAlert,
   Pencil,
+  ChevronDown,
+  ChevronRight,
+  Sparkles,
+  ExternalLink,
+  Globe,
+  Terminal,
 } from 'lucide-react';
+import type { GroundingSource } from '../core/contracts/neural.js';
 
 interface MessageRendererProps {
   content: string;
+  thinkingContent?: string;
+  sources?: readonly GroundingSource[];
+  isThinking?: boolean;
   isUser: boolean;
   isStreaming?: boolean;
   onExpandVisualization?: (type: 'code' | 'table' | 'json', content: string, title: string) => void;
@@ -31,8 +41,76 @@ interface MessageRendererProps {
   onEdit?: () => void;
 }
 
+function isCmdInstructionBlock(language: string, body: string): boolean {
+  const lang = language.toLowerCase().trim();
+  if (lang === 'm2cmd' || lang === 'cmd-instruction') return true;
+  if (lang === 'cmd' || lang === 'command') {
+    const trimmed = body.trim();
+    return (
+      /\bM2-CMD-/i.test(trimmed) ||
+      /^\*\*[^*\n]+\*\*/.test(trimmed) ||
+      /^#{1,3}\s+/.test(trimmed) ||
+      /^(?:target\s+)?version\s*[:\-]/im.test(trimmed) ||
+      /\bread[- ]only verification\b/i.test(trimmed) ||
+      trimmed.split('\n').length >= 4
+    );
+  }
+  return false;
+}
+
+function parseCmdInstructionMeta(rawBody: string): {
+  heading: string;
+  version: string;
+  bodyText: string;
+} {
+  const lines = rawBody.split('\n');
+  let heading = 'CMD Instruction';
+  let version = 'v1.0.0';
+  const remainingLines: string[] = [];
+  let foundHeading = false;
+  let foundVersion = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    const trimmed = rawLine.trim();
+
+    if (!foundHeading && trimmed.length > 0 && !/^(?:target\s+)?version\s*[:\-]/i.test(trimmed)) {
+      const cleanedTitle = trimmed
+        .replace(/^#{1,6}\s*/, '')
+        .replace(/^\*\*|\*\*$/g, '')
+        .replace(/^`|`$/g, '')
+        .trim();
+      if (cleanedTitle.length > 0) {
+        heading = cleanedTitle;
+        foundHeading = true;
+        continue;
+      }
+    }
+
+    if (!foundVersion) {
+      const verMatch = trimmed.match(/^(?:\*\*)?(?:target\s+)?version(?:\*\*)?\s*[:\-]\s*(.+)$/i);
+      if (verMatch) {
+        version = verMatch[1].replace(/\*\*/g, '').trim() || 'v1.0.0';
+        foundVersion = true;
+        continue;
+      }
+    }
+
+    remainingLines.push(rawLine);
+  }
+
+  return {
+    heading,
+    version,
+    bodyText: remainingLines.join('\n').trim(),
+  };
+}
+
 const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   content,
+  thinkingContent,
+  sources,
+  isThinking,
   isUser,
   isStreaming,
   onExpandVisualization,
@@ -44,6 +122,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
   const [copiedResponse, setCopiedResponse] = useState(false);
   const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
+  const [isThoughtOpen, setIsThoughtOpen] = useState(true);
 
   const handleCopyCode = (text: string, idx: number) => {
     navigator.clipboard?.writeText(text);
@@ -85,28 +164,86 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
     );
   }
 
-  // Parse code blocks (```lang ... ```)
-  const codeBlockRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
-  const elements: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let blockIndex = 0;
+  const renderFenceBlock = (language: string, codeContent: string, currentIdx: number) => {
+    if (isCmdInstructionBlock(language, codeContent)) {
+      const { heading, version, bodyText } = parseCmdInstructionMeta(codeContent);
+      const isCopied = copiedCodeIdx === currentIdx;
 
-  while ((match = codeBlockRegex.exec(content)) !== null) {
-    if (match.index > lastIndex) {
-      const textChunk = content.substring(lastIndex, match.index);
-      elements.push(
-        <FormattedText key={`txt-${blockIndex}`} text={textChunk} isUser={isUser} onExpand={onExpandVisualization} />
+      return (
+        <div
+          key={`cmd-card-${currentIdx}`}
+          className="my-3.5 rounded-2xl overflow-hidden border border-stone-300 dark:border-stone-700/80 bg-stone-100/95 dark:bg-[#171717] shadow-sm max-w-full"
+        >
+          {/* Distinct CMD Instruction Top Bar with Circular Indicator & Copy Action */}
+          <div className="px-4 py-3 bg-stone-200/85 dark:bg-[#121212] border-b border-stone-300/90 dark:border-stone-800 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className="w-8 h-8 rounded-full border border-stone-400/70 dark:border-stone-600/80 bg-stone-100 dark:bg-[#222222] text-stone-900 dark:text-stone-100 flex items-center justify-center shrink-0"
+              >
+                <Terminal className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h4 className="text-sm sm:text-[15px] font-bold text-stone-950 dark:text-white tracking-tight truncate">
+                  {heading}
+                </h4>
+                <div className="flex items-center gap-1.5 text-[11px] text-stone-600 dark:text-stone-400 font-mono">
+                  <span>CMD Instruction</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{version}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleCopyCode(codeContent, currentIdx)}
+                className="px-2.5 py-1.5 rounded-lg bg-stone-300/70 hover:bg-stone-300 dark:bg-[#242424] dark:hover:bg-[#2f2f2f] border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 inline-flex items-center gap-1.5 transition cursor-pointer text-xs font-medium"
+                title="Copy CMD instruction"
+                aria-label="Copy CMD instruction"
+              >
+                {isCopied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 shrink-0" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+              {onExpandVisualization && (
+                <button
+                  type="button"
+                  onClick={() => onExpandVisualization('code', codeContent, heading)}
+                  title="Expand CMD instruction"
+                  aria-label="Expand CMD instruction"
+                  className="p-1.5 rounded-lg hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] text-stone-600 dark:text-stone-300 transition cursor-pointer"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Formatted Step-by-Step CMD Instruction Body */}
+          <div className="p-4 sm:p-5 text-sm text-stone-800 dark:text-stone-100">
+            {bodyText ? (
+              <FormattedText text={bodyText} isUser={false} onExpand={onExpandVisualization} />
+            ) : (
+              <p className="text-xs text-stone-500 dark:text-stone-400 italic">Preparing instruction steps...</p>
+            )}
+          </div>
+        </div>
       );
     }
 
-    const language = match[1] || 'code';
-    const codeContent = match[2].trim();
-    const currentIdx = blockIndex;
-
-    elements.push(
+    return (
       <div
-        key={`code-block-${blockIndex}`}
+        key={`code-block-${currentIdx}`}
         className="my-3.5 rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-950 text-stone-100 font-mono text-xs max-w-full"
       >
         <div className="px-3.5 py-2 bg-stone-900 border-b border-stone-800 flex items-center justify-between text-[11px] text-stone-400">
@@ -150,6 +287,28 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
         </pre>
       </div>
     );
+  };
+
+  // Parse fenced code & CMD blocks (handles both completed fences and open trailing fence during streaming)
+  const codeBlockRegex = isStreaming
+    ? /```([a-zA-Z0-9_-]*)\n([\s\S]*?)(?:```|$)/g
+    : /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+  const elements: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let blockIndex = 0;
+
+  while ((match = codeBlockRegex.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      const textChunk = content.substring(lastIndex, match.index);
+      elements.push(
+        <FormattedText key={`txt-${blockIndex}`} text={textChunk} isUser={isUser} onExpand={onExpandVisualization} />
+      );
+    }
+
+    const language = match[1] || 'code';
+    const codeContent = match[2].trim();
+    elements.push(renderFenceBlock(language, codeContent, blockIndex));
 
     lastIndex = match.index + match[0].length;
     blockIndex++;
@@ -163,13 +322,48 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   }
 
   return (
-    <div className="space-y-1.5 group">
-      <div className="space-y-2">
-        {elements}
-        {isStreaming && (
-          <span className="inline-block w-2 h-4 ml-1 align-middle bg-stone-400 dark:bg-stone-500 animate-pulse rounded-xs" />
-        )}
-      </div>
+    <div className="space-y-2 group">
+      {!isUser && thinkingContent && thinkingContent.trim().length > 0 && (
+        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/40 px-3.5 py-2.5">
+          <button
+            type="button"
+            onClick={() => setIsThoughtOpen((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-2 text-left text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Sparkles
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  isStreaming && isThinking ? 'text-amber-500 animate-pulse' : 'text-stone-400 dark:text-stone-500'
+                }`}
+              />
+              <span>{isStreaming && isThinking ? 'Thinking...' : 'Thought process'}</span>
+            </span>
+            {isThoughtOpen ? (
+              <ChevronDown className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            )}
+          </button>
+
+          {isThoughtOpen && (
+            <div className="mt-2 pl-3 border-l-2 border-stone-300/80 dark:border-stone-700 text-[13.5px] leading-relaxed text-stone-600 dark:text-stone-400 whitespace-pre-wrap">
+              {thinkingContent}
+              {isStreaming && isThinking && (
+                <span className="inline-block w-1.5 h-3.5 ml-1 align-middle bg-amber-500/80 animate-pulse rounded-xs" />
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {(elements.length > 0 || (isStreaming && !isThinking)) && (
+        <div className="space-y-2">
+          {elements}
+          {isStreaming && !isThinking && (
+            <span className="inline-block w-2 h-4 ml-1 align-middle bg-stone-400 dark:bg-stone-500 animate-pulse rounded-xs" />
+          )}
+        </div>
+      )}
 
       {/* User Message Actions (Edit & Copy) */}
       {isUser && !isStreaming && (
@@ -192,6 +386,37 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               <Pencil className="w-3.5 h-3.5" />
             </button>
           )}
+        </div>
+      )}
+
+      {/* Grounded Web Sources */}
+      {!isUser && sources && sources.length > 0 && (
+        <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 space-y-1.5">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-stone-500 dark:text-stone-400">
+            <Globe className="w-3.5 h-3.5 shrink-0" />
+            <span>Sources</span>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {sources.map((src, idx) => {
+              let hostname = src.uri;
+              try {
+                hostname = new URL(src.uri).hostname.replace(/^www\./, '');
+              } catch {}
+              return (
+                <a
+                  key={`${src.uri}-${idx}`}
+                  href={src.uri}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white underline underline-offset-2 decoration-stone-300 dark:decoration-stone-600 max-w-xs truncate"
+                  title={src.title}
+                >
+                  <span className="truncate">{src.title || hostname}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0 opacity-60" />
+                </a>
+              );
+            })}
+          </div>
         </div>
       )}
 

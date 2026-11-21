@@ -271,6 +271,7 @@ export function parseAndValidateM2ConfigJson(
     apiEndpoint: endpointValidation.normalizedEndpoint,
     contractVersion: rawContract,
     serviceName: typeof obj.serviceName === 'string' ? obj.serviceName.trim() : undefined,
+    apiIdentifier: typeof obj.apiIdentifier === 'string' ? obj.apiIdentifier.trim() : undefined,
     environment,
     tenantId: typeof obj.tenantId === 'string' ? obj.tenantId.trim() : undefined,
     familyId: typeof obj.familyId === 'string' ? obj.familyId.trim() : undefined,

@@ -188,18 +188,41 @@ export class KnowledgeResearchEngine implements IKnowledgeResearchEngine {
     }
 
     // Seed foundation architecture knowledge documents
-    const seedDoc = await this.parser.parse(
-      'M2 Intelligence AI is a modular, standalone, extensible architecture featuring 17 distinct functional layers with clean dependency inversion and zero duplicate modules.',
-      'text/markdown',
+    const seedDocs = [
       {
-        documentId: 'seed-foundation-spec',
+        id: 'seed-foundation-spec',
         title: 'M2 Intelligence AI System Specification',
         sourceUrl: 'system://foundation-spec',
-      }
-    );
+        content:
+          'M2 Intelligence AI is founded, created, and owned by M2 Master, who is a software developer, dedicated lifelong learner in Artificial Intelligence, and the founder of M2 Master Software and other M2 applications. Based in the Birnin Ruwa area of Talata Mafara, Zamfara State, Nigeria (contact: m2premium.bus@gmail.com), M2 Intelligence AI is a modular, standalone, extensible intelligence platform built on data quality, alignment and honesty (no hallucinations), deep multi-turn context memory, cultural and multilingual specialization (Hausa, English, Arabic, French, Yoruba, Igbo, Swahili, and global languages), and strict privacy and security.',
+      },
+      {
+        id: 'seed-universal-coding',
+        title: 'Universal Programming & Engineering Mastery',
+        sourceUrl: 'system://universal-coding',
+        content:
+          'M2 Intelligence AI writes, debugs, reviews, and explains production-grade code across all programming languages: TypeScript, JavaScript, React, Next.js, Node.js, Python, FastAPI, Django, Go, Rust, Java, Kotlin, Swift, C, C++, C#, PHP, Ruby, SQL, PostgreSQL, Bash, Dart, Flutter, Solidity, and HTML/CSS.',
+      },
+      {
+        id: 'seed-global-knowledge',
+        title: 'Global Encyclopedic & Multilingual Knowledge',
+        sourceUrl: 'system://global-knowledge',
+        content:
+          'Verified cross-domain knowledge base covering Artificial Intelligence, Machine Learning, APIs, Cybersecurity, Ancient History and Mythology (including Osiris, Isis, Horus, Ancient Egypt), Science, Geography (Nigeria, Africa, Kano), and multilingual research in Hausa, English, French, and Arabic.',
+      },
+    ];
 
-    await this.knowledgeIndex.indexDocument(seedDoc, 'OFFICIAL_DOCUMENTATION');
-    this.versioning.createVersionSnapshot(seedDoc, 'Initial architecture baseline seed');
+    for (const seed of seedDocs) {
+      const parsedSeed = await this.parser.parse(seed.content, 'text/markdown', {
+        documentId: seed.id,
+        title: seed.title,
+        sourceUrl: seed.sourceUrl,
+      });
+      await this.knowledgeIndex.indexDocument(parsedSeed, 'OFFICIAL_DOCUMENTATION');
+      if (seed.id === 'seed-foundation-spec') {
+        this.versioning.createVersionSnapshot(parsedSeed, 'Initial architecture baseline seed');
+      }
+    }
   }
 
   public async start(): Promise<void> {

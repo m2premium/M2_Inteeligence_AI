@@ -16,6 +16,7 @@ import type {
   IMultimodalIntelligenceEngine,
   MultimodalAttachment,
   MultimodalProcessingProgress,
+  StreamChunkUpdate,
 } from '../contracts/layers.js';
 import { AccountManager } from '../auth/AccountManager.js';
 import { IdentityAuthManager } from '../security/IdentityAuthManager.js';
@@ -397,17 +398,42 @@ export class ChatUIEngine implements IChatUIEngine {
 
     const streamMsgId = `msg-asst-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     let hasStartedStreaming = false;
-    const onToken = (partialText: string) => {
-      if (!partialText) return;
+    let latestThought = '';
+    let latestSources: readonly import('../contracts/neural.js').GroundingSource[] | undefined = undefined;
+
+    const onStreamChunk = (update: StreamChunkUpdate) => {
+      if (update.thought !== undefined) {
+        latestThought = update.thought;
+      }
+      if (update.sources && update.sources.length > 0) {
+        latestSources = update.sources;
+      }
+      const nextText = update.text ?? '';
+      if (!latestThought && !nextText && !latestSources) return;
+
+      const streamMeta: ChatMessage['metadata'] = {
+        engineSource: 'M2 Intelligence AI',
+        streaming: true,
+        thinkingContent: latestThought || undefined,
+        sources: latestSources,
+        isThinking: Boolean(update.isThinking),
+      };
+
       if (!hasStartedStreaming) {
         hasStartedStreaming = true;
-        this.startAssistantMessage(streamMsgId, partialText, {
-          engineSource: 'M2 Intelligence AI',
-          streaming: true,
-        });
+        this.startAssistantMessage(streamMsgId, nextText, streamMeta);
       } else {
-        this.updateAssistantMessage(streamMsgId, partialText, true);
+        this.updateAssistantMessage(streamMsgId, nextText, true, streamMeta);
       }
+    };
+
+    const onToken = (partialText: string) => {
+      if (!partialText) return;
+      onStreamChunk({
+        thought: latestThought || undefined,
+        text: partialText,
+        isThinking: false,
+      });
     };
 
     const finalizeOrPost = async (
@@ -416,6 +442,9 @@ export class ChatUIEngine implements IChatUIEngine {
     ): Promise<void> => {
       const finalMetadata: ChatMessage['metadata'] = {
         ...metadata,
+        thinkingContent: metadata?.thinkingContent || latestThought || undefined,
+        sources: metadata?.sources || latestSources,
+        isThinking: false,
         streaming: false,
       };
       if (hasStartedStreaming) {
@@ -458,7 +487,10 @@ export class ChatUIEngine implements IChatUIEngine {
           priority: 'normal',
           history: conversationHistory,
           voiceMode: options?.voiceMode,
+          thinkHarder: options?.thinkHarder,
+          activePlugins: options?.activePlugins,
           onToken,
+          onStreamChunk,
           abortSignal,
         });
 
@@ -470,6 +502,8 @@ export class ChatUIEngine implements IChatUIEngine {
           engineSource: 'M2 Intelligence AI',
           latencyMs: orchResult.totalDurationMs,
           tokenUsage: orchResult.tokenUsage,
+          thinkingContent: orchResult.thinkingContent || latestThought || undefined,
+          sources: orchResult.sources || latestSources,
           pipelineStages: effectiveRole === 'admin' ? orchResult.stagesExecuted.map((s) => s.stage) : undefined,
           orchestrationVerdict: orchResult.verificationVerdict,
           verified: orchResult.verified,
@@ -486,6 +520,8 @@ export class ChatUIEngine implements IChatUIEngine {
         if (hasStartedStreaming) {
           this.finalizeAssistantMessage(streamMsgId, formattedErr, {
             engineSource: 'M2 Intelligence AI',
+            thinkingContent: latestThought || undefined,
+            isThinking: false,
             streaming: false,
             isError: true,
           });
@@ -582,19 +618,26 @@ export class ChatUIEngine implements IChatUIEngine {
             .map((m) => ({ role: m.role, content: m.content })),
           attachments,
           voiceMode: options?.voiceMode,
+          thinkHarder: options?.thinkHarder,
+          activePlugins: options?.activePlugins,
           onToken,
+          onStreamChunk,
           abortSignal,
         });
         await finalizeOrPost(response.text, {
           engineSource: response.modelId,
           latencyMs: response.latencyMs,
           tokenUsage: response.tokenUsage,
+          thinkingContent: response.thinkingContent || latestThought || undefined,
+          sources: response.sources || latestSources,
         });
       } catch (err) {
         const formattedErr = `Error: ${err instanceof Error ? err.message : String(err)}`;
         if (hasStartedStreaming) {
           this.finalizeAssistantMessage(streamMsgId, formattedErr, {
             engineSource: 'ai_core',
+            thinkingContent: latestThought || undefined,
+            isThinking: false,
             streaming: false,
             isError: true,
           });

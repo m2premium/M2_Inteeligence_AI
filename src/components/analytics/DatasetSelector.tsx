@@ -84,7 +84,7 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
+    <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center space-x-2">
@@ -94,11 +94,11 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-stone-900 dark:text-stone-100 flex items-center space-x-1.5">
               <span>Datasets to Analyze</span>
-              <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-300 font-semibold">
+              <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-cyan-500/15 dark:bg-cyan-950/60 border border-cyan-600/30 dark:border-cyan-800 text-cyan-800 dark:text-cyan-300 font-semibold">
                 {selectedDatasetIds.length} of {datasets.length} selected
               </span>
             </span>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] text-stone-600 dark:text-stone-400">
               Select real uploaded datasets to include in the pivot calculation
             </p>
           </div>
@@ -108,7 +108,7 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
           <button
             type="button"
             onClick={onOpenUploadModal}
-            className="px-2.5 py-1.5 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-300 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-900 text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 dark:bg-cyan-950/60 border border-cyan-600/30 dark:border-cyan-800 text-cyan-800 dark:text-cyan-300 hover:bg-cyan-500/25 dark:hover:bg-cyan-900/60 text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
           >
             <UploadCloud className="w-3.5 h-3.5" />
             <span>Upload / Import</span>
@@ -117,7 +117,7 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="p-1.5 rounded-xl border border-stone-200 dark:border-stone-750 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
+            className="p-1.5 rounded-xl bg-stone-300/75 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800 transition cursor-pointer"
             title={isExpanded ? 'Collapse list' : 'Expand list'}
           >
             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -126,15 +126,15 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
       </div>
 
       {/* Action Row: Search & Selection controls */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1 border-t border-stone-100 dark:border-stone-850">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2 border-t border-stone-300 dark:border-stone-800">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-400" />
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-500 dark:text-stone-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search datasets, columns, or files..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-750 rounded-xl text-stone-800 dark:text-stone-200 placeholder-stone-400 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:ring-1 focus:ring-cyan-500 focus:outline-none"
           />
         </div>
 
@@ -143,16 +143,16 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
             type="button"
             onClick={handleSelectAll}
             disabled={datasets.length === 0 || allSelected}
-            className="px-2 py-1 rounded-lg text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/40 disabled:opacity-40 transition cursor-pointer"
+            className="px-2 py-1 rounded-lg text-[11px] font-semibold text-cyan-700 dark:text-cyan-400 hover:bg-cyan-500/15 dark:hover:bg-cyan-950/40 disabled:opacity-40 transition cursor-pointer"
           >
             Select All
           </button>
-          <span className="text-stone-300 dark:text-stone-700">•</span>
+          <span className="text-stone-400 dark:text-stone-700">•</span>
           <button
             type="button"
             onClick={handleClearAll}
             disabled={selectedDatasetIds.length === 0}
-            className="px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 disabled:opacity-40 transition cursor-pointer"
+            className="px-2 py-1 rounded-lg text-[11px] font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-300/75 dark:hover:bg-stone-800 disabled:opacity-40 transition cursor-pointer"
           >
             Clear All
           </button>
@@ -161,8 +161,8 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
 
       {/* Datasets List */}
       {datasets.length === 0 ? (
-        <div className="p-4 rounded-xl border border-dashed border-stone-300 dark:border-stone-800 text-center space-y-2 bg-stone-50/50 dark:bg-stone-900/40">
-          <p className="text-xs text-stone-500 dark:text-stone-400">
+        <div className="p-4 rounded-xl border border-dashed border-stone-400/60 dark:border-stone-700 text-center space-y-2 bg-stone-300/40 dark:bg-[#181818]">
+          <p className="text-xs text-stone-600 dark:text-stone-400">
             No uploaded dataset available. Upload or import data to begin analysis.
           </p>
           <button
@@ -186,8 +186,8 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
                 onClick={() => handleToggleDataset(ds.id)}
                 className={`group relative p-2.5 rounded-xl border text-left cursor-pointer transition-all duration-150 ${
                   isSelected
-                    ? 'bg-cyan-50/60 dark:bg-cyan-950/40 border-cyan-500/80 shadow-xs ring-1 ring-cyan-400/40'
-                    : 'bg-stone-50/70 dark:bg-stone-800/40 border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
+                    ? 'bg-cyan-500/15 dark:bg-cyan-950/40 border-cyan-500/80 shadow-xs ring-1 ring-cyan-400/40'
+                    : 'bg-stone-300/55 dark:bg-[#181818] border-stone-400/50 dark:border-stone-700 hover:border-stone-500 dark:hover:border-stone-600'
                 }`}
               >
                 <div className="flex items-start justify-between gap-1.5">
@@ -196,7 +196,7 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
                       {isSelected ? (
                         <CheckSquare className="w-4 h-4 fill-cyan-500/20" />
                       ) : (
-                        <Square className="w-4 h-4 text-stone-400" />
+                        <Square className="w-4 h-4 text-stone-500 dark:text-stone-400" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -206,7 +206,7 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
                           {ds.name}
                         </h4>
                       </div>
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                      <p className="text-[11px] text-stone-600 dark:text-stone-400 truncate mt-0.5">
                         {ds.fileName} • {ds.fileSizeFormatted}
                       </p>
                     </div>
@@ -219,7 +219,7 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
                         e.stopPropagation();
                         onRemoveDataset(ds.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-500 transition cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 p-1 text-stone-500 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
                       title="Remove dataset"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -228,13 +228,13 @@ export const DatasetSelector: React.FC<DatasetSelectorProps> = ({
                 </div>
 
                 {/* Metadata Pills */}
-                <div className="mt-2 pt-1.5 border-t border-stone-200/60 dark:border-stone-800/60 flex items-center justify-between text-[10px] text-stone-500 dark:text-stone-400">
-                  <span className="font-semibold text-cyan-700 dark:text-cyan-300">
+                <div className="mt-2 pt-1.5 border-t border-stone-400/40 dark:border-stone-700/80 flex items-center justify-between text-[10px] text-stone-600 dark:text-stone-400">
+                  <span className="font-semibold text-cyan-800 dark:text-cyan-300">
                     {ds.rowCount.toLocaleString()} records
                   </span>
                   <span>{ds.columnNames.length} cols</span>
                   {ds.dateColumns.length > 0 && (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                    <span className="text-emerald-700 dark:text-emerald-400 font-medium">
                       📅 {ds.dateColumns[0]}
                     </span>
                   )}

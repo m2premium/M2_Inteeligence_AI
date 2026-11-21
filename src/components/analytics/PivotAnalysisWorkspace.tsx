@@ -238,9 +238,9 @@ export const PivotAnalysisWorkspace: React.FC = () => {
   const matchingDateRecordsCount = pivotResult ? pivotResult.summary.dateMatchesCount : 0;
 
   return (
-    <div className="w-full min-h-full flex flex-col space-y-4 p-3 sm:p-5 md:p-6 bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100">
+    <div className="w-full min-h-full flex flex-col space-y-4 p-3 sm:p-5 md:p-6 bg-stone-200/40 dark:bg-[#0c0c0c] text-stone-900 dark:text-stone-100">
       {/* TOP HEADER BAR */}
-      <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
             <TableIcon className="w-5 h-5" />
@@ -252,17 +252,17 @@ export const PivotAnalysisWorkspace: React.FC = () => {
               </h1>
               {/* Trust / Provenance Indicator */}
               {datasets.length > 0 ? (
-                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold uppercase tracking-wider">
+                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-950/60 border border-emerald-600/30 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span>● Real Uploaded Data</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-400 text-[11px] font-medium">
+                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-stone-300/75 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 text-stone-700 dark:text-stone-300 text-[11px] font-medium">
                   <span>○ No Dataset Loaded</span>
                 </span>
               )}
             </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-xs text-stone-600 dark:text-stone-400">
               Interactive multi-dimensional pivot engine operating strictly on verified real uploaded datasets.
             </p>
           </div>
@@ -274,9 +274,9 @@ export const PivotAnalysisWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsRawDrawerOpen(true)}
-              className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-750 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-stone-300/75 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 hover:bg-stone-300 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 text-cyan-500" />
+              <Eye className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
               <span>View Source Records</span>
             </button>
           )}
@@ -285,9 +285,9 @@ export const PivotAnalysisWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsExportModalOpen(true)}
-              className="px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-750 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-stone-300/75 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 hover:bg-stone-300 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-500" />
+              <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Export Result</span>
             </button>
           )}
@@ -305,8 +305,8 @@ export const PivotAnalysisWorkspace: React.FC = () => {
 
       {/* ERROR ALERT (IF ANY) */}
       {executionError && (
-        <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-xl flex items-start space-x-2 text-xs text-rose-800 dark:text-rose-200">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+        <div className="p-3.5 bg-rose-500/15 dark:bg-rose-950/60 border border-rose-600/30 dark:border-rose-800 rounded-xl flex items-start space-x-2 text-xs text-rose-800 dark:text-rose-200">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
           <div>
             <span className="font-bold">Pivot Execution Error:</span> {executionError}
           </div>
@@ -324,14 +324,14 @@ export const PivotAnalysisWorkspace: React.FC = () => {
 
       {/* IF NO DATASET IS LOADED: SHOW CLEAR EMPTY STATE AS REQUIRED BY RULE 1 */}
       {datasets.length === 0 ? (
-        <div className="p-10 sm:p-14 text-center bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl flex flex-col items-center justify-center space-y-3">
+        <div className="p-10 sm:p-14 text-center bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl flex flex-col items-center justify-center space-y-3">
           <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
             <UploadCloud className="w-8 h-8" />
           </div>
           <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-100">
             No uploaded dataset available
           </h2>
-          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-md">
+          <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 max-w-md">
             Upload or import data to begin analysis. M2 Intelligence AI strictly operates on real data — zero synthetic or mock rows are generated.
           </p>
           <div className="pt-2 flex items-center space-x-3">
@@ -346,12 +346,12 @@ export const PivotAnalysisWorkspace: React.FC = () => {
           </div>
         </div>
       ) : selectedDatasetIds.length === 0 ? (
-        <div className="p-8 text-center bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl">
-          <Database className="w-8 h-8 text-stone-400 mx-auto mb-2" />
-          <h3 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+        <div className="p-8 text-center bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl">
+          <Database className="w-8 h-8 text-stone-500 dark:text-stone-400 mx-auto mb-2" />
+          <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
             No Datasets Selected
           </h3>
-          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+          <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
             Please check at least one dataset from the "Datasets to Analyze" selector above.
           </p>
         </div>
@@ -405,14 +405,14 @@ export const PivotAnalysisWorkspace: React.FC = () => {
           <div className="space-y-3">
             {/* View Navigation Tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center space-x-1 p-1 bg-stone-200/70 dark:bg-stone-800/80 rounded-xl self-start">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-300/75 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl self-start">
                 <button
                   type="button"
                   onClick={() => setActiveTab('table')}
                   className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     activeTab === 'table'
-                      ? 'bg-white dark:bg-stone-900 text-cyan-600 dark:text-cyan-400 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                      ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                      : 'text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-300/70 dark:hover:bg-stone-800/70'
                   }`}
                 >
                   <TableIcon className="w-3.5 h-3.5" />
@@ -424,8 +424,8 @@ export const PivotAnalysisWorkspace: React.FC = () => {
                   onClick={() => setActiveTab('chart')}
                   className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     activeTab === 'chart'
-                      ? 'bg-white dark:bg-stone-900 text-cyan-600 dark:text-cyan-400 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                      ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                      : 'text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-300/70 dark:hover:bg-stone-800/70'
                   }`}
                 >
                   <BarChart3 className="w-3.5 h-3.5" />
@@ -437,8 +437,8 @@ export const PivotAnalysisWorkspace: React.FC = () => {
                   onClick={() => setActiveTab('heatmap')}
                   className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     activeTab === 'heatmap'
-                      ? 'bg-white dark:bg-stone-900 text-cyan-600 dark:text-cyan-400 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                      ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                      : 'text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-300/70 dark:hover:bg-stone-800/70'
                   }`}
                 >
                   <Grid className="w-3.5 h-3.5" />
@@ -450,8 +450,8 @@ export const PivotAnalysisWorkspace: React.FC = () => {
                   onClick={() => setActiveTab('values')}
                   className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     activeTab === 'values'
-                      ? 'bg-white dark:bg-stone-900 text-cyan-600 dark:text-cyan-400 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                      ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                      : 'text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-300/70 dark:hover:bg-stone-800/70'
                   }`}
                 >
                   <Calculator className="w-3.5 h-3.5" />
@@ -464,8 +464,8 @@ export const PivotAnalysisWorkspace: React.FC = () => {
                     onClick={() => setActiveTab('dates')}
                     className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                       activeTab === 'dates'
-                        ? 'bg-white dark:bg-stone-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                        ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                        : 'text-stone-700 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 hover:bg-stone-300/70 dark:hover:bg-stone-800/70'
                     }`}
                   >
                     <Calendar className="w-3.5 h-3.5" />
@@ -475,7 +475,7 @@ export const PivotAnalysisWorkspace: React.FC = () => {
               </div>
 
               {pivotResult && (
-                <span className="text-[11px] text-stone-500 dark:text-stone-400 font-medium">
+                <span className="text-[11px] text-stone-600 dark:text-stone-400 font-medium">
                   {pivotResult.summary.filteredRecordCount.toLocaleString()} real records matching active filters
                 </span>
               )}

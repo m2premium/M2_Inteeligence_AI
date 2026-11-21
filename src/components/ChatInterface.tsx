@@ -16,6 +16,18 @@ import {
   Mail,
   AudioLines,
   Loader2,
+  Plus,
+  Camera,
+  AtSign,
+  Gauge,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Code2,
+  Globe,
+  BookOpen,
+  BarChart3,
+  Wrench,
 } from 'lucide-react';
 import { GeminiSparkleIcon } from './GeminiSparkleIcon.js';
 import type { ChatMessage, IChatUIEngine } from '../core/contracts/layers.js';
@@ -51,6 +63,42 @@ interface ChatInterfaceProps {
   onOpenVoiceMode?: () => void;
   onCloseVoiceMode?: () => void;
 }
+
+interface M2PluginOption {
+  id: string;
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const M2_COMPOSER_PLUGINS: readonly M2PluginOption[] = [
+  {
+    id: 'web_search',
+    label: 'Web Search',
+    description: 'Live web & multilingual grounding',
+    icon: Globe,
+  },
+  {
+    id: 'code_expert',
+    label: 'Code Expert',
+    description: 'Multi-language coding & debugging',
+    icon: Code2,
+  },
+  {
+    id: 'knowledge_base',
+    label: 'Knowledge Base',
+    description: 'Hybrid encyclopedia & memory recall',
+    icon: BookOpen,
+  },
+  {
+    id: 'visualization',
+    label: 'Charts & Visuals',
+    description: 'Structured tables & chart generation',
+    icon: BarChart3,
+  },
+];
+
+const DEFAULT_ACTIVE_PLUGINS = ['web_search', 'code_expert', 'knowledge_base'];
 
 export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   chatEngine,
@@ -93,10 +141,14 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     return () => unsub();
   }, []);
 
-  // Staged attachments prior to sending
+  // Staged attachments prior to sending & ChatGPT-style "+" popover menu
   const [stagedAttachments, setStagedAttachments] = useState<MultimodalAttachment[]>([]);
   const [isStagingFile, setIsStagingFile] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [isAttachMenuOpen, setIsAttachMenuOpen] = useState(false);
+  const [attachMenuView, setAttachMenuView] = useState<'main' | 'plugins'>('main');
+  const [thinkHarder, setThinkHarder] = useState(false);
+  const [activePlugins, setActivePlugins] = useState<string[]>(DEFAULT_ACTIVE_PLUGINS);
 
   // Voice dictation & natural speech playback
   const [isRecording, setIsRecording] = useState(false);
@@ -119,6 +171,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     content: '',
   });
 
+  const attachMenuRef = useRef<HTMLDivElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -131,6 +186,33 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const docProcessor = useRef(new DocumentProcessor());
   const imageService = useRef(new ImageUnderstandingService());
   const packageInspector = useRef(new PackageArchiveInspector());
+
+  // Close attachment popover on outside click or Escape
+  useEffect(() => {
+    if (!isAttachMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (attachMenuRef.current && target && !attachMenuRef.current.contains(target)) {
+        setIsAttachMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsAttachMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isAttachMenuOpen]);
 
   // Auto-resize textarea smoothly like ChatGPT
   useEffect(() => {
@@ -314,7 +396,15 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setTimeout(() => setUploadProgress(null), 500);
     setStagedAttachments((prev) => [...prev, ...newAttachments]);
     setIsStagingFile(false);
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
+    if (photoInputRef.current) photoInputRef.current.value = '';
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleTogglePlugin = (pluginId: string) => {
+    setActivePlugins((prev) =>
+      prev.includes(pluginId) ? prev.filter((id) => id !== pluginId) : [...prev, pluginId]
+    );
   };
 
   const handleRemoveStaged = (id: string) => {
@@ -418,7 +508,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         textToSend,
         attachmentsToSend,
         (progress) => setPipelineProgress(progress),
-        controller.signal
+        controller.signal,
+        { thinkHarder, activePlugins }
       );
     } catch (err) {
       console.error('Failed to send message:', err);
@@ -468,7 +559,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         await chatEngine.regenerateAssistantMessage(
           msg.id,
           (progress) => setPipelineProgress(progress),
-          controller.signal
+          controller.signal,
+          { thinkHarder, activePlugins }
         );
       } catch (err) {
         console.error('Failed to regenerate message:', err);
@@ -501,7 +593,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           msgId,
           trimmed,
           (progress) => setPipelineProgress(progress),
-          controller.signal
+          controller.signal,
+          { thinkHarder, activePlugins }
         );
       } catch (err) {
         console.error('Failed to edit and resubmit message:', err);
@@ -572,9 +665,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </div>
 
             {/* Subtle Account / Guest Session Link Bar */}
-            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-stone-500 dark:text-stone-400 pt-1">
+            <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-stone-700 dark:text-stone-300 bg-stone-200/90 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 px-3.5 py-1.5 rounded-full mx-auto">
               <span className="inline-flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5" />
+                <User className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
                 <span>{userProfile.provider === 'email' ? `Synced as ${userProfile.email}` : 'Free Guest Session'}</span>
               </span>
               <span aria-hidden="true">·</span>
@@ -584,7 +677,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   setAccountModalMode('email');
                   setIsAccountModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1 font-medium text-stone-700 dark:text-stone-200 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 font-medium text-stone-900 dark:text-stone-100 hover:underline cursor-pointer"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>{userProfile.provider === 'email' ? 'Manage email sync' : 'Link email to sync chats'}</span>
@@ -615,8 +708,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 className={`min-w-0 ${
                   isUser
                     ? isEditing
-                      ? 'w-full max-w-2xl bg-stone-100 dark:bg-[#2f2f2f] rounded-2xl p-3.5 border border-stone-300 dark:border-stone-600'
-                      : 'max-w-[85%] sm:max-w-[75%] bg-stone-100 dark:bg-[#2f2f2f] rounded-3xl px-4 py-3 text-stone-900 dark:text-stone-100'
+                      ? 'w-full max-w-2xl bg-stone-300/75 dark:bg-[#141414] rounded-2xl p-3.5 border border-stone-400/70 dark:border-stone-700/80'
+                      : 'max-w-[85%] sm:max-w-[75%] bg-stone-300/75 dark:bg-[#141414] border border-stone-400/50 dark:border-stone-700/60 rounded-3xl px-4 py-3 text-stone-900 dark:text-stone-100'
                     : 'flex-1 max-w-full pt-0.5'
                 }`}
               >
@@ -684,7 +777,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                       value={editingContent}
                       onChange={(e) => setEditingContent(e.target.value)}
                       rows={3}
-                      className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded-xl p-2.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-400 resize-none"
+                      className="w-full bg-stone-200 dark:bg-[#1a1a1a] border border-stone-400/70 dark:border-stone-700 rounded-xl p-2.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-500 resize-none"
                     />
                     <div className="flex justify-end gap-2">
                       <button
@@ -709,6 +802,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 ) : (
                   <MessageRenderer
                     content={msg.content}
+                    thinkingContent={msg.metadata?.thinkingContent}
+                    sources={msg.metadata?.sources}
+                    isThinking={msg.metadata?.isThinking}
                     isUser={isUser}
                     isStreaming={isStreaming}
                     onExpandVisualization={(type, content, title) =>
@@ -783,16 +879,28 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               {stagedAttachments.map((att, attIdx) => (
                 <div
                   key={`${att.id || 'staged'}-${attIdx}`}
-                  className="inline-flex items-center space-x-1.5 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-2.5 py-1.5 rounded-xl text-xs text-stone-800 dark:text-stone-200"
+                  className="inline-flex items-center space-x-2 bg-stone-200/90 dark:bg-[#191919] border border-stone-300 dark:border-stone-700 px-2.5 py-1.5 rounded-xl text-xs text-stone-900 dark:text-stone-100"
                 >
-                  {att.modality === 'image' && <ImageIcon className="w-3.5 h-3.5 text-stone-500" />}
-                  {att.modality === 'document' && <FileText className="w-3.5 h-3.5 text-stone-500" />}
-                  {att.modality === 'package_archive' && <FileArchive className="w-3.5 h-3.5 text-stone-500" />}
+                  {att.modality === 'image' && att.rawBase64 ? (
+                    <img
+                      src={att.rawBase64}
+                      alt={att.name}
+                      className="w-6 h-6 rounded-md object-cover border border-stone-300 dark:border-stone-700 shrink-0"
+                    />
+                  ) : att.modality === 'image' ? (
+                    <ImageIcon className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                  ) : att.documentMetadata?.documentFormat === 'code' ? (
+                    <Code2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  ) : att.modality === 'document' ? (
+                    <FileText className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                  ) : (
+                    <FileArchive className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  )}
                   <span className="font-medium truncate max-w-[150px]">{att.name}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveStaged(att.id)}
-                    className="text-stone-400 hover:text-rose-600 transition-colors cursor-pointer ml-1"
+                    className="text-stone-500 hover:text-rose-600 dark:text-stone-400 dark:hover:text-rose-400 transition-colors cursor-pointer ml-0.5"
                     aria-label={`Remove ${att.name}`}
                   >
                     <X className="w-3.5 h-3.5" />
@@ -804,8 +912,27 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
           <form
             onSubmit={handleSend}
-            className="rounded-3xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-[#2f2f2f] px-3 py-2 shadow-sm focus-within:border-stone-400 dark:focus-within:border-stone-500 transition-colors"
+            className="rounded-3xl border border-stone-400/70 dark:border-stone-700/80 bg-stone-300/75 dark:bg-[#141414] px-3 py-2 shadow-sm focus-within:border-stone-500 dark:focus-within:border-stone-500 transition-colors relative"
           >
+            {/* Camera, Photos, and Broad File + Multi-Language Source Code Inputs */}
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleFileUpload}
+              className="hidden"
+              id="camera-upload-input"
+            />
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleFileUpload}
+              className="hidden"
+              id="photo-upload-input"
+            />
             <input
               ref={fileInputRef}
               type="file"
@@ -813,7 +940,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               onChange={handleFileUpload}
               className="hidden"
               id="file-upload-input"
-              accept="image/*,application/pdf,.md,.txt,.json,.csv,.zip,.m2pkg,.tar"
+              accept="image/*,application/pdf,.md,.txt,.json,.csv,.zip,.m2pkg,.tar,.gz,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.java,.kt,.kts,.swift,.c,.cpp,.cc,.h,.hpp,.cs,.go,.rs,.rb,.php,.html,.htm,.css,.scss,.sql,.sh,.bash,.dart,.sol,.yaml,.yml,.toml,.xml"
             />
 
             <textarea
@@ -828,24 +955,233 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   ? `Listening (${recordSeconds}s)... Tap mic to finish`
                   : isTranscribing
                   ? 'Transcribing speech...'
-                  : 'Message M2 Intelligence...'
+                  : 'Message M2 Intelligence AI...'
               }
               disabled={isProcessing || isTranscribing}
-              className="w-full bg-transparent px-2 py-1.5 text-[15px] text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-hidden resize-none max-h-[180px] leading-relaxed"
+              className="w-full bg-transparent px-2 py-1.5 text-[15px] text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden resize-none max-h-[180px] leading-relaxed"
             />
 
             <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-1">
+              <div ref={attachMenuRef} className="relative flex items-center gap-1.5 min-w-0">
+                {/* ChatGPT-Style "+" Attachment & Tools Menu Button */}
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  id="btn-composer-plus"
+                  onClick={() => {
+                    setIsAttachMenuOpen((prev) => {
+                      const next = !prev;
+                      if (next) setAttachMenuView('main');
+                      return next;
+                    });
+                  }}
                   disabled={isProcessing || isStagingFile}
-                  className="p-2 min-w-[40px] min-h-[40px] rounded-full text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-700/70 disabled:opacity-50 transition cursor-pointer inline-flex items-center justify-center"
-                  title="Attach image, document, or archive"
-                  aria-label="Attach file"
+                  className={`w-9 h-9 rounded-full transition cursor-pointer inline-flex items-center justify-center shrink-0 border ${
+                    isAttachMenuOpen
+                      ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-200 dark:text-stone-950 dark:border-stone-200'
+                      : 'bg-stone-200/90 dark:bg-[#222222] text-stone-800 dark:text-stone-200 border-stone-400/60 dark:border-stone-700/80 hover:bg-stone-300 dark:hover:bg-[#2c2c2c]'
+                  } disabled:opacity-50`}
+                  title="Attach files, plugins, or reasoning mode"
+                  aria-label="Open attachment and tools menu"
+                  aria-expanded={isAttachMenuOpen}
                 >
-                  <Paperclip className="w-4 h-4" />
+                  <Plus
+                    className={`w-4 h-4 transition-transform duration-150 ${
+                      isAttachMenuOpen ? 'rotate-45' : ''
+                    }`}
+                  />
                 </button>
+
+                {/* Active Think Harder Pill */}
+                {thinkHarder && (
+                  <button
+                    type="button"
+                    onClick={() => setThinkHarder(false)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-stone-900 text-white dark:bg-[#262626] dark:text-stone-100 border border-stone-700/70 hover:opacity-90 transition cursor-pointer shrink-0"
+                    title="Think harder mode active — tap to turn off"
+                  >
+                    <Gauge className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>Think harder</span>
+                    <X className="w-3 h-3 opacity-75" />
+                  </button>
+                )}
+
+                {/* ChatGPT-Style Floating Vertical Popover Menu */}
+                {isAttachMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Attachment and capability options"
+                    className="absolute bottom-full left-0 mb-3 w-64 rounded-2xl border border-stone-300 dark:border-stone-700/80 bg-stone-200/95 dark:bg-[#1b1b1b] backdrop-blur-md shadow-2xl p-1.5 z-40 text-stone-900 dark:text-stone-100"
+                  >
+                    {attachMenuView === 'main' ? (
+                      <div className="space-y-0.5">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsAttachMenuOpen(false);
+                            cameraInputRef.current?.click();
+                          }}
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                        >
+                          <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
+                            <Camera className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                          </span>
+                          <span className="text-[14px] font-medium">Camera</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsAttachMenuOpen(false);
+                            photoInputRef.current?.click();
+                          }}
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                        >
+                          <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
+                            <ImageIcon className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                          </span>
+                          <span className="text-[14px] font-medium">Photos</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsAttachMenuOpen(false);
+                            fileInputRef.current?.click();
+                          }}
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                        >
+                          <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
+                            <Paperclip className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="text-[14px] font-medium block">Files</span>
+                            <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
+                              Docs, code, PDF, ZIP
+                            </span>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => setAttachMenuView('plugins')}
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
+                              <AtSign className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                            </span>
+                            <span className="text-[14px] font-medium">Plugins</span>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-stone-300 dark:bg-[#2d2d2d] text-stone-700 dark:text-stone-300">
+                              {activePlugins.length}
+                            </span>
+                            <ChevronRight className="w-4 h-4 text-stone-500 dark:text-stone-400" />
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setThinkHarder((prev) => !prev);
+                            setIsAttachMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl transition cursor-pointer text-left ${
+                            thinkHarder
+                              ? 'bg-stone-300/90 dark:bg-[#2a2a2a]'
+                              : 'hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
+                              <Gauge
+                                className={`w-4 h-4 ${
+                                  thinkHarder
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-stone-800 dark:text-stone-200'
+                                }`}
+                              />
+                            </span>
+                            <span className="text-[14px] font-medium">Think harder</span>
+                          </div>
+                          {thinkHarder && (
+                            <span className="w-5 h-5 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => setAttachMenuView('main')}
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-stone-300/70 dark:hover:bg-[#2a2a2a] text-xs font-semibold text-stone-700 dark:text-stone-300 cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4 shrink-0" />
+                          <span>Plugins</span>
+                        </button>
+
+                        <div className="border-t border-stone-300 dark:border-stone-800 pt-1 space-y-0.5">
+                          {M2_COMPOSER_PLUGINS.map((plugin) => {
+                            const Icon = plugin.icon;
+                            const isEnabled = activePlugins.includes(plugin.id);
+                            return (
+                              <button
+                                key={plugin.id}
+                                type="button"
+                                onClick={() => handleTogglePlugin(plugin.id)}
+                                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="w-7 h-7 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
+                                    <Icon className="w-3.5 h-3.5 text-stone-800 dark:text-stone-200" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <span className="text-[13px] font-medium block truncate">
+                                      {plugin.label}
+                                    </span>
+                                    <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate">
+                                      {plugin.description}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span
+                                  className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                                    isEnabled
+                                      ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-500 text-white'
+                                      : 'border-stone-400 dark:border-stone-600'
+                                  }`}
+                                >
+                                  {isEnabled && <Check className="w-3 h-3" />}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="border-t border-stone-300 dark:border-stone-800 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsAttachMenuOpen(false);
+                              onTabChange('tool');
+                            }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] text-xs font-medium text-stone-700 dark:text-stone-300 cursor-pointer"
+                          >
+                            <Wrench className="w-3.5 h-3.5 shrink-0" />
+                            <span>Manage in Tool Studio</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -859,7 +1195,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                       ? 'bg-rose-600 text-white animate-pulse'
                       : isTranscribing
                       ? 'bg-stone-200 dark:bg-stone-700 text-stone-700 dark:text-stone-200'
-                      : 'text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-700/70'
+                      : 'text-stone-700 dark:text-stone-300 hover:bg-stone-400/40 dark:hover:bg-stone-800'
                   }`}
                   title={isRecording ? 'Stop recording & transcribe' : 'Dictate by voice'}
                   aria-label={isRecording ? 'Stop recording' : 'Voice dictation'}
@@ -939,53 +1275,53 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
       {/* Package Inspection Modal */}
       {selectedInspection && selectedInspection.packageInspection && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 p-4 backdrop-blur-xs">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between bg-stone-50 dark:bg-stone-850">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4 backdrop-blur-xs">
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] flex flex-col overflow-hidden text-stone-900 dark:text-stone-100">
+            <div className="px-5 py-4 border-b border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
               <div className="flex items-center space-x-2">
-                <FileArchive className="w-4 h-4 text-amber-500" />
-                <span className="font-semibold text-sm text-stone-800 dark:text-stone-100">
+                <FileArchive className="w-4 h-4 text-amber-600 dark:text-amber-500" />
+                <span className="font-semibold text-sm text-stone-900 dark:text-stone-100">
                   {selectedInspection.name} — Structure Inspection
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedInspection(null)}
-                className="text-stone-400 hover:text-stone-800 dark:hover:text-stone-200 transition-colors cursor-pointer"
+                className="text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4 text-xs text-stone-700 dark:text-stone-300">
+            <div className="p-5 overflow-y-auto space-y-4 text-xs text-stone-800 dark:text-stone-300">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="bg-stone-50 dark:bg-stone-800 p-2.5 rounded-xl border border-stone-200 dark:border-stone-700">
-                  <span className="text-[10px] text-stone-400 block uppercase">Platform</span>
+                <div className="bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
+                  <span className="text-[10px] text-stone-600 dark:text-stone-400 block uppercase">Platform</span>
                   <span className="font-semibold">{selectedInspection.packageInspection.detectedPlatform}</span>
                 </div>
-                <div className="bg-stone-50 dark:bg-stone-800 p-2.5 rounded-xl border border-stone-200 dark:border-stone-700">
-                  <span className="text-[10px] text-stone-400 block uppercase">Framework</span>
+                <div className="bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
+                  <span className="text-[10px] text-stone-600 dark:text-stone-400 block uppercase">Framework</span>
                   <span className="font-semibold">{selectedInspection.packageInspection.detectedFramework || 'Standard'}</span>
                 </div>
-                <div className="bg-stone-50 dark:bg-stone-800 p-2.5 rounded-xl border border-stone-200 dark:border-stone-700">
-                  <span className="text-[10px] text-stone-400 block uppercase">Total Files</span>
+                <div className="bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
+                  <span className="text-[10px] text-stone-600 dark:text-stone-400 block uppercase">Total Files</span>
                   <span className="font-semibold">{selectedInspection.packageInspection.totalFiles}</span>
                 </div>
-                <div className="bg-stone-50 dark:bg-stone-800 p-2.5 rounded-xl border border-stone-200 dark:border-stone-700">
-                  <span className="text-[10px] text-stone-400 block uppercase">Security</span>
-                  <span className="font-semibold text-emerald-600">Non-Executing</span>
+                <div className="bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
+                  <span className="text-[10px] text-stone-600 dark:text-stone-400 block uppercase">Security</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">Non-Executing</span>
                 </div>
               </div>
 
               <div>
-                <span className="font-semibold text-stone-800 dark:text-stone-200 block mb-2">
+                <span className="font-semibold text-stone-900 dark:text-stone-200 block mb-2">
                   Package Entry Hierarchy:
                 </span>
-                <div className="border border-stone-200 dark:border-stone-700 rounded-xl max-h-60 overflow-y-auto bg-stone-50/50 dark:bg-stone-950 p-2 font-mono text-[11px] space-y-1">
+                <div className="border border-stone-400/60 dark:border-stone-700/80 rounded-xl max-h-60 overflow-y-auto bg-stone-300/50 dark:bg-[#111111] p-2 font-mono text-[11px] space-y-1">
                   {selectedInspection.packageInspection.fileEntries.map((entry, idx) => (
-                    <div key={idx} className="flex items-center justify-between px-2 py-1 rounded hover:bg-stone-100 dark:hover:bg-stone-800">
+                    <div key={idx} className="flex items-center justify-between px-2 py-1 rounded hover:bg-stone-300 dark:hover:bg-[#1c1c1c]">
                       <span className="truncate">{entry.path}</span>
-                      <span className="text-stone-400 text-[10px] ml-2 shrink-0">
+                      <span className="text-stone-600 dark:text-stone-400 text-[10px] ml-2 shrink-0">
                         {entry.isDirectory ? 'DIR' : `${entry.sizeBytes} B`}
                       </span>
                     </div>
@@ -994,7 +1330,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-850 flex justify-end">
+            <div className="px-5 py-3 border-t border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedInspection(null)}

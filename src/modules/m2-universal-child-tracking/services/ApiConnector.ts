@@ -147,13 +147,14 @@ export class ApiConnector {
   }
 
   public async syncConnectionStatus(payload: {
-    connectionState: 'connected' | 'tracking_active' | 'tracking_paused' | 'disconnected';
+    connectionState: string;
     trackingActive: boolean;
     deviceStatus: 'online' | 'offline';
   }): Promise<
     ApiStructuredResponse<{
       success: boolean;
       contractVersion?: string;
+      lastOnlineAt?: number;
       syncedAt: number;
     }>
   > {
@@ -164,6 +165,151 @@ export class ApiConnector {
       requiresAuth: true,
       maxRetries: 1,
       timeoutMs: 4000,
+    });
+  }
+
+  public async validateRegistration(payload: {
+    appId: string;
+    registrationId?: string;
+    installationId?: string;
+  }): Promise<
+    ApiStructuredResponse<{
+      success: boolean;
+      valid: boolean;
+      appId: string;
+      registrationId?: string;
+      status: string;
+      contractVersion: string;
+      lastOnlineAt?: number;
+      serverTime: number;
+    }>
+  > {
+    return this.request({
+      method: 'POST',
+      path: '/apps/validate',
+      body: payload,
+      requiresAuth: false,
+      maxRetries: 1,
+      timeoutMs: 5000,
+    });
+  }
+
+  public async sendHeartbeat(payload: {
+    appId: string;
+    registrationId?: string;
+    heartbeatId: string;
+    deviceStatus: 'online' | 'offline';
+    connectionStatus: string;
+    heartbeatTimestamp: number;
+    lastSuccessfulSynchronization?: number;
+    appVersion?: string;
+    networkAvailable: boolean;
+    locationPermissionStatus: string;
+  }): Promise<
+    ApiStructuredResponse<{
+      success: boolean;
+      deduplicated: boolean;
+      contractVersion: string;
+      appId: string;
+      registrationId?: string;
+      serverTimestamp: number;
+      lastOnlineAt: number;
+      connectionStatus: string;
+    }>
+  > {
+    return this.request({
+      method: 'POST',
+      path: '/heartbeat',
+      body: payload,
+      requiresAuth: true,
+      maxRetries: 1,
+      timeoutMs: 4000,
+    });
+  }
+
+  public async remoteDisconnect(payload: {
+    appId?: string;
+    registrationId?: string;
+    appSecret?: string;
+    deviceId?: string;
+  }): Promise<
+    ApiStructuredResponse<{
+      success: boolean;
+      contractVersion: string;
+      connectionState: string;
+      appId: string;
+      registrationId?: string;
+      registrationPreserved: boolean;
+      consentPreserved: boolean;
+      command?: Record<string, unknown>;
+      disconnectedAt: number;
+    }>
+  > {
+    return this.request({
+      method: 'POST',
+      path: '/connection/disconnect',
+      body: payload,
+      requiresAuth: true,
+      maxRetries: 1,
+      timeoutMs: 5000,
+    });
+  }
+
+  public async remoteReconnect(payload: {
+    appId: string;
+    registrationId?: string;
+    appSecret: string;
+    contractVersion: string;
+    deviceId: string;
+    tenantId: string;
+    familyId: string;
+    childId: string;
+    guardianId?: string;
+  }): Promise<
+    ApiStructuredResponse<{
+      success: boolean;
+      contractVersion: string;
+      connectionState: string;
+      trackingActive: boolean;
+      appId: string;
+      registrationId?: string;
+      tokens: AuthTokenBundle;
+      command?: Record<string, unknown>;
+      reconnectedAt: number;
+    }>
+  > {
+    return this.request({
+      method: 'POST',
+      path: '/connection/reconnect',
+      body: payload,
+      requiresAuth: false,
+      maxRetries: 1,
+      timeoutMs: 5000,
+    });
+  }
+
+  public async deregisterApp(payload: {
+    appId?: string;
+    registrationId?: string;
+    appSecret?: string;
+  }): Promise<
+    ApiStructuredResponse<{
+      success: boolean;
+      contractVersion: string;
+      connectionState: string;
+      appId: string;
+      registrationId?: string;
+      deletedAt: number;
+      command?: Record<string, unknown>;
+    }>
+  > {
+    return this.request({
+      method: 'POST',
+      path: '/apps/deregister',
+      body: payload,
+      requiresAuth: true,
+      maxRetries: 1,
+      timeoutMs: 5000,
     });
   }
 

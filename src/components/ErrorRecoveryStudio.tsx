@@ -131,7 +131,7 @@ export const ErrorRecoveryStudio: React.FC = () => {
 
   if (!errorEngine) {
     return (
-      <div className="bg-white border border-stone-200 rounded-xl p-6 text-center text-stone-500">
+      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 text-center text-stone-600 dark:text-stone-400">
         Error & Recovery Engine (Layer 13) not available in registry.
       </div>
     );
@@ -140,19 +140,19 @@ export const ErrorRecoveryStudio: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Overview Banner */}
-      <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-2xs">
+      <div className="bg-stone-300/75 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center space-x-2">
-              <ShieldAlert className="w-5 h-5 text-amber-600" />
-              <h2 className="text-base font-semibold text-stone-900">
+              <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
                 Layer 13: Error, Recovery & Self-Healing Engine
               </h2>
-              <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-100 text-emerald-800 rounded-full">
+              <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-800 rounded-full">
                 v2.0.0 Active
               </span>
             </div>
-            <p className="text-xs text-stone-500 mt-1">
+            <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
               Modular fault detection, root-cause reasoning, failure isolation, sandbox repair, and rolling SHA-256 audit.
             </p>
           </div>
@@ -161,14 +161,14 @@ export const ErrorRecoveryStudio: React.FC = () => {
             <button
               onClick={handleSimulateSharedServiceFailure}
               id="btn-simulate-shared"
-              className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-medium rounded-lg transition-colors cursor-pointer"
+              className="px-3 py-1.5 bg-amber-500/15 dark:bg-amber-950/40 hover:bg-amber-500/25 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-500/50 dark:border-amber-700 text-xs font-medium rounded-lg transition-colors cursor-pointer"
             >
               Simulate Shared Service Outage
             </button>
             <button
               onClick={handleSimulateModuleFailure}
               id="btn-simulate-module"
-              className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 text-xs font-medium rounded-lg transition-colors cursor-pointer"
+              className="px-3 py-1.5 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-400/50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-400/60 dark:border-stone-700 text-xs font-medium rounded-lg transition-colors cursor-pointer"
             >
               Simulate Module Anomaly
             </button>
@@ -176,34 +176,34 @@ export const ErrorRecoveryStudio: React.FC = () => {
         </div>
 
         {/* Telemetry Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5 pt-4 border-t border-stone-100">
-          <div className="bg-stone-50 rounded-lg p-3">
-            <div className="text-[10px] font-medium text-stone-500 uppercase tracking-wider">Engine Status</div>
-            <div className="text-sm font-semibold text-emerald-600 mt-0.5">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5 pt-4 border-t border-stone-300 dark:border-stone-800">
+          <div className="bg-stone-200/80 dark:bg-[#181818] border border-stone-300 dark:border-stone-800 rounded-lg p-3">
+            <div className="text-[10px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">Engine Status</div>
+            <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
               {healthOverview?.engineStatus ?? 'ACTIVE'}
             </div>
           </div>
-          <div className="bg-stone-50 rounded-lg p-3">
-            <div className="text-[10px] font-medium text-stone-500 uppercase tracking-wider">Total Events</div>
-            <div className="text-sm font-semibold text-stone-900 mt-0.5">
+          <div className="bg-stone-200/80 dark:bg-[#181818] border border-stone-300 dark:border-stone-800 rounded-lg p-3">
+            <div className="text-[10px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">Total Events</div>
+            <div className="text-sm font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
               {healthOverview?.totalIncidents ?? 0}
             </div>
           </div>
-          <div className="bg-stone-50 rounded-lg p-3">
-            <div className="text-[10px] font-medium text-stone-500 uppercase tracking-wider">Active Quarantines</div>
-            <div className="text-sm font-semibold text-stone-900 mt-0.5">
+          <div className="bg-stone-200/80 dark:bg-[#181818] border border-stone-300 dark:border-stone-800 rounded-lg p-3">
+            <div className="text-[10px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">Active Quarantines</div>
+            <div className="text-sm font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
               {healthOverview?.activeQuarantines ?? 0}
             </div>
           </div>
-          <div className="bg-stone-50 rounded-lg p-3">
-            <div className="text-[10px] font-medium text-stone-500 uppercase tracking-wider">Recovery Success</div>
-            <div className="text-sm font-semibold text-emerald-600 mt-0.5">
+          <div className="bg-stone-200/80 dark:bg-[#181818] border border-stone-300 dark:border-stone-800 rounded-lg p-3">
+            <div className="text-[10px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">Recovery Success</div>
+            <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
               {healthOverview?.recoverySuccessRate ?? 100}%
             </div>
           </div>
-          <div className="bg-stone-50 rounded-lg p-3">
-            <div className="text-[10px] font-medium text-stone-500 uppercase tracking-wider">Audit Chain</div>
-            <div className="text-xs font-semibold text-emerald-600 mt-1 flex items-center">
+          <div className="bg-stone-200/80 dark:bg-[#181818] border border-stone-300 dark:border-stone-800 rounded-lg p-3">
+            <div className="text-[10px] font-medium text-stone-600 dark:text-stone-400 uppercase tracking-wider">Audit Chain</div>
+            <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-1 flex items-center">
               <ShieldCheck className="w-3.5 h-3.5 mr-1" />
               Verified SHA-256
             </div>
@@ -212,13 +212,13 @@ export const ErrorRecoveryStudio: React.FC = () => {
       </div>
 
       {/* Navigation Subtabs */}
-      <div className="flex border-b border-stone-200 gap-2">
+      <div className="flex flex-wrap border-b border-stone-300 dark:border-stone-800 gap-2">
         <button
           onClick={() => setActiveTab('console')}
           className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
             activeTab === 'console'
-              ? 'border-stone-900 text-stone-900'
-              : 'border-transparent text-stone-500 hover:text-stone-700'
+              ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100'
+              : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           Incident Console & Diagnosis
@@ -227,8 +227,8 @@ export const ErrorRecoveryStudio: React.FC = () => {
           onClick={() => setActiveTab('lifecycle')}
           className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
             activeTab === 'lifecycle'
-              ? 'border-stone-900 text-stone-900'
-              : 'border-transparent text-stone-500 hover:text-stone-700'
+              ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100'
+              : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           10-Stage Self-Healing Lifecycle
@@ -237,8 +237,8 @@ export const ErrorRecoveryStudio: React.FC = () => {
           onClick={() => setActiveTab('quarantine')}
           className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
             activeTab === 'quarantine'
-              ? 'border-stone-900 text-stone-900'
-              : 'border-transparent text-stone-500 hover:text-stone-700'
+              ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100'
+              : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           Failure Isolation & Quarantine ({quarantined.length})
@@ -247,8 +247,8 @@ export const ErrorRecoveryStudio: React.FC = () => {
           onClick={() => setActiveTab('audit')}
           className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
             activeTab === 'audit'
-              ? 'border-stone-900 text-stone-900'
-              : 'border-transparent text-stone-500 hover:text-stone-700'
+              ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100'
+              : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           Cryptographic Audit Trail ({auditRecords.length})
@@ -257,8 +257,8 @@ export const ErrorRecoveryStudio: React.FC = () => {
           onClick={() => setActiveTab('tests')}
           className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
             activeTab === 'tests'
-              ? 'border-stone-900 text-stone-900'
-              : 'border-transparent text-stone-500 hover:text-stone-700'
+              ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100'
+              : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
           }`}
         >
           Verification Test Suite (11 Tests)
@@ -268,23 +268,23 @@ export const ErrorRecoveryStudio: React.FC = () => {
       {/* Tab 1: Incident Console */}
       {activeTab === 'console' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white border border-stone-200 rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-stone-900 flex items-center">
-              <Terminal className="w-4 h-4 mr-1.5 text-stone-600" />
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center">
+              <Terminal className="w-4 h-4 mr-1.5 text-stone-600 dark:text-stone-400" />
               Active Anomaly Context
             </h3>
 
             {selectedIncident ? (
               <div className="space-y-3">
-                <div className="bg-stone-50 border border-stone-200 rounded-lg p-3 text-xs space-y-1.5 font-mono">
-                  <div className="text-stone-400">ID: {selectedIncident.id}</div>
-                  <div className="font-semibold text-stone-900">{selectedIncident.name}</div>
-                  <div className="text-stone-600">{selectedIncident.message}</div>
+                <div className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg p-3 text-xs space-y-1.5 font-mono">
+                  <div className="text-stone-500 dark:text-stone-400">ID: {selectedIncident.id}</div>
+                  <div className="font-semibold text-stone-900 dark:text-stone-100">{selectedIncident.name}</div>
+                  <div className="text-stone-700 dark:text-stone-300">{selectedIncident.message}</div>
                   <div className="flex gap-2 pt-1 text-[11px]">
-                    <span className="px-1.5 py-0.5 bg-stone-200 rounded">
+                    <span className="px-1.5 py-0.5 bg-stone-300/80 dark:bg-stone-800 text-stone-800 dark:text-stone-200 rounded">
                       Component: {selectedIncident.componentId}
                     </span>
-                    <span className="px-1.5 py-0.5 bg-amber-100 text-amber-900 rounded">
+                    <span className="px-1.5 py-0.5 bg-amber-500/15 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-500/40 dark:border-amber-700 rounded">
                       Severity: {selectedIncident.severity}
                     </span>
                   </div>
@@ -294,7 +294,7 @@ export const ErrorRecoveryStudio: React.FC = () => {
                   onClick={handleExecuteSelfHealing}
                   disabled={isRunningSelfHealing}
                   id="btn-trigger-self-healing"
-                  className="w-full py-2 px-4 bg-stone-900 hover:bg-stone-800 disabled:bg-stone-300 text-white text-xs font-semibold rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-full py-2 px-4 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 disabled:bg-stone-400 dark:disabled:bg-stone-700 text-white dark:text-stone-900 text-xs font-semibold rounded-lg flex items-center justify-center transition-colors cursor-pointer"
                 >
                   {isRunningSelfHealing ? (
                     <>
@@ -310,16 +310,16 @@ export const ErrorRecoveryStudio: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="py-8 text-center text-xs text-stone-400">
+              <div className="py-8 text-center text-xs text-stone-500 dark:text-stone-400">
                 No active anomaly selected. Click &quot;Simulate Shared Service Outage&quot; or &quot;Simulate Module Anomaly&quot; above.
               </div>
             )}
           </div>
 
           {/* Diagnosis & Recovery Outcome */}
-          <div className="bg-white border border-stone-200 rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-stone-900 flex items-center">
-              <Activity className="w-4 h-4 mr-1.5 text-stone-600" />
+          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center">
+              <Activity className="w-4 h-4 mr-1.5 text-stone-600 dark:text-stone-400" />
               Diagnosis & Recovery Outcome
             </h3>
 
@@ -328,41 +328,41 @@ export const ErrorRecoveryStudio: React.FC = () => {
                 <div
                   className={`p-3 rounded-lg border text-xs ${
                     recoveryResult.success
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                      ? 'bg-emerald-500/15 dark:bg-emerald-950/60 border-emerald-600/30 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                      : 'bg-amber-500/15 dark:bg-amber-950/40 border-amber-500/50 dark:border-amber-700 text-amber-900 dark:text-amber-200'
                   }`}
                 >
                   <div className="font-semibold flex items-center">
                     {recoveryResult.success ? (
-                      <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600" />
+                      <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <AlertTriangle className="w-4 h-4 mr-1.5 text-amber-600" />
+                      <AlertTriangle className="w-4 h-4 mr-1.5 text-amber-600 dark:text-amber-400" />
                     )}
                     Status: {recoveryResult.status.toUpperCase()} ({recoveryResult.durationMs}ms)
                   </div>
-                  <div className="mt-1 text-stone-600 font-mono text-[11px]">
+                  <div className="mt-1 text-stone-700 dark:text-stone-300 font-mono text-[11px]">
                     Backup ID: {recoveryResult.backupId ?? 'N/A'} · Rollback:{' '}
                     {recoveryResult.rollbackExecuted ? 'EXECUTED' : 'NONE'}
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <div className="text-xs font-semibold text-stone-700">Executed Lifecycle Stages:</div>
+                  <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">Executed Lifecycle Stages:</div>
                   <div className="space-y-1">
                     {recoveryResult.stagesExecuted.map((st, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between text-[11px] bg-stone-50 px-2.5 py-1 rounded border border-stone-100"
+                        className="flex items-center justify-between text-[11px] bg-stone-300/55 dark:bg-[#181818] px-2.5 py-1 rounded border border-stone-400/50 dark:border-stone-700"
                       >
-                        <span className="font-mono font-medium text-stone-800">{st.stage}</span>
-                        <span className="text-stone-500">{st.note ?? `${st.durationMs}ms`}</span>
+                        <span className="font-mono font-medium text-stone-900 dark:text-stone-100">{st.stage}</span>
+                        <span className="text-stone-600 dark:text-stone-400">{st.note ?? `${st.durationMs}ms`}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="py-8 text-center text-xs text-stone-400">
+              <div className="py-8 text-center text-xs text-stone-500 dark:text-stone-400">
                 Awaiting self-healing execution to display diagnostic report.
               </div>
             )}
@@ -372,11 +372,11 @@ export const ErrorRecoveryStudio: React.FC = () => {
 
       {/* Tab 2: Lifecycle Flow */}
       {activeTab === 'lifecycle' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 space-y-6">
-          <h3 className="text-sm font-semibold text-stone-900">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 space-y-6">
+          <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
             M2 Self-Healing Safety Protocol State Machine
           </h3>
-          <p className="text-xs text-stone-500 leading-relaxed">
+          <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
             Strict sequential lifecycle: Anomaly is classified and analyzed, repair is proposed, permission gates are checked,
             pre-fix backup snapshot is captured, changes are sandboxed, applied, post-verified, and health checked before completion.
           </p>
@@ -394,12 +394,12 @@ export const ErrorRecoveryStudio: React.FC = () => {
               { num: 9, name: 'VERIFY', desc: 'Post-fix verification probe' },
               { num: 10, name: 'HEALTH CHECK', desc: 'Reset circuit breaker & confirm health' },
             ].map((st) => (
-              <div key={st.num} className="bg-stone-50 border border-stone-200 rounded-lg p-3 space-y-1">
+              <div key={st.num} className="bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg p-3 space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-stone-900">{st.num}. {st.name}</span>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="font-bold text-stone-900 dark:text-stone-100">{st.num}. {st.name}</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 </div>
-                <p className="text-[11px] text-stone-500">{st.desc}</p>
+                <p className="text-[11px] text-stone-600 dark:text-stone-400">{st.desc}</p>
               </div>
             ))}
           </div>
@@ -408,17 +408,17 @@ export const ErrorRecoveryStudio: React.FC = () => {
 
       {/* Tab 3: Quarantine Manager */}
       {activeTab === 'quarantine' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 space-y-4">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-stone-900">Failure Isolation & Quarantine Interface</h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Failure Isolation & Quarantine Interface</h3>
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 Failure Isolation Rule: Shared infrastructure outages protect downstream consumers from false quarantine.
               </p>
             </div>
             <button
               onClick={refreshState}
-              className="px-2.5 py-1.5 bg-stone-100 text-stone-700 hover:bg-stone-200 text-xs rounded font-medium cursor-pointer"
+              className="px-2.5 py-1.5 bg-stone-300/75 dark:bg-[#181818] text-stone-800 dark:text-stone-200 hover:bg-stone-400/50 dark:hover:bg-stone-800 border border-stone-400/60 dark:border-stone-700 text-xs rounded font-medium cursor-pointer"
             >
               Refresh
             </button>
@@ -429,14 +429,14 @@ export const ErrorRecoveryStudio: React.FC = () => {
               {quarantined.map((q, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-3 bg-stone-50 border border-stone-200 rounded-lg text-xs"
+                  className="flex items-center justify-between p-3 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded-lg text-xs"
                 >
                   <div>
-                    <div className="font-semibold text-stone-900">{q.componentId}</div>
-                    <div className="text-stone-500">{q.isolationReason}</div>
+                    <div className="font-semibold text-stone-900 dark:text-stone-100">{q.componentId}</div>
+                    <div className="text-stone-600 dark:text-stone-400">{q.isolationReason}</div>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-mono text-[10px]">
+                    <span className="px-2 py-0.5 bg-amber-500/15 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-500/40 dark:border-amber-700 rounded font-mono text-[10px]">
                       {q.failureCategory}
                     </span>
                     <button
@@ -444,7 +444,7 @@ export const ErrorRecoveryStudio: React.FC = () => {
                         await errorEngine.releaseQuarantinedModule(q.componentId);
                         refreshState();
                       }}
-                      className="px-2 py-1 bg-stone-900 text-white rounded text-[11px] cursor-pointer"
+                      className="px-2 py-1 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded text-[11px] cursor-pointer"
                     >
                       Release
                     </button>
@@ -453,7 +453,7 @@ export const ErrorRecoveryStudio: React.FC = () => {
               ))}
             </div>
           ) : (
-            <div className="py-8 text-center text-xs text-stone-400 bg-stone-50 rounded-lg border border-dashed border-stone-200">
+            <div className="py-8 text-center text-xs text-stone-500 dark:text-stone-400 bg-stone-300/55 dark:bg-[#181818] rounded-lg border border-dashed border-stone-400/60 dark:border-stone-700">
               No modules currently quarantined. All registered modules operating nominally.
             </div>
           )}
@@ -462,30 +462,30 @@ export const ErrorRecoveryStudio: React.FC = () => {
 
       {/* Tab 4: Cryptographic Audit Trail */}
       {activeTab === 'audit' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 space-y-4">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-stone-900">Tamper-Evident SHA-256 Chained Audit Trail</h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Tamper-Evident SHA-256 Chained Audit Trail</h3>
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 Every detection, proposal, permission check, fix, and verification is recorded in a rolling hash chain.
               </p>
             </div>
-            <div className="text-xs font-mono text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">
+            <div className="text-xs font-mono text-emerald-800 dark:text-emerald-300 bg-emerald-500/15 dark:bg-emerald-950/60 px-2.5 py-1 rounded border border-emerald-600/30 dark:border-emerald-800">
               Chain Integrity: VALID
             </div>
           </div>
 
           <div className="max-h-96 overflow-y-auto space-y-1.5 font-mono text-[11px]">
             {auditRecords.slice(0, 15).map((rec, i) => (
-              <div key={i} className="p-2.5 bg-stone-50 border border-stone-200 rounded flex flex-col gap-1">
-                <div className="flex justify-between items-center text-stone-500">
-                  <span className="font-semibold text-stone-900">{rec.action}</span>
+              <div key={i} className="p-2.5 bg-stone-300/55 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-700 rounded flex flex-col gap-1">
+                <div className="flex justify-between items-center text-stone-600 dark:text-stone-400">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100">{rec.action}</span>
                   <span>{new Date(rec.timestamp).toLocaleTimeString()}</span>
                 </div>
-                <div className="text-stone-600">
+                <div className="text-stone-700 dark:text-stone-300">
                   Stage: {rec.stage} · Component: {rec.componentId} · Status: {rec.status}
                 </div>
-                <div className="text-[10px] text-stone-400 truncate">
+                <div className="text-[10px] text-stone-500 dark:text-stone-400 truncate">
                   Hash: {rec.rollingHash}
                 </div>
               </div>
@@ -496,11 +496,11 @@ export const ErrorRecoveryStudio: React.FC = () => {
 
       {/* Tab 5: 11-Test Verification Suite */}
       {activeTab === 'tests' && (
-        <div className="bg-white border border-stone-200 rounded-xl p-6 space-y-4">
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-stone-900">Phase 12 Verification Test Suite</h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Phase 12 Verification Test Suite</h3>
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
                 Executes all 11 required test cases for exception detection, root cause analysis, shared service isolation, rollback, and upgrade compatibility.
               </p>
             </div>
@@ -508,7 +508,7 @@ export const ErrorRecoveryStudio: React.FC = () => {
               onClick={handleRunAllTests}
               disabled={isRunningTests}
               id="btn-run-all-error-tests"
-              className="px-4 py-2 bg-stone-900 hover:bg-stone-800 disabled:bg-stone-300 text-white text-xs font-semibold rounded-lg flex items-center cursor-pointer shadow-2xs"
+              className="px-4 py-2 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 disabled:bg-stone-400 dark:disabled:bg-stone-700 text-white dark:text-stone-900 text-xs font-semibold rounded-lg flex items-center cursor-pointer shadow-2xs"
             >
               {isRunningTests ? (
                 <>
@@ -526,10 +526,10 @@ export const ErrorRecoveryStudio: React.FC = () => {
 
           {testResults.length > 0 && (
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-4 text-xs font-semibold text-stone-700 bg-stone-50 p-2.5 rounded border border-stone-200">
+              <div className="flex items-center gap-4 text-xs font-semibold text-stone-800 dark:text-stone-200 bg-stone-300/55 dark:bg-[#181818] p-2.5 rounded border border-stone-400/50 dark:border-stone-700">
                 <span>Total: {testResults.length}</span>
-                <span className="text-emerald-700">Passed: {testResults.filter((t) => t.passed).length}</span>
-                <span className="text-rose-700">Failed: {testResults.filter((t) => !t.passed).length}</span>
+                <span className="text-emerald-700 dark:text-emerald-400">Passed: {testResults.filter((t) => t.passed).length}</span>
+                <span className="text-rose-700 dark:text-rose-400">Failed: {testResults.filter((t) => !t.passed).length}</span>
               </div>
 
               <div className="space-y-1.5">
@@ -537,22 +537,24 @@ export const ErrorRecoveryStudio: React.FC = () => {
                   <div
                     key={i}
                     className={`p-3 rounded-lg border text-xs flex items-start justify-between ${
-                      t.passed ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50 border-rose-200'
+                      t.passed
+                        ? 'bg-emerald-500/15 dark:bg-emerald-950/40 border-emerald-600/30 dark:border-emerald-800'
+                        : 'bg-rose-500/15 dark:bg-rose-950/40 border-rose-600/30 dark:border-rose-800'
                     }`}
                   >
                     <div>
-                      <div className="font-semibold text-stone-900 flex items-center">
+                      <div className="font-semibold text-stone-900 dark:text-stone-100 flex items-center">
                         {t.passed ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         ) : (
-                          <AlertTriangle className="w-3.5 h-3.5 mr-1.5 text-rose-600 shrink-0" />
+                          <AlertTriangle className="w-3.5 h-3.5 mr-1.5 text-rose-600 dark:text-rose-400 shrink-0" />
                         )}
                         {t.name}
                       </div>
-                      {t.details && <div className="text-stone-600 text-[11px] mt-0.5">{t.details}</div>}
-                      {t.error && <div className="text-rose-700 text-[11px] mt-0.5 font-mono">{t.error}</div>}
+                      {t.details && <div className="text-stone-700 dark:text-stone-300 text-[11px] mt-0.5">{t.details}</div>}
+                      {t.error && <div className="text-rose-700 dark:text-rose-400 text-[11px] mt-0.5 font-mono">{t.error}</div>}
                     </div>
-                    <span className="text-[10px] text-stone-400 shrink-0 font-mono">{t.durationMs}ms</span>
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 shrink-0 font-mono">{t.durationMs}ms</span>
                   </div>
                 ))}
               </div>

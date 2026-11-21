@@ -127,14 +127,19 @@ export interface AuthTokenBundle {
 
 export interface AppRegistrationRecord {
   readonly appId: string;
+  readonly registrationId?: string;
   readonly appName: string;
   readonly appVersion?: string;
+  readonly apiIdentifier?: string;
+  readonly contractVersion?: string;
+  readonly capabilities?: readonly string[];
   readonly environment?: 'development' | 'preview' | 'production';
   readonly platform?: TrackingPlatform;
   readonly installationId?: string;
   readonly classification: string;
   readonly appCredentialId: string;
-  readonly status: 'active' | 'revoked';
+  readonly status: 'active' | 'disconnected' | 'revoked' | 'deleted';
+  readonly registeredAt?: number;
   readonly createdAt: number;
 }
 

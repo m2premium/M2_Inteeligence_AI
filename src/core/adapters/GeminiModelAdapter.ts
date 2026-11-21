@@ -6,12 +6,15 @@
 
 import type {
   AdapterConfigValidation,
+  GroundingSource,
   IModelAdapter,
   InferenceRequest,
   ModelAdapterMetadata,
   ModelAdapterResponse,
 } from '../contracts/neural.js';
 import { LocalNeuralSynthesizer } from '../neural/LocalNeuralSynthesizer.js';
+import { SettingsManager } from '../settings/SettingsManager.js';
+import { AccountManager } from '../auth/AccountManager.js';
 
 export class AIProviderError extends Error {
   public readonly isAIProviderError = true;
@@ -142,7 +145,11 @@ export class GeminiModelAdapter implements IModelAdapter {
 
     const baseUrl = this.getApiBaseUrl();
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 45000);
+    let timeoutId = setTimeout(() => controller.abort(), 50000);
+    const resetClientIdleTimeout = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => controller.abort(), 45000);
+    };
     const onExternalAbort = () => controller.abort();
     request.abortSignal?.addEventListener('abort', onExternalAbort, { once: true });
 
@@ -157,8 +164,25 @@ export class GeminiModelAdapter implements IModelAdapter {
         }))
       : undefined;
 
+    const activeSettings = SettingsManager.getInstance().getSettings();
+    const activeProfile = AccountManager.getInstance().getProfile();
+    const activePlugins = Array.isArray(request.activePlugins) ? request.activePlugins : undefined;
+    const pluginWebGrounding = activePlugins ? activePlugins.includes('web_search') : undefined;
+    const effectiveModelTier = request.thinkHarder
+      ? 'deep_reasoning'
+      : (request.modelTier ?? activeSettings.aiModelTier);
+    const effectiveReasoningDepth = request.thinkHarder
+      ? 'comprehensive'
+      : (request.reasoningDepth ?? activeSettings.reasoningDepth);
+    const effectiveWebGrounding =
+      pluginWebGrounding !== undefined
+        ? pluginWebGrounding
+        : (request.enableWebGrounding ?? activeSettings.enableLiveWebGrounding);
+    const effectiveAdaptiveLearning = request.enableAdaptiveLearning ?? activeSettings.continuousAdaptiveLearning;
+    const effectiveUserEmail = request.userEmail ?? activeProfile.email;
+
     try {
-      if (request.onToken) {
+      if (request.onToken || request.onStreamChunk) {
         const res = await fetch(`${baseUrl}/api/ai/stream`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -168,26 +192,58 @@ export class GeminiModelAdapter implements IModelAdapter {
             systemInstruction: request.systemInstruction,
             attachments: serializedAttachments,
             voiceMode: request.voiceMode,
+            thinkHarder: Boolean(request.thinkHarder),
+            activePlugins,
+            modelTier: effectiveModelTier,
+            reasoningDepth: effectiveReasoningDepth,
+            enableWebGrounding: effectiveWebGrounding,
+            enableAdaptiveLearning: effectiveAdaptiveLearning,
+            userEmail: effectiveUserEmail,
           }),
           signal: controller.signal,
         });
 
         const contentType = res.headers.get('content-type') || '';
         if (res.ok && contentType.includes('text/event-stream') && res.body) {
+          resetClientIdleTimeout();
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let buffer = '';
+          let fullThought = '';
           let fullText = '';
           let modelUsed = this.metadata.id;
+          let collectedSources: GroundingSource[] = [];
           let tokenUsage = {
             promptTokens: Math.ceil(request.prompt.length / 4),
             completionTokens: 0,
             totalTokens: Math.ceil(request.prompt.length / 4),
           };
 
+          const emitSmoothly = async (
+            delta: string,
+            onStep: (piece: string) => void
+          ) => {
+            // In browser UI, break large multi-word chunks into small bit-by-bit pieces without lagging behind SSE
+            if (typeof window !== 'undefined' && delta.length > 18) {
+              const tokens = delta.match(/\S+\s*/g) || [delta];
+              const groupSize = Math.max(1, Math.ceil(tokens.length / 6));
+              for (let i = 0; i < tokens.length; i += groupSize) {
+                if (controller.signal.aborted) break;
+                const piece = tokens.slice(i, i + groupSize).join('');
+                onStep(piece);
+                if (i + groupSize < tokens.length) {
+                  await new Promise((r) => setTimeout(r, 12));
+                }
+              }
+              return;
+            }
+            onStep(delta);
+          };
+
           while (true) {
             const { value, done } = await reader.read();
             if (done) break;
+            resetClientIdleTimeout();
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split('\n');
             buffer = lines.pop() || '';
@@ -212,11 +268,45 @@ export class GeminiModelAdapter implements IModelAdapter {
                 });
               }
 
-              if (typeof evt.chunk === 'string' && evt.chunk.length > 0) {
-                fullText += evt.chunk;
+              if (typeof evt.thoughtChunk === 'string' && evt.thoughtChunk.length > 0) {
                 if (evt.modelId) modelUsed = evt.modelId;
-                request.onToken(fullText);
+                await emitSmoothly(evt.thoughtChunk, (piece) => {
+                  fullThought += piece;
+                  request.onStreamChunk?.({
+                    thought: fullThought,
+                    text: fullText,
+                    isThinking: true,
+                    modelId: modelUsed,
+                  });
+                });
               }
+
+              if (typeof evt.chunk === 'string' && evt.chunk.length > 0) {
+                if (evt.modelId) modelUsed = evt.modelId;
+                await emitSmoothly(evt.chunk, (piece) => {
+                  fullText += piece;
+                  request.onStreamChunk?.({
+                    thought: fullThought || undefined,
+                    text: fullText,
+                    isThinking: false,
+                    modelId: modelUsed,
+                  });
+                  request.onToken?.(fullText);
+                });
+              }
+              if (Array.isArray(evt.sources) && evt.sources.length > 0) {
+                collectedSources = evt.sources.filter(
+                  (s: any): s is GroundingSource => Boolean(s && typeof s.uri === 'string' && typeof s.title === 'string')
+                );
+                request.onStreamChunk?.({
+                  thought: fullThought || undefined,
+                  text: fullText,
+                  isThinking: false,
+                  modelId: modelUsed,
+                  sources: collectedSources,
+                });
+              }
+
               if (evt.done) {
                 if (evt.modelId) modelUsed = evt.modelId;
                 if (evt.tokenUsage) tokenUsage = evt.tokenUsage;
@@ -229,12 +319,14 @@ export class GeminiModelAdapter implements IModelAdapter {
           if (fullText.trim().length > 0) {
             return {
               text: fullText,
+              thinkingContent: fullThought || undefined,
+              sources: collectedSources.length > 0 ? collectedSources : undefined,
               modelId: modelUsed,
               tokenUsage,
               finishReason: 'stop',
               latencyMs: Date.now() - start,
               confidenceScore: 0.99,
-              rawMetadata: { executedViaServerGeminiStream: true },
+              rawMetadata: { executedViaServerGeminiStream: true, sourcesCount: collectedSources.length },
             };
           }
 
@@ -273,6 +365,13 @@ export class GeminiModelAdapter implements IModelAdapter {
           systemInstruction: request.systemInstruction,
           attachments: serializedAttachments,
           voiceMode: request.voiceMode,
+          thinkHarder: Boolean(request.thinkHarder),
+          activePlugins,
+          modelTier: effectiveModelTier,
+          reasoningDepth: effectiveReasoningDepth,
+          enableWebGrounding: effectiveWebGrounding,
+          enableAdaptiveLearning: effectiveAdaptiveLearning,
+          userEmail: effectiveUserEmail,
         }),
         signal: controller.signal,
       });
@@ -286,8 +385,12 @@ export class GeminiModelAdapter implements IModelAdapter {
       }
 
       if (res.ok && data?.success && typeof data.text === 'string' && data.text.trim().length > 0) {
+        const sources = Array.isArray(data.sources)
+          ? data.sources.filter((s: any): s is GroundingSource => Boolean(s && typeof s.uri === 'string' && typeof s.title === 'string'))
+          : undefined;
         return {
           text: data.text,
+          sources: sources && sources.length > 0 ? sources : undefined,
           modelId: data.modelId || this.metadata.id,
           tokenUsage: data.tokenUsage || {
             promptTokens: Math.ceil(request.prompt.length / 4),
@@ -297,7 +400,7 @@ export class GeminiModelAdapter implements IModelAdapter {
           finishReason: 'stop',
           latencyMs: Date.now() - start,
           confidenceScore: 0.99,
-          rawMetadata: { executedViaServerGeminiProxy: true },
+          rawMetadata: { executedViaServerGeminiProxy: true, sourcesCount: sources?.length || 0 },
         };
       }
 

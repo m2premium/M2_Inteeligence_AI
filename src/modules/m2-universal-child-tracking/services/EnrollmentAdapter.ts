@@ -75,12 +75,17 @@ export class EnrollmentAdapter {
 
   public async registerChildApp(params: {
     appId?: string;
+    registrationId?: string;
     appName: string;
     appVersion?: string;
+    apiIdentifier?: string;
+    contractVersion?: string;
+    capabilities?: readonly string[];
     environment?: 'development' | 'preview' | 'production';
     platform?: TrackingPlatform;
     installationId?: string;
     classification: string;
+    freshRegistration?: boolean;
     metadata?: Record<string, string>;
   }): Promise<ApiStructuredResponse<AppRegistrationRecord & { appSecret?: string }>> {
     const res = await this.api.request<AppRegistrationRecord & { success: boolean; appSecret?: string }>({
@@ -93,14 +98,19 @@ export class EnrollmentAdapter {
     if (res.success && res.data) {
       const record: AppRegistrationRecord = {
         appId: res.data.appId,
+        registrationId: res.data.registrationId,
         appName: res.data.appName,
         appVersion: res.data.appVersion || params.appVersion,
+        apiIdentifier: res.data.apiIdentifier || params.apiIdentifier,
+        contractVersion: res.data.contractVersion || params.contractVersion,
+        capabilities: res.data.capabilities || params.capabilities,
         environment: res.data.environment || params.environment,
         platform: res.data.platform || params.platform,
         installationId: res.data.installationId || params.installationId,
         classification: res.data.classification,
         appCredentialId: res.data.appCredentialId,
         status: res.data.status,
+        registeredAt: res.data.registeredAt || res.data.createdAt,
         createdAt: res.data.createdAt,
       };
       this.appRecord = record;
@@ -108,13 +118,18 @@ export class EnrollmentAdapter {
       if (res.data.appSecret) {
         this.auth.setAppSecret(res.data.appSecret);
       }
-      this.logger.log('info', 'EnrollmentAdapter', `Child App '${record.appId}' registered.`);
+      this.logger.log(
+        'info',
+        'EnrollmentAdapter',
+        `Child App '${record.appId}' registered (${record.registrationId || record.appCredentialId}).`
+      );
     }
     return res;
   }
 
   public async enrollDevice(params: {
     appId: string;
+    registrationId?: string;
     deviceId?: string;
     platform: TrackingPlatform;
     deviceLabel?: string;
@@ -135,6 +150,7 @@ export class EnrollmentAdapter {
       requiresAuth: false,
       body: {
         ...params,
+        registrationId: params.registrationId || this.appRecord?.registrationId,
         appSecret: appSecret || undefined,
       },
     });
@@ -215,6 +231,41 @@ export class EnrollmentAdapter {
 
     this.logger.log('info', 'EnrollmentAdapter', 'Authorization and pairing credentials revoked.');
     return res;
+  }
+
+  public clearSessionPreservingRegistrationAndConsent(): void {
+    // Clears active Bearer/refresh tokens on disconnect while retaining app registration, appSecret, device record, and pairing consent
+    this.auth.clearCredentials(false);
+    if (this.appRecord) {
+      this.appRecord = { ...this.appRecord, status: 'disconnected' };
+      this.storage.setItem(this.APP_KEY, JSON.stringify(this.appRecord));
+    }
+  }
+
+  public markAppActiveAfterReconnect(tokens?: AuthTokenBundle): void {
+    if (this.appRecord) {
+      this.appRecord = { ...this.appRecord, status: 'active' };
+      this.storage.setItem(this.APP_KEY, JSON.stringify(this.appRecord));
+    }
+    if (this.deviceRecord) {
+      this.deviceRecord = { ...this.deviceRecord, status: 'active' };
+      this.storage.setItem(this.DEVICE_KEY, JSON.stringify(this.deviceRecord));
+    }
+    if (tokens) {
+      this.auth.storeTokenBundle(tokens);
+    }
+  }
+
+  public markRegistrationRevoked(): void {
+    this.auth.clearCredentials(true);
+    if (this.appRecord) {
+      this.appRecord = { ...this.appRecord, status: 'revoked' };
+      this.storage.setItem(this.APP_KEY, JSON.stringify(this.appRecord));
+    }
+    this.deviceRecord = null;
+    this.pairingRecord = null;
+    this.storage.removeItem(this.DEVICE_KEY);
+    this.storage.removeItem(this.PAIRING_KEY);
   }
 
   public resetLocalEnrollment(): void {

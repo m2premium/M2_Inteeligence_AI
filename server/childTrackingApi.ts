@@ -16,15 +16,25 @@ import crypto from 'crypto';
 
 export interface RegisteredChildApp {
   appId: string;
+  registrationId: string;
   appName: string;
   appVersion?: string;
+  apiIdentifier?: string;
+  contractVersion?: string;
+  capabilities?: string[];
   environment?: string;
   platform?: string;
   installationId?: string;
   classification: string;
   appCredentialId: string;
   appSecretHash: string;
-  status: 'active' | 'revoked';
+  status: 'active' | 'disconnected' | 'revoked' | 'deleted';
+  connectionStatus?: string;
+  locationPermissionStatus?: string;
+  lastHeartbeatAt?: number;
+  lastOnlineAt?: number;
+  lastSyncAt?: number;
+  deletedAt?: number;
   createdAt: number;
   metadata?: Record<string, string>;
 }
@@ -113,6 +123,8 @@ interface TrackingStoreData {
   pairings: Record<string, GuardianPairing>;
   refreshTokens: Record<string, RefreshTokenRecord>;
   revokedAccessTokenIds: Record<string, number>;
+  seenHeartbeatIds: Record<string, number>;
+  revokedRegistrationIds: Record<string, number>;
   locations: Record<string, StoredLocationRecord[]>; // keyed by `${tenantId}::${familyId}::${childId}`
   auditLog: TrackingAuditEntry[];
 }
@@ -145,6 +157,23 @@ function sha256(input: string): string {
   return crypto.createHash('sha256').update(input).digest('hex');
 }
 
+function signRemoteLifecycleCommand(
+  appSecretHash: string,
+  payload: {
+    commandId: string;
+    type: 'DISCONNECT' | 'RECONNECT' | 'DEREGISTER';
+    appId: string;
+    registrationId: string;
+    issuedAt: number;
+    expiresAt: number;
+    nonce: string;
+  }
+) {
+  const canonical = `${payload.commandId}|${payload.type}|${payload.appId}|${payload.registrationId}|${payload.issuedAt}|${payload.expiresAt}|${payload.nonce}`;
+  const signature = crypto.createHmac('sha256', appSecretHash).update(canonical).digest('hex');
+  return { ...payload, signature };
+}
+
 function loadStore(): TrackingStoreData {
   ensureStorageDir();
   if (fs.existsSync(STORE_FILE)) {
@@ -156,6 +185,8 @@ function loadStore(): TrackingStoreData {
         pairings: parsed.pairings || {},
         refreshTokens: parsed.refreshTokens || {},
         revokedAccessTokenIds: parsed.revokedAccessTokenIds || {},
+        seenHeartbeatIds: parsed.seenHeartbeatIds || {},
+        revokedRegistrationIds: parsed.revokedRegistrationIds || {},
         locations: parsed.locations || {},
         auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog : [],
       };
@@ -169,6 +200,8 @@ function loadStore(): TrackingStoreData {
     pairings: {},
     refreshTokens: {},
     revokedAccessTokenIds: {},
+    seenHeartbeatIds: {},
+    revokedRegistrationIds: {},
     locations: {},
     auditLog: [],
   };
@@ -249,13 +282,19 @@ function verifyAccessToken(
     return { valid: false, code: 'TOKEN_EXPIRED', reason: 'Short-lived access token has expired. Refresh required.' };
   }
 
-  if (store.revokedAccessTokenIds[claims.jti]) {
-    return { valid: false, code: 'TOKEN_REVOKED', reason: 'Access token has been revoked.' };
+  const app = store.apps[claims.appId];
+  if (!app) {
+    return { valid: false, code: 'APP_REVOKED', reason: 'Child application registration is missing.' };
+  }
+  if (app.status === 'deleted' || app.status === 'revoked') {
+    return { valid: false, code: 'REGISTRATION_REVOKED', reason: 'Child application registration has been permanently revoked.' };
+  }
+  if (app.status === 'disconnected') {
+    return { valid: false, code: 'SESSION_DISCONNECTED', reason: 'Child application session is disconnected. Reconnect required.' };
   }
 
-  const app = store.apps[claims.appId];
-  if (!app || app.status !== 'active') {
-    return { valid: false, code: 'APP_REVOKED', reason: 'Child application credential is revoked or missing.' };
+  if (store.revokedAccessTokenIds[claims.jti]) {
+    return { valid: false, code: 'TOKEN_REVOKED', reason: 'Access token has been revoked.' };
   }
 
   const device = store.devices[claims.deviceId];
@@ -347,11 +386,12 @@ export function createChildTrackingRouter(): express.Router {
     return res.json({
       success: true,
       service: 'M2 Master Central Child Tracking API',
+      fatherDashboardVersion: '2.0',
       apiVersion: 'v1',
       contractVersion: '4.0.0-M2FT',
       supportedContracts: ['4.0.0-M2FT', 'v1'],
-      connectorCompatibility: 'M2-UCTC v1.0.0',
-      moduleCompatVersion: '1.0.0',
+      connectorCompatibility: 'M2-UCTC v1.1.0',
+      moduleCompatVersion: '1.1.0',
       operational: true,
       serverTime: Date.now(),
       stats: {
@@ -407,16 +447,21 @@ export function createChildTrackingRouter(): express.Router {
     });
   });
 
-  // 2. Child Application Registration (with duplicate installation prevention)
+  // 2. Child Application Registration (with duplicate installation prevention & registrationId issuance)
   router.post('/apps/register', (req, res) => {
     const {
       appId,
+      registrationId,
       appName,
       appVersion,
+      apiIdentifier,
+      contractVersion,
+      capabilities,
       environment,
       platform,
       installationId,
       classification,
+      freshRegistration,
       metadata,
     } = req.body || {};
     const cleanName = String(appName || '').trim();
@@ -429,6 +474,15 @@ export function createChildTrackingRouter(): express.Router {
     }
 
     const store = loadStore();
+
+    if (registrationId && store.revokedRegistrationIds[String(registrationId)]) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: 'This registration ID was permanently revoked. A fresh registration is required.',
+      });
+    }
+
     const cleanInstallId = installationId ? String(installationId).trim() : '';
     const resolvedAppId =
       (appId && String(appId).trim()) ||
@@ -458,8 +512,16 @@ export function createChildTrackingRouter(): express.Router {
       }
     }
 
-    // 2. An existing active appId cannot be hijacked by a different installationId
     const existingApp = store.apps[resolvedAppId];
+    if (existingApp && (existingApp.status === 'deleted' || existingApp.status === 'revoked') && freshRegistration !== true) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: `Registration for '${resolvedAppId}' was revoked. Initiate a fresh registration to reconnect.`,
+      });
+    }
+
+    // 2. An existing active appId cannot be hijacked by a different installationId
     if (
       existingApp &&
       existingApp.status === 'active' &&
@@ -485,11 +547,20 @@ export function createChildTrackingRouter(): express.Router {
 
     const appCredentialId = `cred_${crypto.randomBytes(8).toString('hex')}`;
     const appSecret = `m2appsec_${crypto.randomBytes(20).toString('hex')}`;
+    const issuedRegistrationId = `reg_${crypto.randomBytes(8).toString('hex')}`;
+    const now = Date.now();
+    const resolvedCapabilities = Array.isArray(capabilities)
+      ? capabilities.map((c) => String(c))
+      : ['registration', 'authentication', 'heartbeat', 'location_telemetry', 'remote_lifecycle'];
 
     const appRecord: RegisteredChildApp = {
       appId: resolvedAppId,
+      registrationId: issuedRegistrationId,
       appName: cleanName,
       appVersion: appVersion ? String(appVersion).trim() : undefined,
+      apiIdentifier: String(apiIdentifier || 'm2_father_tracking_api').trim(),
+      contractVersion: String(contractVersion || '4.0.0-M2FT').trim(),
+      capabilities: resolvedCapabilities,
       environment: environment ? String(environment).trim() : undefined,
       platform: platform ? String(platform).trim() : undefined,
       installationId: cleanInstallId || undefined,
@@ -497,7 +568,8 @@ export function createChildTrackingRouter(): express.Router {
       appCredentialId,
       appSecretHash: sha256(appSecret),
       status: 'active',
-      createdAt: existingApp?.createdAt || Date.now(),
+      connectionStatus: 'REGISTERED',
+      createdAt: freshRegistration ? now : existingApp?.createdAt || now,
       metadata: typeof metadata === 'object' && metadata ? metadata : undefined,
     };
 
@@ -508,24 +580,79 @@ export function createChildTrackingRouter(): express.Router {
       actorId: resolvedAppId,
       appId: resolvedAppId,
       outcome: 'success',
-      detail: `Registered child application '${cleanName}' (${appRecord.classification}, install=${cleanInstallId || 'auto'}).`,
+      detail: `Registered child application '${cleanName}' (${issuedRegistrationId}, install=${cleanInstallId || 'auto'}).`,
     });
     saveStore(store);
 
     return res.status(201).json({
       success: true,
       appId: resolvedAppId,
+      registrationId: issuedRegistrationId,
       appName: appRecord.appName,
       appVersion: appRecord.appVersion,
+      apiIdentifier: appRecord.apiIdentifier,
+      contractVersion: appRecord.contractVersion,
+      capabilities: appRecord.capabilities,
       environment: appRecord.environment,
       platform: appRecord.platform,
       installationId: appRecord.installationId,
       classification: appRecord.classification,
       appCredentialId,
       appSecret, // Returned once upon registration for per-app vault storage
-      contractVersion: '4.0.0-M2FT',
       status: appRecord.status,
+      registeredAt: appRecord.createdAt,
       createdAt: appRecord.createdAt,
+    });
+  });
+
+  // 2b. Child Application Registration Validation
+  router.post('/apps/validate', (req, res) => {
+    const { appId, registrationId, installationId } = req.body || {};
+    if (!appId) {
+      return res.status(400).json({ success: false, code: 'VALIDATION_ERROR', error: 'appId is required.' });
+    }
+    const store = loadStore();
+    if (registrationId && store.revokedRegistrationIds[String(registrationId)]) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: 'Registration has been permanently revoked.',
+      });
+    }
+    const app = store.apps[String(appId)];
+    if (!app) {
+      return res.status(404).json({ success: false, code: 'APP_NOT_REGISTERED', error: 'Child App not registered.' });
+    }
+    if (app.status === 'deleted' || app.status === 'revoked') {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: 'Child App registration has been revoked.',
+      });
+    }
+    if (registrationId && app.registrationId && String(registrationId) !== app.registrationId) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_MISMATCH',
+        error: 'Registration ID does not match authoritative Father record.',
+      });
+    }
+    if (installationId && app.installationId && String(installationId) !== app.installationId) {
+      return res.status(403).json({
+        success: false,
+        code: 'INSTALLATION_MISMATCH',
+        error: 'Installation ID does not match registered Child App.',
+      });
+    }
+    return res.json({
+      success: true,
+      valid: true,
+      appId: app.appId,
+      registrationId: app.registrationId,
+      status: app.status,
+      contractVersion: app.contractVersion || '4.0.0-M2FT',
+      lastOnlineAt: app.lastOnlineAt,
+      serverTime: Date.now(),
     });
   });
 
@@ -533,6 +660,7 @@ export function createChildTrackingRouter(): express.Router {
   router.post('/devices/enroll', (req, res) => {
     const {
       appId,
+      registrationId,
       appSecret,
       deviceId,
       platform,
@@ -553,13 +681,31 @@ export function createChildTrackingRouter(): express.Router {
     }
 
     const store = loadStore();
+    if (registrationId && store.revokedRegistrationIds[String(registrationId)]) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: 'Registration was permanently revoked. Fresh registration required.',
+      });
+    }
+
     const app = store.apps[String(appId)];
-    if (!app || app.status !== 'active') {
+    if (!app) {
       return res.status(404).json({
         success: false,
         code: 'APP_NOT_REGISTERED',
-        error: `Child Application '${appId}' is not registered or is revoked.`,
+        error: `Child Application '${appId}' is not registered.`,
       });
+    }
+    if (app.status === 'deleted' || app.status === 'revoked') {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: `Child Application '${appId}' registration has been revoked.`,
+      });
+    }
+    if (app.status === 'disconnected') {
+      app.status = 'active';
     }
 
     // Verify per-application credential if appSecret was sent
@@ -794,6 +940,30 @@ export function createChildTrackingRouter(): express.Router {
       });
     }
 
+    const app = store.apps[record.appId];
+    const device = store.devices[record.deviceId];
+    if (!app) {
+      return res.status(403).json({
+        success: false,
+        code: 'APP_REVOKED',
+        error: 'Child application registration is missing.',
+      });
+    }
+    if (app.status === 'deleted' || app.status === 'revoked') {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: 'Child application registration has been revoked. Fresh registration is required.',
+      });
+    }
+    if (app.status === 'disconnected') {
+      return res.status(401).json({
+        success: false,
+        code: 'SESSION_DISCONNECTED',
+        error: 'Child application session is disconnected. Reconnect required.',
+      });
+    }
+
     if (record.revoked) {
       return res.status(401).json({
         success: false,
@@ -835,14 +1005,12 @@ export function createChildTrackingRouter(): express.Router {
     // Rotate old refresh token
     record.rotated = true;
 
-    const app = store.apps[record.appId];
-    const device = store.devices[record.deviceId];
-    if (!app || app.status !== 'active' || !device || device.status !== 'active') {
+    if (!device || device.status !== 'active') {
       saveStore(store);
       return res.status(403).json({
         success: false,
         code: 'CREDENTIAL_REVOKED',
-        error: 'Associated app or device credential is no longer active.',
+        error: 'Associated device credential is no longer active.',
       });
     }
 
@@ -963,7 +1131,8 @@ export function createChildTrackingRouter(): express.Router {
     const store = loadStore();
     const verification = verifyAccessToken(bearer, store);
     if (!verification.valid || !verification.claims) {
-      return res.status(401).json({
+      const statusCode = verification.code === 'REGISTRATION_REVOKED' ? 403 : 401;
+      return res.status(statusCode).json({
         success: false,
         code: verification.code || 'UNAUTHORIZED',
         error: verification.reason || 'Unauthorized',
@@ -975,6 +1144,10 @@ export function createChildTrackingRouter(): express.Router {
     const now = Date.now();
     if (store.devices[claims.deviceId]) {
       store.devices[claims.deviceId].lastSeenAt = now;
+    }
+    if (store.apps[claims.appId]) {
+      store.apps[claims.appId].connectionStatus = String(connectionState || 'CONNECTED');
+      store.apps[claims.appId].lastOnlineAt = now;
     }
 
     recordAudit(store, {
@@ -997,7 +1170,440 @@ export function createChildTrackingRouter(): express.Router {
       deviceId: claims.deviceId,
       connectionState: String(connectionState || 'connected'),
       trackingActive: Boolean(trackingActive),
+      lastOnlineAt: now,
       syncedAt: now,
+    });
+  });
+
+  // 6c. Heartbeat & Last-Online Reporting (Independent of GPS tracking)
+  router.post('/heartbeat', (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!bearer) {
+      return res.status(401).json({ success: false, code: 'MISSING_TOKEN', error: 'Bearer access token required.' });
+    }
+
+    const store = loadStore();
+    const verification = verifyAccessToken(bearer, store);
+    if (!verification.valid || !verification.claims) {
+      const statusCode = verification.code === 'REGISTRATION_REVOKED' ? 403 : 401;
+      return res.status(statusCode).json({
+        success: false,
+        code: verification.code || 'UNAUTHORIZED',
+        error: verification.reason || 'Unauthorized',
+      });
+    }
+
+    const { claims } = verification;
+    const app = store.apps[claims.appId];
+    const {
+      appId,
+      registrationId,
+      heartbeatId,
+      deviceStatus,
+      connectionStatus,
+      heartbeatTimestamp,
+      lastSuccessfulSynchronization,
+      appVersion,
+      networkAvailable,
+      locationPermissionStatus,
+    } = req.body || {};
+
+    if (appId && String(appId) !== claims.appId) {
+      return res.status(403).json({
+        success: false,
+        code: 'APP_IMPERSONATION_BLOCKED',
+        error: 'Heartbeat appId does not match authenticated Child App.',
+      });
+    }
+
+    if (registrationId && app.registrationId && String(registrationId) !== app.registrationId) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_MISMATCH',
+        error: 'Heartbeat registrationId does not match registered Child App.',
+      });
+    }
+
+    const cleanHbId = heartbeatId ? String(heartbeatId).trim() : '';
+    const now = Date.now();
+    if (cleanHbId && store.seenHeartbeatIds[cleanHbId]) {
+      return res.json({
+        success: true,
+        deduplicated: true,
+        contractVersion: '4.0.0-M2FT',
+        appId: app.appId,
+        registrationId: app.registrationId,
+        serverTimestamp: now,
+        lastOnlineAt: app.lastOnlineAt || now,
+      });
+    }
+
+    if (cleanHbId) {
+      store.seenHeartbeatIds[cleanHbId] = now;
+      const hbKeys = Object.keys(store.seenHeartbeatIds);
+      if (hbKeys.length > 500) {
+        for (const k of hbKeys.slice(0, hbKeys.length - 500)) {
+          delete store.seenHeartbeatIds[k];
+        }
+      }
+    }
+
+    app.lastHeartbeatAt = Number(heartbeatTimestamp) || now;
+    app.lastOnlineAt = now;
+    if (lastSuccessfulSynchronization) {
+      app.lastSyncAt = Number(lastSuccessfulSynchronization);
+    }
+    if (connectionStatus) app.connectionStatus = String(connectionStatus);
+    if (locationPermissionStatus) app.locationPermissionStatus = String(locationPermissionStatus);
+    if (appVersion) app.appVersion = String(appVersion);
+
+    if (store.devices[claims.deviceId]) {
+      store.devices[claims.deviceId].lastSeenAt = now;
+    }
+
+    recordAudit(store, {
+      action: 'HEARTBEAT_RECEIVED',
+      actorType: 'device',
+      actorId: claims.deviceId,
+      appId: claims.appId,
+      tenantId: claims.tenantId,
+      familyId: claims.familyId,
+      childId: claims.childId,
+      outcome: 'success',
+      detail: `Heartbeat (${deviceStatus || 'online'}, net=${networkAvailable !== false}, perm=${locationPermissionStatus || 'prompt'}).`,
+    });
+    saveStore(store);
+
+    return res.json({
+      success: true,
+      deduplicated: false,
+      contractVersion: '4.0.0-M2FT',
+      appId: app.appId,
+      registrationId: app.registrationId,
+      serverTimestamp: now,
+      lastOnlineAt: now,
+      connectionStatus: app.connectionStatus || 'ONLINE',
+    });
+  });
+
+  // 6d. Remote Disconnect (Preserves registration & consent records; invalidates active session)
+  router.post('/connection/disconnect', (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const { appId, registrationId, appSecret, deviceId } = req.body || {};
+
+    const store = loadStore();
+    let targetApp: RegisteredChildApp | undefined;
+    let claimsFromBearer: AccessTokenClaims | undefined;
+
+    if (bearer) {
+      const v = verifyAccessToken(bearer, store);
+      if (v.valid && v.claims) {
+        claimsFromBearer = v.claims;
+        targetApp = store.apps[v.claims.appId];
+      }
+    }
+
+    if (!targetApp && appId) {
+      const candidate = store.apps[String(appId)];
+      if (candidate && appSecret && sha256(String(appSecret)) === candidate.appSecretHash) {
+        targetApp = candidate;
+      }
+    }
+
+    if (!targetApp) {
+      return res.status(401).json({
+        success: false,
+        code: 'UNAUTHORIZED',
+        error: 'Valid Bearer token or per-app credentials required to disconnect.',
+      });
+    }
+
+    if (targetApp.status === 'deleted' || targetApp.status === 'revoked') {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: 'Registration is revoked.',
+      });
+    }
+
+    if (registrationId && targetApp.registrationId && String(registrationId) !== targetApp.registrationId) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_MISMATCH',
+        error: 'Registration ID mismatch.',
+      });
+    }
+
+    const now = Date.now();
+    targetApp.status = 'disconnected';
+    targetApp.connectionStatus = 'DISCONNECTED';
+
+    if (claimsFromBearer?.jti) {
+      store.revokedAccessTokenIds[claimsFromBearer.jti] = now;
+    }
+    const targetDeviceId = deviceId ? String(deviceId) : claimsFromBearer?.deviceId;
+    for (const rt of Object.values(store.refreshTokens)) {
+      if (rt.appId === targetApp.appId && (!targetDeviceId || rt.deviceId === targetDeviceId)) {
+        rt.revoked = true;
+      }
+    }
+
+    const command = signRemoteLifecycleCommand(targetApp.appSecretHash, {
+      commandId: `cmd_disc_${now.toString(36)}_${crypto.randomBytes(4).toString('hex')}`,
+      type: 'DISCONNECT',
+      appId: targetApp.appId,
+      registrationId: targetApp.registrationId,
+      issuedAt: now,
+      expiresAt: now + 5 * 60 * 1000,
+      nonce: crypto.randomBytes(8).toString('hex'),
+    });
+
+    recordAudit(store, {
+      action: 'REMOTE_DISCONNECT',
+      actorType: 'app',
+      actorId: targetApp.appId,
+      appId: targetApp.appId,
+      outcome: 'success',
+      detail: `Disconnected session while preserving registration '${targetApp.registrationId}' and consent records.`,
+    });
+    saveStore(store);
+
+    return res.json({
+      success: true,
+      contractVersion: '4.0.0-M2FT',
+      connectionState: 'DISCONNECTED',
+      appId: targetApp.appId,
+      registrationId: targetApp.registrationId,
+      registrationPreserved: true,
+      consentPreserved: true,
+      command,
+      disconnectedAt: now,
+    });
+  });
+
+  // 6e. Remote Reconnect (Validates registration, contract 4.0.0-M2FT, issues fresh session; NEVER auto-restarts GPS)
+  router.post('/connection/reconnect', (req, res) => {
+    const {
+      appId,
+      registrationId,
+      appSecret,
+      contractVersion,
+      deviceId,
+      tenantId,
+      familyId,
+      childId,
+      guardianId,
+      accessTtlSeconds,
+    } = req.body || {};
+
+    if (!appId || !appSecret || !deviceId || !tenantId || !familyId || !childId) {
+      return res.status(400).json({
+        success: false,
+        code: 'VALIDATION_ERROR',
+        error: 'appId, appSecret, deviceId, tenantId, familyId, and childId are required to reconnect.',
+      });
+    }
+
+    const requestedContract = String(contractVersion || '4.0.0-M2FT').trim();
+    if (requestedContract !== '4.0.0-M2FT' && requestedContract !== 'v1') {
+      return res.status(400).json({
+        success: false,
+        code: 'CONTRACT_INCOMPATIBLE',
+        error: `Incompatible contract '${requestedContract}'. Expected '4.0.0-M2FT'.`,
+      });
+    }
+
+    const store = loadStore();
+    if (registrationId && store.revokedRegistrationIds[String(registrationId)]) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: 'Cannot reconnect: registration was permanently deleted/revoked.',
+      });
+    }
+
+    const app = store.apps[String(appId)];
+    if (!app) {
+      return res.status(404).json({
+        success: false,
+        code: 'APP_NOT_REGISTERED',
+        error: 'Child App is not registered.',
+      });
+    }
+    if (app.status === 'deleted' || app.status === 'revoked') {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_REVOKED',
+        error: 'Cannot reconnect: registration has been permanently revoked.',
+      });
+    }
+    if (registrationId && app.registrationId && String(registrationId) !== app.registrationId) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_MISMATCH',
+        error: 'Registration ID mismatch.',
+      });
+    }
+    if (sha256(String(appSecret)) !== app.appSecretHash) {
+      return res.status(401).json({
+        success: false,
+        code: 'INVALID_APP_CREDENTIALS',
+        error: 'Per-application credential verification failed.',
+      });
+    }
+
+    const now = Date.now();
+    app.status = 'active';
+    app.connectionStatus = 'CONNECTED';
+    app.lastOnlineAt = now;
+
+    if (store.devices[String(deviceId)]) {
+      store.devices[String(deviceId)].status = 'active';
+      store.devices[String(deviceId)].lastSeenAt = now;
+    }
+
+    const tokens = issueTokenPair(store, {
+      appId: app.appId,
+      deviceId: String(deviceId),
+      tenantId: String(tenantId),
+      familyId: String(familyId),
+      childId: String(childId),
+      guardianId: String(guardianId || ''),
+      role: 'child_device',
+      accessTtlSeconds,
+    });
+
+    const command = signRemoteLifecycleCommand(app.appSecretHash, {
+      commandId: `cmd_reconn_${now.toString(36)}_${crypto.randomBytes(4).toString('hex')}`,
+      type: 'RECONNECT',
+      appId: app.appId,
+      registrationId: app.registrationId,
+      issuedAt: now,
+      expiresAt: now + 5 * 60 * 1000,
+      nonce: crypto.randomBytes(8).toString('hex'),
+    });
+
+    recordAudit(store, {
+      action: 'REMOTE_RECONNECT',
+      actorType: 'app',
+      actorId: app.appId,
+      appId: app.appId,
+      tenantId: String(tenantId),
+      familyId: String(familyId),
+      childId: String(childId),
+      outcome: 'success',
+      detail: `Reconnected Child App '${app.appId}' (${app.registrationId}); GPS tracking remains inactive.`,
+    });
+    saveStore(store);
+
+    return res.json({
+      success: true,
+      contractVersion: '4.0.0-M2FT',
+      connectionState: 'CONNECTED',
+      trackingActive: false,
+      appId: app.appId,
+      registrationId: app.registrationId,
+      tokens,
+      command,
+      reconnectedAt: now,
+    });
+  });
+
+  // 6f. Remote Delete Connection / Deregistration (Marks REGISTRATION REVOKED permanently)
+  router.post('/apps/deregister', (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const { appId, registrationId, appSecret } = req.body || {};
+
+    const store = loadStore();
+    let targetApp: RegisteredChildApp | undefined;
+    let claimsFromBearer: AccessTokenClaims | undefined;
+
+    if (bearer) {
+      const v = verifyAccessToken(bearer, store);
+      if (v.valid && v.claims) {
+        claimsFromBearer = v.claims;
+        targetApp = store.apps[v.claims.appId];
+      }
+    }
+
+    if (!targetApp && appId) {
+      const candidate = store.apps[String(appId)];
+      if (candidate && appSecret && sha256(String(appSecret)) === candidate.appSecretHash) {
+        targetApp = candidate;
+      }
+    }
+
+    if (!targetApp) {
+      return res.status(401).json({
+        success: false,
+        code: 'UNAUTHORIZED',
+        error: 'Authenticated Bearer token or valid per-app secret required to deregister.',
+      });
+    }
+
+    if (registrationId && targetApp.registrationId && String(registrationId) !== targetApp.registrationId) {
+      return res.status(403).json({
+        success: false,
+        code: 'REGISTRATION_MISMATCH',
+        error: 'Registration ID mismatch.',
+      });
+    }
+
+    const now = Date.now();
+    targetApp.status = 'deleted';
+    targetApp.connectionStatus = 'REGISTRATION REVOKED';
+    targetApp.deletedAt = now;
+    if (targetApp.registrationId) {
+      store.revokedRegistrationIds[targetApp.registrationId] = now;
+    }
+
+    if (claimsFromBearer?.jti) {
+      store.revokedAccessTokenIds[claimsFromBearer.jti] = now;
+    }
+    for (const dev of Object.values(store.devices)) {
+      if (dev.appId === targetApp.appId) dev.status = 'revoked';
+    }
+    for (const p of Object.values(store.pairings)) {
+      if (p.appId === targetApp.appId) {
+        p.status = 'revoked';
+        p.updatedAt = now;
+      }
+    }
+    for (const rt of Object.values(store.refreshTokens)) {
+      if (rt.appId === targetApp.appId) rt.revoked = true;
+    }
+
+    const command = signRemoteLifecycleCommand(targetApp.appSecretHash, {
+      commandId: `cmd_dereg_${now.toString(36)}_${crypto.randomBytes(4).toString('hex')}`,
+      type: 'DEREGISTER',
+      appId: targetApp.appId,
+      registrationId: targetApp.registrationId,
+      issuedAt: now,
+      expiresAt: now + 5 * 60 * 1000,
+      nonce: crypto.randomBytes(8).toString('hex'),
+    });
+
+    recordAudit(store, {
+      action: 'APP_DEREGISTERED',
+      actorType: 'app',
+      actorId: targetApp.appId,
+      appId: targetApp.appId,
+      outcome: 'success',
+      detail: `Permanently deregistered Child App '${targetApp.appId}' (${targetApp.registrationId}).`,
+    });
+    saveStore(store);
+
+    return res.json({
+      success: true,
+      contractVersion: '4.0.0-M2FT',
+      connectionState: 'REGISTRATION REVOKED',
+      appId: targetApp.appId,
+      registrationId: targetApp.registrationId,
+      deletedAt: now,
+      command,
     });
   });
 
