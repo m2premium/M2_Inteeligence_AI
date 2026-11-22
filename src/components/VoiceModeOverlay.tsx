@@ -18,11 +18,8 @@ interface VoiceModeOverlayProps {
 type VoiceStage = 'ready' | 'listening' | 'transcribing' | 'thinking' | 'speaking' | 'error';
 
 const VOICE_OPTIONS: { id: GeminiVoiceName; label: string }[] = [
-  { id: 'Kore', label: 'Kore · Clear' },
-  { id: 'Zephyr', label: 'Zephyr · Warm' },
-  { id: 'Puck', label: 'Puck · Bright' },
-  { id: 'Charon', label: 'Charon · Calm' },
-  { id: 'Fenrir', label: 'Fenrir · Deep' },
+  { id: 'Kore', label: 'Kore · Female (Clear)' },
+  { id: 'Zephyr', label: 'Zephyr · Female (Warm)' },
 ];
 
 export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({

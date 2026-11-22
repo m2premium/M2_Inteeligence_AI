@@ -48,7 +48,8 @@
     }
   ],
   "researchStatus": {
-    "running": false
+    "running": true,
+    "currentTopic": "React Server Components architecture and patterns"
   },
   "updateStatus": {
     "checking": false

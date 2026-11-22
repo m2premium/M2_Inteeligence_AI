@@ -37,6 +37,9 @@ export class LocalNeuralSynthesizer {
       /\bwane\b/,
       /\bwanene\b/,
       /\bwace\b/,
+      /\bwacece\b/,
+      /\bmace\b/,
+      /\bnamiji\b/,
       /\bshin\b/,
       /\bzaka\s+iya\b/,
       /\bza\s+ka\s+iya\b/,
@@ -89,6 +92,11 @@ export class LocalNeuralSynthesizer {
       /\badireshi\b/,
       /\badireshin\b/,
       /\bsadarwa\b/,
+      /\bwadanne\b/,
+      /\bmanhaja\b/,
+      /\bmanhajoji\b/,
+      /\bmanhajojin\b/,
+      /\bmisalan\b/,
     ];
     return hausaMarkers.some((regex) => regex.test(lower));
   }
@@ -214,7 +222,7 @@ export class LocalNeuralSynthesizer {
 
     if (isGreeting) {
       if (isHausaLang || /^(sannu|barka|ina\s+kwana|ina\s+wuni|salama|slm|salam|yaya\s+dai|yaya\s+kake)/i.test(lower)) {
-        return 'Sannu! Barka da zuwa. Ni ne M2 Intelligence AI. Yaya zan iya taimaka maka a yau? Za ka iya tambayar kowane irin bayani, coding, ko bincike a Hausa, Turanci, ko wani yare.';
+        return 'Sannu! Barka da zuwa. Ni ce M2 Intelligence AI. Yaya zan iya taimaka maka a yau? Za ka iya tambayar kowane irin bayani, coding, ko bincike a Hausa, Turanci, ko wani yare.';
       }
       if (isFr || /^(bonjour|salut)/i.test(lower)) {
         return 'Bonjour ! Je suis M2 Intelligence AI. Comment puis-je vous aider aujourd\'hui ? N\'hésitez pas à me poser vos questions.';
@@ -226,28 +234,57 @@ export class LocalNeuralSynthesizer {
     }
 
     // ========================================================================
-    // 0.6 FOUNDER, CREATOR, OWNER & BRIEF HISTORY RECOGNITION ("M2 Master")
+    // 0.6 FOUNDER, CREATOR, OWNER, BRIEF HISTORY & M2 ECOSYSTEM ("M2 Master")
     // ========================================================================
-    const isBriefHistoryOrBioQuery =
-      /\b(brief\s+history|history\s+of|biography|backstory|story\s+of|tarihi|tarihin|labarin|contact|email|where\s+(?:does|is)\s+m2|birnin\s+ruwa|talata\s+mafara|zamfara|m2\s+master\s+software|m2\s+apps)\b/i.test(
-        lower
-      ) &&
-      /\b(m2|m2\s+master|m2\s+intelligence|m2\s+software|m2\s+apps|founder|creator|owner)\b/i.test(lower);
+    const looksLikeCmdDraft =
+      raw.length <= 320 &&
+      (/\b(cmd\s+instruction|cmd\s+insurrection|command\s+instruction)\b/i.test(lower) ||
+        (/\b(cmd|m2-cmd)\b/i.test(lower) &&
+          /\b(write|create|generate|draft|make|build|design|give|rubuta|rubutawa|hada|tsara|bada|yin|saka)\b/i.test(
+            lower
+          )));
 
-    if (isBriefHistoryOrBioQuery) {
-      return UniversalKnowledgeBase.query('brief history of m2', lang)!;
-    }
+    if (!looksLikeCmdDraft) {
+      const isBriefHistoryOrBioQuery =
+        /\b(brief\s+history|history\s+of|biography|backstory|story\s+of|tarihi|tarihin|labarin|contact|email|where\s+(?:does|is)\s+m2|birnin\s+ruwa|talata\s+mafara|zamfara|m2\s+master\s+software)\b/i.test(
+          lower
+        ) &&
+        /\b(m2|m2\s+master|m2\s+intelligence|m2\s+software|m2\s+apps|founder|creator|owner)\b/i.test(lower);
 
-    const targetsExternalFounderEntity =
-      /\b(founder|creator|owner)\s+of\s+(?!m2\b|this\s+(?:ai|app|assistant|system)\b)[a-z0-9]/i.test(lower);
-    const isFounderCreatorOwnerQuery =
-      !targetsExternalFounderEntity &&
-      /\b(founder|creator|owner|created\s+you|made\s+you|built\s+you|developed\s+you|designed\s+you|owns?\s+(you|m2)|founded\s+(you|m2)|m2\s+master|kirkiro\s+ka|kirkiri\s+m2|ya\s+kafa\s+m2|ya\s+gina\s+ka|mai\s+m2|fondateur|créateur|مؤسس|أنشأك|مالك)\b/i.test(
-        lower
-      );
+      if (isBriefHistoryOrBioQuery) {
+        return UniversalKnowledgeBase.query('brief history of m2', lang)!;
+      }
 
-    if (isFounderCreatorOwnerQuery) {
-      return UniversalKnowledgeBase.query('who is the founder of m2 intelligence ai', lang)!;
+      const isM2AppsOrEcosystemQuery =
+        /\b(m2\s+ai\s+master|m2\s+wallet|m2\s+school|m2\s+hotel|m2\s+le?adger\s*book|m2\s+apps|father\s+app|child\s+apps?|manhajojin\s+m2|apps\s+(?:built|made|created|developed)\s+by\s+m2)\b/i.test(
+          lower
+        ) ||
+        (/\b(apps|applications|manhajoji|misalan)\b/i.test(lower) && /\bm2\b/i.test(lower));
+
+      if (isM2AppsOrEcosystemQuery) {
+        return UniversalKnowledgeBase.query('m2 apps ecosystem', lang)!;
+      }
+
+      const isGenderOrPersonaQuery =
+        /\b(are\s+you\s+(?:a\s+)?(?:female|male|girl|boy|woman|man)|male\s+or\s+female|girl\s+or\s+boy|(?:your|m2'?s?)\s+gender|is\s+m2(?:\s+intelligence(?:\s+ai)?)?\s+(?:a\s+)?female|m2(?:\s+intelligence(?:\s+ai)?)?\s+is\s+(?:a\s+)?female|ke\s+mace\s+ce|kai\s+namiji\s+ne|mace\s+ce\s+ko\s+namiji|wacece\s+(?:ke|kai|m2))\b/i.test(
+          lower
+        );
+
+      if (isGenderOrPersonaQuery) {
+        return UniversalKnowledgeBase.query('are you female', lang)!;
+      }
+
+      const targetsExternalFounderEntity =
+        /\b(founder|creator|owner)\s+of\s+(?!m2\b|this\s+(?:ai|app|assistant|system)\b)[a-z0-9]/i.test(lower);
+      const isFounderCreatorOwnerQuery =
+        !targetsExternalFounderEntity &&
+        /\b(founder|creator|owner|created\s+you|made\s+you|built\s+you|developed\s+you|designed\s+you|owns?\s+(you|m2)|founded\s+(you|m2)|m2\s+master|kirkiro\s+ka|kirkiri\s+m2|ya\s+kafa\s+m2|ya\s+gina\s+ka|mai\s+m2|fondateur|créateur|مؤسس|أنشأك|مالك)\b/i.test(
+          lower
+        );
+
+      if (isFounderCreatorOwnerQuery) {
+        return UniversalKnowledgeBase.query('who is the founder of m2 intelligence ai', lang)!;
+      }
     }
 
     // ========================================================================
@@ -348,8 +385,8 @@ export class LocalNeuralSynthesizer {
       }
 
       // Who are you?
-      if (lower.includes('kai wanene') || lower.includes('wacece kai') || lower.includes('menene kai')) {
-        return 'Ni ne M2 Intelligence AI, wanda M2 Master ya kafa, ya kirkiro, kuma ya mallaka. Zan iya taimaka maka da amsa tambayoyi, rubuta code, da bincike.';
+      if (lower.includes('kai wanene') || lower.includes('wacece kai') || lower.includes('wacece ke') || lower.includes('menene kai')) {
+        return 'Ni ce M2 Intelligence AI, wacce M2 Master ya kafa, ya kirkiro, kuma ya mallaka. Zan iya taimaka maka da amsa tambayoyi, rubuta code, da bincike.';
       }
     }
 
@@ -487,6 +524,15 @@ export class LocalNeuralSynthesizer {
         lower
       );
     if (isHausaFollowUp || /\b(in\s+hausa|to\s+hausa|da\s+hausa)\b/i.test(lower)) {
+      if (
+        lastContext.includes('m2 wallet') ||
+        lastContext.includes('m2 school') ||
+        lastContext.includes('m2 hotel') ||
+        lastContext.includes('m2 ledgerbook') ||
+        lastContext.includes('m2 ai master')
+      ) {
+        return UniversalKnowledgeBase.query('m2 apps ecosystem', 'ha')!;
+      }
       if (
         lastContext.includes('brief history') ||
         lastContext.includes('talata mafara') ||

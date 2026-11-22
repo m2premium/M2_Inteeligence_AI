@@ -399,13 +399,29 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {sources.map((src, idx) => {
               let hostname = src.uri;
+              let safeHref: string | null = null;
               try {
-                hostname = new URL(src.uri).hostname.replace(/^www\./, '');
+                const parsed = new URL(src.uri);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                  safeHref = parsed.href;
+                }
+                hostname = parsed.hostname.replace(/^www\./, '');
               } catch {}
+              if (!safeHref) {
+                return (
+                  <span
+                    key={`${src.uri}-${idx}`}
+                    className="inline-flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400 max-w-xs truncate"
+                    title={src.title}
+                  >
+                    <span className="truncate">{src.title || hostname}</span>
+                  </span>
+                );
+              }
               return (
                 <a
-                  key={`${src.uri}-${idx}`}
-                  href={src.uri}
+                  key={`${safeHref}-${idx}`}
+                  href={safeHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-xs text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white underline underline-offset-2 decoration-stone-300 dark:decoration-stone-600 max-w-xs truncate"

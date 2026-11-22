@@ -33,6 +33,7 @@ import {
   RotateCcw,
   CheckCircle2,
   Cloud,
+  Lock,
 } from 'lucide-react';
 import {
   ConversationStore,
@@ -42,6 +43,7 @@ import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js
 import { CloudSyncManager, type SyncStateInfo } from '../core/sync/CloudSyncManager.js';
 import { SettingsDrawerPanel } from './SettingsDrawerPanel.js';
 import { AccountModal } from './AccountModal.js';
+import { MasterAuthClient, type SettingsAuthState } from '../core/security/MasterAuthClient.js';
 import {
   GlobalThemeManager,
   type GlobalThemeId,
@@ -88,10 +90,19 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [editingTitle, setEditingTitle] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [settingsAuth, setSettingsAuth] = useState<SettingsAuthState>(() =>
+    MasterAuthClient.getInstance().getSettingsState()
+  );
 
   useEffect(() => {
     const unsubSync = CloudSyncManager.getInstance().subscribe(setSyncState);
-    return () => unsubSync();
+    const client = MasterAuthClient.getInstance();
+    client.refreshSettingsStatus();
+    const unsubSettings = client.subscribeSettings(setSettingsAuth);
+    return () => {
+      unsubSync();
+      unsubSettings();
+    };
   }, []);
 
   // Reload & optimization, cache management state
@@ -461,15 +472,18 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
 
           {/* Responsive Action Grid: Settings, Reload & Optimize, Clear Caches */}
           <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
-            {/* 1. Settings Shortcut (Themes, Foundation & Layers, AI, Memory, Security) */}
+            {/* 1. Settings Shortcut (PIN-protected Settings only; Profile remains open) */}
             <button
               onClick={() => setIsSettingsOpen(true)}
               id="navbar-settings-btn"
               className="px-1.5 sm:px-2 py-2 text-stone-900 dark:text-stone-200 hover:text-stone-950 dark:hover:text-white bg-stone-200/85 dark:bg-[#181818] hover:bg-stone-200 dark:hover:bg-[#222222] border border-stone-400/60 dark:border-stone-700/80 rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs min-h-[40px]"
-              title="Open Settings: Themes, Foundation & Layers, AI, Memory, Security"
+              title="Open Settings (PIN protected)"
             >
               <Settings className="w-3.5 h-3.5 text-stone-700 dark:text-stone-400 shrink-0" />
               <span className="truncate">Settings</span>
+              {!settingsAuth.authorized && (
+                <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
+              )}
             </button>
 
             {/* 2. Reload & Optimize Shortcut */}

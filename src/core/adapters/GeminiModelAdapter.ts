@@ -199,6 +199,7 @@ export class GeminiModelAdapter implements IModelAdapter {
             enableWebGrounding: effectiveWebGrounding,
             enableAdaptiveLearning: effectiveAdaptiveLearning,
             userEmail: effectiveUserEmail,
+            assistantGender: activeSettings.assistantGender || 'female',
           }),
           signal: controller.signal,
         });
@@ -372,6 +373,7 @@ export class GeminiModelAdapter implements IModelAdapter {
           enableWebGrounding: effectiveWebGrounding,
           enableAdaptiveLearning: effectiveAdaptiveLearning,
           userEmail: effectiveUserEmail,
+          assistantGender: activeSettings.assistantGender || 'female',
         }),
         signal: controller.signal,
       });

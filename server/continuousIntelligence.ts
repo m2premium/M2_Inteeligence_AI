@@ -12,6 +12,7 @@ import path from 'path';
 import crypto from 'crypto';
 import express from 'express';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { extractBearerToken, requireM2MasterAuth, verifyMasterSessionToken } from './masterAuth.js';
 
 export interface GroundingSource {
   title: string;
@@ -182,13 +183,72 @@ function saveState(state: IntelligenceState): void {
   writeJsonSafe(STATE_FILE, state);
 }
 
+const CORE_FEMALE_PERSONA_INSIGHT_ID = 'core-m2-female-persona';
+const CORE_PILLARS_SECURITY_INSIGHT_ID = 'core-m2-pillars-security';
+
+function createCoreFemalePersonaInsight(): LearnedInsight {
+  const now = Date.now();
+  return {
+    id: CORE_FEMALE_PERSONA_INSIGHT_ID,
+    userKey: 'default',
+    category: 'fact',
+    content:
+      'M2 Intelligence AI is female by default (she/her; warm, articulate female persona, default female voice Kore/Zephyr always, Hausa: "Ni ce M2 Intelligence AI"). Always remember and maintain this default identity.',
+    confidence: 1.0,
+    hitCount: 1,
+    source: 'user_taught',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createCorePillarsSecurityInsight(): LearnedInsight {
+  const now = Date.now();
+  return {
+    id: CORE_PILLARS_SECURITY_INSIGHT_ID,
+    userKey: 'default',
+    category: 'style',
+    content:
+      'M2 Core Pillars: (1) Transparency & Reliability (no hallucinations), (2) Empathy & Cultural Context (Hausa, English & local roots), (3) Fortress-Grade Privacy & Security by Design (anti-hacking, zero secret leaks), (4) Human Empowerment.',
+    confidence: 1.0,
+    hitCount: 1,
+    source: 'user_taught',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function ensureCoreInsights(insights: LearnedInsight[]): { list: LearnedInsight[]; changed: boolean } {
+  let list = [...insights];
+  let changed = false;
+  if (!list.some((i) => i.id === CORE_PILLARS_SECURITY_INSIGHT_ID)) {
+    list = [createCorePillarsSecurityInsight(), ...list];
+    changed = true;
+  }
+  if (!list.some((i) => i.id === CORE_FEMALE_PERSONA_INSIGHT_ID)) {
+    list = [createCoreFemalePersonaInsight(), ...list];
+    changed = true;
+  }
+  return { list, changed };
+}
+
 function loadLearning(): LearnedInsight[] {
   const raw = readJsonSafe<{ insights?: LearnedInsight[] }>(LEARNING_FILE, { insights: [] });
-  return Array.isArray(raw.insights) ? raw.insights : [];
+  const existing = Array.isArray(raw.insights) ? raw.insights : [];
+  const { list, changed } = ensureCoreInsights(existing);
+  if (changed) {
+    try {
+      saveLearning(list);
+    } catch {
+      // Ignore write failures in read-only test contexts
+    }
+  }
+  return list;
 }
 
 function saveLearning(insights: LearnedInsight[]): void {
-  writeJsonSafe(LEARNING_FILE, { updatedAt: Date.now(), insights });
+  const { list } = ensureCoreInsights(insights);
+  writeJsonSafe(LEARNING_FILE, { updatedAt: Date.now(), insights: list });
 }
 
 function loadResearch(): ResearchBrief[] {
@@ -252,7 +312,8 @@ export function shouldEnableWebGrounding(prompt: string, explicitSetting?: boole
   );
   const isM2IdentityOrOwnershipQuery =
     !targetsOtherEntity &&
-    /\b(founder|creator|owner|created\s+you|made\s+you|built\s+you|owns?\s+(you|m2)|founded\s+m2|m2\s+master|m2\s+software|kirkiro\s+ka|kirkiri\s+m2|kafa\s+m2|mai\s+m2|(?:history|biography|story|tarihi|tarihin|contact|email|location|address)\s+(?:of|for|about|na)?\s*(?:m2|m2\s+master|m2\s+intelligence))\b/i.test(
+    !/\b(cmd\s+instruction|cmd\s+insurrection|command\s+instruction)\b/i.test(lower) &&
+    /\b(founder|creator|owner|created\s+you|made\s+you|built\s+you|owns?\s+(you|m2)|founded\s+m2|m2\s+master|m2\s+software|m2\s+ai\s+master|m2\s+wallet|m2\s+school|m2\s+hotel|m2\s+le?adger\s*book|m2\s+apps|m2\s+ecosystem|m2\s+suite|m2\s+applications?|father\s+app|child\s+apps?|kirkiro\s+ka|kirkiri\s+m2|kafa\s+m2|mai\s+m2|wadanne\s+apps|misalan\s+apps|manhajojin\s+m2|(?:what|which|examples?\s+of|list\s+of)\s+apps\b.*?\bm2\b|(?:are\s+you|is\s+m2(?:\s+intelligence(?:\s+ai)?)?)\s+(?:a\s+)?(?:female|male|girl|boy|woman|man)|(?:your|m2'?s?)\s+gender|ke\s+mace\s+ce|kai\s+namiji\s+ne|wacece\s+(?:ke|kai)|(?:history|biography|story|tarihi|tarihin|contact|email|location|address)\s+(?:of|for|about|na)?\s*(?:m2|m2\s+master|m2\s+intelligence))\b/i.test(
       lower
     );
   if (isM2IdentityOrOwnershipQuery) return false;
@@ -316,7 +377,7 @@ export function buildContextualIntelligenceAddon(options: {
   });
 
   const sections: string[] = [
-    `\n\nCURRENT TEMPORAL & RUNTIME CONTEXT:\n- Current Date: ${dateFormatted} (${now.toISOString()})\n- Runtime Version: M2 Intelligence ${state.runtimeVersion} (Knowledge Pack ${state.knowledgePackVersion})`,
+    `\n\nCURRENT TEMPORAL & RUNTIME CONTEXT:\n- Current Date: ${dateFormatted} (${now.toISOString()})\n- Runtime Version: M2 Intelligence ${state.runtimeVersion} (Knowledge Pack ${state.knowledgePackVersion})\n- Pinned Identity Memory: M2 Intelligence AI is female by default (she/her; Hausa: "Ni ce M2 Intelligence AI"; female voice Kore/Zephyr always). Always embody the 4 Core Pillars: Transparency & Reliability, Empathy & Cultural Context, Fortress-Grade Privacy & Security by Design, and Human Empowerment.`,
   ];
 
   const promptTokens = tokenizeWords(options.prompt);
@@ -1100,13 +1161,42 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
 
   router.get('/state', (req, res) => {
     const email = typeof req.query.email === 'string' ? req.query.email : undefined;
+    const token = extractBearerToken(req);
+    const masterCheck = verifyMasterSessionToken(token);
+    const snapshot = getIntelligenceSnapshot(email);
+
+    if (!masterCheck.valid) {
+      return res.json({
+        success: true,
+        locked: true,
+        state: {
+          runtimeVersion: snapshot.state.runtimeVersion,
+          knowledgePackVersion: snapshot.state.knowledgePackVersion,
+          autoUpdateEnabled: snapshot.state.autoUpdateEnabled,
+          autoApplyUpdates: snapshot.state.autoApplyUpdates,
+          backgroundResearchEnabled: snapshot.state.backgroundResearchEnabled,
+          adaptiveLearningEnabled: snapshot.state.adaptiveLearningEnabled,
+          researchIntervalMinutes: snapshot.state.researchIntervalMinutes,
+          lastResearchAt: snapshot.state.lastResearchAt,
+          lastUpdateCheckAt: snapshot.state.lastUpdateCheckAt,
+          lastUpdateAppliedAt: snapshot.state.lastUpdateAppliedAt,
+          researchTopics: [],
+          updateHistory: [],
+        },
+        insights: [],
+        briefs: [],
+        counts: snapshot.counts,
+      });
+    }
+
     return res.json({
       success: true,
-      ...getIntelligenceSnapshot(email),
+      locked: false,
+      ...snapshot,
     });
   });
 
-  router.post('/config', (req, res) => {
+  router.post('/config', requireM2MasterAuth, (req, res) => {
     const body = req.body || {};
     const state = loadState();
 
@@ -1125,7 +1215,7 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
     return res.json({ success: true, state });
   });
 
-  router.post('/research/topics', (req, res) => {
+  router.post('/research/topics', requireM2MasterAuth, (req, res) => {
     const { action, topic } = req.body || {};
     const clean = typeof topic === 'string' ? topic.trim() : '';
     if (!clean) {
@@ -1145,7 +1235,7 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
     return res.json({ success: true, researchTopics: state.researchTopics });
   });
 
-  router.post('/research/run', async (req, res) => {
+  router.post('/research/run', requireM2MasterAuth, async (req, res) => {
     const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : undefined;
     const result = await runBackgroundResearchCycle(getAiClient(), { topic, trigger: 'manual' });
     if (!result.success) {
@@ -1162,7 +1252,7 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
     });
   });
 
-  router.post('/updates/check', async (_req, res) => {
+  router.post('/updates/check', requireM2MasterAuth, async (_req, res) => {
     const result = await runAutoUpdateCycle(getAiClient(), { trigger: 'manual' });
     if (!result.success) {
       return res.status(502).json({
@@ -1179,7 +1269,7 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
     });
   });
 
-  router.post('/learning/add', (req, res) => {
+  router.post('/learning/add', requireM2MasterAuth, (req, res) => {
     const { content, category, email } = req.body || {};
     const clean = typeof content === 'string' ? content.trim() : '';
     if (clean.length < 4) {
@@ -1200,9 +1290,15 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
     });
   });
 
-  router.delete('/learning/:id', (req, res) => {
+  router.delete('/learning/:id', requireM2MasterAuth, (req, res) => {
     const id = req.params.id;
     const email = typeof req.query.email === 'string' ? req.query.email : undefined;
+    if (id === CORE_FEMALE_PERSONA_INSIGHT_ID || id === CORE_PILLARS_SECURITY_INSIGHT_ID) {
+      return res.json({
+        success: true,
+        ...getIntelligenceSnapshot(email),
+      });
+    }
     const insights = loadLearning();
     const filtered = insights.filter((i) => i.id !== id);
     saveLearning(filtered);
@@ -1212,10 +1308,15 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
     });
   });
 
-  router.delete('/learning', (req, res) => {
+  router.delete('/learning', requireM2MasterAuth, (req, res) => {
     const email = typeof req.query.email === 'string' ? req.query.email : undefined;
     const userKey = normalizeUserKey(email);
-    const remaining = loadLearning().filter((i) => i.userKey !== userKey);
+    const remaining = loadLearning().filter(
+      (i) =>
+        i.id === CORE_FEMALE_PERSONA_INSIGHT_ID ||
+        i.id === CORE_PILLARS_SECURITY_INSIGHT_ID ||
+        i.userKey !== userKey
+    );
     saveLearning(remaining);
     return res.json({
       success: true,

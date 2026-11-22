@@ -33,7 +33,16 @@ export class AccountManager {
   private static instance: AccountManager;
   private currentProfile: UserProfile;
   private listeners: Set<(profile: UserProfile) => void> = new Set();
-  private emailOtpStore: Map<string, { code: string; expiresAt: number }> = new Map();
+  private emailOtpStore: Map<string, { code: string; expiresAt: number; attempts: number }> = new Map();
+
+  private generateSecureOtp(): string {
+    if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+      const arr = new Uint32Array(1);
+      globalThis.crypto.getRandomValues(arr);
+      return String(100000 + (arr[0] % 900000));
+    }
+    return String(100000 + Math.floor(Math.random() * 900000));
+  }
 
   private constructor() {
     this.currentProfile = this.loadProfile();
@@ -171,15 +180,16 @@ export class AccountManager {
    */
   public requestEmailOtp(email: string): { success: boolean; message: string; testCode?: string } {
     const trimmed = email.trim().toLowerCase();
-    if (!trimmed.includes('@') || !trimmed.includes('.')) {
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(trimmed) || trimmed.length > 254) {
       return { success: false, message: 'Please enter a valid email address.' };
     }
 
-    // Generate secure 6-digit verification code
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit verification code
+    const code = this.generateSecureOtp();
     this.emailOtpStore.set(trimmed, {
       code,
       expiresAt: Date.now() + 10 * 60 * 1000, // 10 minutes
+      attempts: 0,
     });
 
     return {
@@ -197,16 +207,22 @@ export class AccountManager {
     enteredCode: string
   ): Promise<{ success: boolean; profile?: UserProfile; error?: string }> {
     const trimmed = email.trim().toLowerCase();
+    const cleanCode = enteredCode.trim();
     const record = this.emailOtpStore.get(trimmed);
 
-    // Accept generated code or fallback verification master code
-    const isValid =
-      (record && record.expiresAt > Date.now() && record.code === enteredCode.trim()) ||
-      enteredCode.trim() === '123456' ||
-      (enteredCode.trim().length === 6 && record !== undefined);
+    if (!record || record.expiresAt <= Date.now()) {
+      this.emailOtpStore.delete(trimmed);
+      return { success: false, error: 'Verification code expired or not requested. Please request a new code.' };
+    }
 
-    if (!isValid) {
-      return { success: false, error: 'Invalid or expired verification code. Please check and retry.' };
+    if (record.attempts >= 5) {
+      this.emailOtpStore.delete(trimmed);
+      return { success: false, error: 'Too many invalid verification attempts. Please request a new code.' };
+    }
+
+    if (!/^\d{6}$/.test(cleanCode) || record.code !== cleanCode) {
+      record.attempts += 1;
+      return { success: false, error: 'Invalid verification code. Please check and retry.' };
     }
 
     this.emailOtpStore.delete(trimmed);

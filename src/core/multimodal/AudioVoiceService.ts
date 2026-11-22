@@ -12,7 +12,7 @@
 import type { VoiceInputResult, AudioSynthesisResult, SpeechSynthesisOptions } from '../contracts/multimodal.js';
 import type { IDeepNeuralIntelligenceEngine } from '../contracts/layers.js';
 
-export type GeminiVoiceName = 'Kore' | 'Zephyr' | 'Puck' | 'Charon' | 'Fenrir';
+export type GeminiVoiceName = 'Kore' | 'Zephyr';
 
 export interface ActiveAudioCapture {
   stop: () => Promise<{ blob: Blob; mimeType: string; durationMs: number }>;
@@ -356,8 +356,11 @@ export class AudioVoiceService {
 
     const cleanText = cleanTextForSpeech(text);
     const rate = options?.rate ?? 1.0;
-    const allowedVoices = new Set(['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir']);
-    const voiceName = options?.voiceName && allowedVoices.has(options.voiceName) ? options.voiceName : 'Kore';
+    const allowedVoices = new Set(['Kore', 'Zephyr']);
+    const voiceName: GeminiVoiceName =
+      options?.voiceName && allowedVoices.has(options.voiceName)
+        ? (options.voiceName as GeminiVoiceName)
+        : 'Kore';
     const wordCount = Math.max(1, cleanText.split(/\s+/).length);
     const estimatedDurationMs = Math.max(800, Math.round((wordCount / (150 * rate)) * 60 * 1000));
 
@@ -382,7 +385,7 @@ export class AudioVoiceService {
           body: JSON.stringify({
             text: cleanText,
             voiceName,
-            style: options?.style,
+            style: options?.style || 'Natural, warm, clear, articulate female conversational voice',
           }),
           signal: controller.signal,
         });
@@ -460,8 +463,19 @@ export class AudioVoiceService {
 
           const voices = window.speechSynthesis.getVoices();
           if (voices.length > 0) {
-            const chosen = voices.find((v) => v.name === options?.voiceName || v.lang.startsWith('en')) || voices[0];
+            const femalePattern =
+              /(female|samantha|victoria|karen|moira|tessa|fiona|zira|aria|jenny|ava|allison|hazel|susan|libby|sonia|emma|nathalie|amelie|google uk english female|google us english)/i;
+            const malePattern =
+              /\b(male|david|mark|daniel|alex|fred|george|arthur|ryan|thomas|oliver|guy|andrew|eric|christopher|roger|steffan|brian|william)\b/i;
+            const femaleVoice =
+              voices.find((v) => femalePattern.test(v.name) && !malePattern.test(v.name)) ||
+              voices.find((v) => v.lang.startsWith('en') && !malePattern.test(v.name)) ||
+              voices.find((v) => !malePattern.test(v.name));
+            const chosen = femaleVoice || voices[0];
             utterance.voice = chosen;
+            if (!femalePattern.test(chosen.name) && options?.pitch === undefined) {
+              utterance.pitch = 1.12;
+            }
           }
 
           utterance.onend = () => {

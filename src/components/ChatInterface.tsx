@@ -51,6 +51,7 @@ import { MessageRenderer } from './MessageRenderer.js';
 import { AccountModal } from './AccountModal.js';
 import { VoiceModeOverlay } from './VoiceModeOverlay.js';
 import { AccountManager } from '../core/auth/AccountManager.js';
+import { SettingsManager } from '../core/settings/SettingsManager.js';
 import type { ActiveTab } from './Header.js';
 
 interface ChatInterfaceProps {
@@ -156,7 +157,20 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [activeSpeechMsgId, setActiveSpeechMsgId] = useState<string | null>(null);
-  const [selectedVoice, setSelectedVoice] = useState<GeminiVoiceName>('Kore');
+  const [selectedVoice, setSelectedVoice] = useState<GeminiVoiceName>(() => {
+    const v = SettingsManager.getInstance().getSettings().defaultVoiceName;
+    return v === 'Zephyr' ? 'Zephyr' : 'Kore';
+  });
+  const [sendOnEnter, setSendOnEnter] = useState<boolean>(() =>
+    SettingsManager.getInstance().getSettings().sendOnEnter
+  );
+
+  useEffect(() => {
+    return SettingsManager.getInstance().subscribe((s) => {
+      setSelectedVoice(s.defaultVoiceName === 'Zephyr' ? 'Zephyr' : 'Kore');
+      setSendOnEnter(Boolean(s.sendOnEnter));
+    });
+  }, []);
 
   const [selectedInspection, setSelectedInspection] = useState<MultimodalAttachment | null>(null);
   const [zoomModal, setZoomModal] = useState<{
@@ -531,7 +545,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // By default (sendOnEnter === false), pressing Enter inserts a new paragraph/line;
+    // messages are sent only when pressing the Send button.
+    if (e.key === 'Enter' && sendOnEnter && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSend();
     }
@@ -1359,7 +1375,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         }}
         chatEngine={chatEngine}
         voiceName={selectedVoice}
-        onChangeVoice={setSelectedVoice}
+        onChangeVoice={(voice) => {
+          const femaleVoice: GeminiVoiceName = voice === 'Zephyr' ? 'Zephyr' : 'Kore';
+          setSelectedVoice(femaleVoice);
+          SettingsManager.getInstance().updateSettings({ defaultVoiceName: femaleVoice });
+        }}
       />
     </div>
   );

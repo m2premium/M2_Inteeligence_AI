@@ -58,6 +58,30 @@ export class MemoryStorageSubsystem implements IMemoryStorageSubsystem {
         tags: ['system', 'foundation', 'core'],
       },
       {
+        key: 'sys:assistant_gender_persona',
+        content:
+          'M2 Intelligence AI is female by default (she/her; warm, articulate female persona, default female voice Kore, Hausa: "Ni ce M2 Intelligence AI"). Always remember and preserve this default female identity.',
+        tier: 'long_term',
+        importanceScore: 1.0,
+        confidenceScore: 1.0,
+        verificationStatus: 'VERIFIED',
+        lifecycleStatus: 'active',
+        provenance: {
+          sourceType: 'system',
+          sourceRef: 'sys:persona_identity',
+          sourceTitle: 'M2 Intelligence AI Default Persona Specification',
+          contentHashSha256: computeSimpleSha256('M2 Intelligence AI Female Persona Default'),
+          authorOrAgentId: 'system_core',
+          retrievedAt: Date.now(),
+        },
+        riskAssessment: {
+          level: 'low',
+          category: 'general',
+          requiresPermission: false,
+        },
+        tags: ['system', 'identity', 'persona', 'female', 'default'],
+      },
+      {
         key: 'sys:foundation_spec',
         content: 'M2 architecture consists of 17 decoupled foundation layers with model-agnostic intelligence and strict governance.',
         tier: 'semantic',

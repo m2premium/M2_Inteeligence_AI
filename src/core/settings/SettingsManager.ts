@@ -3,12 +3,17 @@
  * Encapsulates the 9 core settings categories within the drawer interaction model.
  */
 
+import { MasterAuthClient } from '../security/MasterAuthClient.js';
+
 export interface SystemSettings {
   // 1. AI & Intelligence
   aiModelTier: 'standard' | 'deep_reasoning' | 'fast_flash';
   inferenceTemperature: number;
   reasoningDepth: 'concise' | 'balanced' | 'comprehensive';
   enableNeuralEmbeddingCache: boolean;
+  assistantGender: 'female' | 'male' | 'neutral';
+  defaultVoiceName: 'Kore' | 'Zephyr';
+  sendOnEnter: boolean;
 
   // 2. Memory & Learning
   autoSummarizeLongChats: boolean;
@@ -62,6 +67,9 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   inferenceTemperature: 0.7,
   reasoningDepth: 'balanced',
   enableNeuralEmbeddingCache: true,
+  assistantGender: 'female',
+  defaultVoiceName: 'Kore',
+  sendOnEnter: false,
 
   autoSummarizeLongChats: true,
   workingMemoryPruning: true,
@@ -121,7 +129,20 @@ export class SettingsManager {
       if (typeof window !== 'undefined' && window.localStorage) {
         const raw = localStorage.getItem(SETTINGS_KEY);
         if (raw) {
-          return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_SETTINGS,
+            ...parsed,
+            assistantGender:
+              parsed?.assistantGender === 'male' || parsed?.assistantGender === 'neutral'
+                ? parsed.assistantGender
+                : 'female',
+            defaultVoiceName:
+              parsed?.defaultVoiceName === 'Kore' || parsed?.defaultVoiceName === 'Zephyr'
+                ? parsed.defaultVoiceName
+                : 'Kore',
+            sendOnEnter: typeof parsed?.sendOnEnter === 'boolean' ? parsed.sendOnEnter : false,
+          };
         }
       }
     } catch (err) {
@@ -161,9 +182,17 @@ export class SettingsManager {
   }
 
   public updateSettings(partial: Partial<SystemSettings>): void {
-    this.settings = { ...this.settings, ...partial };
+    const normalizedPartial: Partial<SystemSettings> = { ...partial };
+    if (
+      normalizedPartial.defaultVoiceName &&
+      normalizedPartial.defaultVoiceName !== 'Kore' &&
+      normalizedPartial.defaultVoiceName !== 'Zephyr'
+    ) {
+      normalizedPartial.defaultVoiceName = 'Kore';
+    }
+    this.settings = { ...this.settings, ...normalizedPartial };
     this.saveSettings();
-    this.syncContinuousIntelligenceConfig(partial);
+    this.syncContinuousIntelligenceConfig(normalizedPartial);
   }
 
   private syncContinuousIntelligenceConfig(partial: Partial<SystemSettings>): void {
@@ -177,9 +206,15 @@ export class SettingsManager {
     ];
     if (!keys.some((k) => k in partial)) return;
 
+    const authHeaders = MasterAuthClient.getInstance().getAuthHeaders();
+    if (!authHeaders.Authorization) return;
+
     fetch('/api/intelligence/config', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
       body: JSON.stringify({
         adaptiveLearningEnabled: this.settings.continuousAdaptiveLearning,
         backgroundResearchEnabled: this.settings.continuousBackgroundResearch,

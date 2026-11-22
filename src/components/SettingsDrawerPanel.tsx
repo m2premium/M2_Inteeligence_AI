@@ -53,9 +53,14 @@ import {
   Plus,
   RefreshCw,
   Loader2,
+  Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import { SettingsManager, type SystemSettings } from '../core/settings/SettingsManager.js';
 import { AccountManager } from '../core/auth/AccountManager.js';
+import { MasterAuthClient, type MasterAuthState, type SettingsAuthState } from '../core/security/MasterAuthClient.js';
+import { M2MasterGate } from './security/M2MasterGate.js';
+import { SettingsPinGate } from './security/SettingsPinGate.js';
 import {
   GlobalThemeManager,
   type GlobalThemeId,
@@ -162,12 +167,36 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   const [intelMessage, setIntelMessage] = useState<string | null>(null);
   const [newInsightText, setNewInsightText] = useState('');
   const [newTopicText, setNewTopicText] = useState('');
+  const [masterAuth, setMasterAuth] = useState<MasterAuthState>(() =>
+    MasterAuthClient.getInstance().getState()
+  );
+  const [settingsAuth, setSettingsAuth] = useState<SettingsAuthState>(() =>
+    MasterAuthClient.getInstance().getSettingsState()
+  );
+
+  useEffect(() => {
+    const client = MasterAuthClient.getInstance();
+    if (isOpen) {
+      client.refreshStatus();
+      client.refreshSettingsStatus();
+    }
+    const unsubMaster = client.subscribe(setMasterAuth);
+    const unsubSettings = client.subscribeSettings(setSettingsAuth);
+    return () => {
+      unsubMaster();
+      unsubSettings();
+    };
+  }, [isOpen]);
+
+  const isBrainProtectedSection = activeSection !== 'themes' && activeSection !== 'about';
 
   const fetchIntelligenceState = async () => {
     try {
       const email = AccountManager.getInstance().getProfile().email || '';
       const q = email ? `?email=${encodeURIComponent(email)}` : '';
-      const res = await fetch(`/api/intelligence/state${q}`);
+      const res = await fetch(`/api/intelligence/state${q}`, {
+        headers: { ...MasterAuthClient.getInstance().getAuthHeaders() },
+      });
       if (res.ok) {
         const data = await res.json();
         if (data?.success && data?.state) {
@@ -184,11 +213,11 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   };
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !masterAuth.authorized) return;
     if (['memory', 'knowledge', 'background', 'updates', 'ai'].includes(activeSection)) {
       fetchIntelligenceState();
     }
-  }, [isOpen, activeSection]);
+  }, [isOpen, activeSection, masterAuth.authorized]);
 
   const handleReloadAndOptimize = async () => {
     try {
@@ -302,48 +331,98 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
       <div className="px-4 py-3.5 border-b border-stone-300 dark:border-stone-800 bg-stone-300/70 dark:bg-[#111111] flex items-center justify-between">
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white"
+          className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
           Back to Chats
         </button>
-        <span className="text-xs font-bold text-stone-900 dark:text-stone-100">Settings</span>
-        <button
-          onClick={() => settingsManager.resetToDefaults()}
-          title="Reset to defaults"
-          className="p-1.5 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-md"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-        </button>
+        <span className="text-xs font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
+          <span>Settings</span>
+          {!settingsAuth.authorized ? (
+            <span title="Settings PIN Required">
+              <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            </span>
+          ) : masterAuth.authorized ? (
+            <span title="M2 Master Verified">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            </span>
+          ) : (
+            <span title="Settings Open · Core Brain Locked">
+              <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            </span>
+          )}
+        </span>
+        {settingsAuth.authorized ? (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => MasterAuthClient.getInstance().lockSettings()}
+              title="Lock Settings"
+              className="px-2 py-1 text-[10px] font-semibold bg-stone-900 text-white dark:bg-[#222222] dark:text-stone-200 border border-stone-800 dark:border-stone-700 rounded-md inline-flex items-center gap-1 hover:opacity-90 cursor-pointer"
+            >
+              <Lock className="w-2.5 h-2.5" />
+              <span>Lock</span>
+            </button>
+            <button
+              onClick={() => settingsManager.resetToDefaults()}
+              title="Reset to defaults"
+              className="p-1.5 text-stone-500 hover:text-stone-700 dark:hover:text-stone-200 rounded-md cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <span className="w-6" />
+        )}
       </div>
 
-      {savedBanner && (
-        <div className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-4 py-1.5 text-[11px] font-medium flex items-center gap-1.5 border-b border-emerald-100 dark:border-emerald-800">
-          <Check className="w-3 h-3" />
-          Settings preference updated
-        </div>
-      )}
+      {!settingsAuth.authorized ? (
+        <SettingsPinGate onBack={onBack} />
+      ) : (
+        <>
+          {savedBanner && (
+            <div className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-4 py-1.5 text-[11px] font-medium flex items-center gap-1.5 border-b border-emerald-100 dark:border-emerald-800">
+              <Check className="w-3 h-3" />
+              Settings preference updated
+            </div>
+          )}
 
-      {/* Navigation Pills */}
-      <div className="flex overflow-x-auto p-2 border-b border-stone-300 dark:border-stone-800 bg-stone-300/50 dark:bg-[#111111] gap-1 scrollbar-none">
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            onClick={() => setActiveSection(item.id)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer ${
-              activeSection === item.id
-                ? 'bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700'
-                : 'text-stone-700 dark:text-stone-400 hover:bg-stone-300 dark:hover:bg-[#1c1c1c]'
-            }`}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </div>
+          {/* Navigation Pills */}
+          <div className="flex overflow-x-auto p-2 border-b border-stone-300 dark:border-stone-800 bg-stone-300/50 dark:bg-[#111111] gap-1 scrollbar-none">
+            {navItems.map((item) => {
+              const lockedSection = item.id !== 'themes' && item.id !== 'about' && !masterAuth.authorized;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer ${
+                    activeSection === item.id
+                      ? 'bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700'
+                      : 'text-stone-700 dark:text-stone-400 hover:bg-stone-300 dark:hover:bg-[#1c1c1c]'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                  {lockedSection && <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-stone-700 dark:text-stone-300">
+          {/* Content Area */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-stone-700 dark:text-stone-300">
+            {activeSection === 'security' && (
+              <SettingsPinGate compact />
+            )}
+
+            {isBrainProtectedSection && !masterAuth.authorized && (
+              <M2MasterGate
+                compact
+                contextLabel={navItems.find((i) => i.id === activeSection)?.label || 'M2 Core Brain'}
+                onUnlocked={() => fetchIntelligenceState()}
+              />
+            )}
+
         {/* 0. Themes & Automatic Text Readability */}
         {activeSection === 'themes' && (
           <div className="space-y-5" id="settings-themes-section">
@@ -505,12 +584,30 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   </div>
                 </div>
               </div>
+
+              {/* Chat Input Enter Key Behavior (Default: Enter creates new paragraph) */}
+              <div className="flex items-center justify-between pt-3 border-t border-stone-300 dark:border-stone-800">
+                <div className="pr-2">
+                  <div className="font-semibold text-stone-900 dark:text-stone-100 text-xs">
+                    Enter Key Creates New Paragraph (Default)
+                  </div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">
+                    When enabled, pressing Enter starts a new paragraph; tap Send button to submit.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={!settings.sendOnEnter}
+                  onChange={(e) => update({ sendOnEnter: !e.target.checked })}
+                  className="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0"
+                />
+              </div>
             </div>
           </div>
         )}
 
         {/* 1. Foundation & Layers Section */}
-        {activeSection === 'foundation' && (
+        {activeSection === 'foundation' && masterAuth.authorized && (
           <div className="space-y-4" id="settings-foundation-section">
             <div className="flex items-center justify-between">
               <div>
@@ -606,10 +703,49 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* 2. AI & Intelligence */}
-        {activeSection === 'ai' && (
+        {activeSection === 'ai' && masterAuth.authorized && (
           <div className="space-y-4">
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">AI &amp; Intelligence</h3>
             <div className="space-y-3">
+              <div>
+                <label className="font-medium block mb-1">Assistant Persona (Gender)</label>
+                <select
+                  value={settings.assistantGender}
+                  onChange={(e) => {
+                    const nextGender = e.target.value as 'female' | 'male' | 'neutral';
+                    update({
+                      assistantGender: nextGender,
+                      ...(nextGender === 'female' && !['Kore', 'Zephyr'].includes(settings.defaultVoiceName)
+                        ? { defaultVoiceName: 'Kore' }
+                        : {}),
+                    });
+                  }}
+                  className="w-full p-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100"
+                >
+                  <option value="female">Female (Default · Always Remembered)</option>
+                  <option value="neutral">Neutral</option>
+                  <option value="male">Male</option>
+                </select>
+                <p className="text-[11px] text-stone-500 mt-1">
+                  M2 Intelligence AI uses a female identity &amp; voice by default and remembers it across sessions.
+                </p>
+              </div>
+
+              <div>
+                <label className="font-medium block mb-1">Default Voice Persona (Female Always)</label>
+                <select
+                  value={settings.defaultVoiceName === 'Zephyr' ? 'Zephyr' : 'Kore'}
+                  onChange={(e) => update({ defaultVoiceName: e.target.value as 'Kore' | 'Zephyr' })}
+                  className="w-full p-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-lg text-xs text-stone-900 dark:text-stone-100"
+                >
+                  <option value="Kore">Kore · Female (Clear Default)</option>
+                  <option value="Zephyr">Zephyr · Female (Warm)</option>
+                </select>
+                <p className="text-[11px] text-stone-500 mt-1">
+                  Speech playback and Voice Mode always use a natural female voice.
+                </p>
+              </div>
+
               <div>
                 <label className="font-medium block mb-1">Reasoning Tier</label>
                 <select
@@ -669,7 +805,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* 2. Memory & Learning */}
-        {activeSection === 'memory' && (
+        {activeSection === 'memory' && masterAuth.authorized && (
           <div className="space-y-4">
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Memory &amp; Adaptive Learning</h3>
             <div className="space-y-3">
@@ -725,7 +861,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                       onClick={async () => {
                         const email = AccountManager.getInstance().getProfile().email || '';
                         const q = email ? `?email=${encodeURIComponent(email)}` : '';
-                        await fetch(`/api/intelligence/learning${q}`, { method: 'DELETE' });
+                        await fetch(`/api/intelligence/learning${q}`, {
+                          method: 'DELETE',
+                          headers: { ...MasterAuthClient.getInstance().getAuthHeaders() },
+                        });
                         fetchIntelligenceState();
                       }}
                       className="text-[11px] text-rose-600 hover:underline cursor-pointer"
@@ -752,7 +891,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                         const email = AccountManager.getInstance().getProfile().email || '';
                         const res = await fetch('/api/intelligence/learning/add', {
                           method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
+                          headers: {
+                            'Content-Type': 'application/json',
+                            ...MasterAuthClient.getInstance().getAuthHeaders(),
+                          },
                           body: JSON.stringify({ content: newInsightText.trim(), category: 'preference', email }),
                         });
                         if (res.ok) {
@@ -787,7 +929,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            await fetch(`/api/intelligence/learning/${encodeURIComponent(ins.id)}`, { method: 'DELETE' });
+                            await fetch(`/api/intelligence/learning/${encodeURIComponent(ins.id)}`, {
+                              method: 'DELETE',
+                              headers: { ...MasterAuthClient.getInstance().getAuthHeaders() },
+                            });
                             fetchIntelligenceState();
                           }}
                           className="p-1 text-stone-600 dark:text-stone-400 hover:text-rose-600 cursor-pointer shrink-0"
@@ -805,7 +950,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* 3. Knowledge & Research */}
-        {activeSection === 'knowledge' && (
+        {activeSection === 'knowledge' && masterAuth.authorized && (
           <div className="space-y-4">
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Knowledge &amp; Live Web Research</h3>
             <div className="space-y-3">
@@ -851,7 +996,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                       try {
                         const res = await fetch('/api/intelligence/research/run', {
                           method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
+                          headers: {
+                            'Content-Type': 'application/json',
+                            ...MasterAuthClient.getInstance().getAuthHeaders(),
+                          },
                           body: JSON.stringify(newTopicText.trim() ? { topic: newTopicText.trim() } : {}),
                         });
                         const data = await res.json();
@@ -925,7 +1073,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* 4. Tools & Permissions */}
-        {activeSection === 'tools' && (
+        {activeSection === 'tools' && masterAuth.authorized && (
           <div className="space-y-4">
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Tools &amp; Permissions</h3>
             <div className="space-y-3">
@@ -959,7 +1107,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* 5. Background Activity */}
-        {activeSection === 'background' && (
+        {activeSection === 'background' && masterAuth.authorized && (
           <div className="space-y-4">
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Continuous Background Activity</h3>
             <div className="space-y-3">
@@ -1017,7 +1165,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                       if (!topic) return;
                       await fetch('/api/intelligence/research/topics', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: {
+                          'Content-Type': 'application/json',
+                          ...MasterAuthClient.getInstance().getAuthHeaders(),
+                        },
                         body: JSON.stringify({ action: 'add', topic }),
                       });
                       setNewTopicText('');
@@ -1040,7 +1191,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                           onClick={async () => {
                             await fetch('/api/intelligence/research/topics', {
                               method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
+                              headers: {
+                                'Content-Type': 'application/json',
+                                ...MasterAuthClient.getInstance().getAuthHeaders(),
+                              },
                               body: JSON.stringify({ action: 'remove', topic }),
                             });
                             fetchIntelligenceState();
@@ -1086,7 +1240,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* 6. Backup & Restore */}
-        {activeSection === 'backup' && (
+        {activeSection === 'backup' && masterAuth.authorized && (
           <div className="space-y-4">
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Backup &amp; Restore</h3>
             <div className="space-y-3">
@@ -1119,7 +1273,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* 7. Updates & Upgrades */}
-        {activeSection === 'updates' && (
+        {activeSection === 'updates' && masterAuth.authorized && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Continuous Updates &amp; Upgrades</h3>
@@ -1130,7 +1284,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   setIntelBusy('update_check');
                   setIntelMessage('Checking & syncing latest knowledge pack...');
                   try {
-                    const res = await fetch('/api/intelligence/updates/check', { method: 'POST' });
+                    const res = await fetch('/api/intelligence/updates/check', {
+                      method: 'POST',
+                      headers: { ...MasterAuthClient.getInstance().getAuthHeaders() },
+                    });
                     const data = await res.json();
                     if (res.ok && data?.success) {
                       setIntelMessage(
@@ -1253,10 +1410,11 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* 8. Security */}
-        {activeSection === 'security' && (
+        {activeSection === 'security' && masterAuth.authorized && (
           <div className="space-y-4">
-            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Security & Policy</h3>
-            <div className="space-y-3">
+            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">Security, Policy &amp; M2 Master Lock</h3>
+            <M2MasterGate compact contextLabel="M2 Core Brain" />
+            <div className="space-y-3 pt-2 border-t border-stone-300 dark:border-stone-800">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-medium text-stone-900 dark:text-stone-100">Strict Policy Verification</div>
@@ -1305,6 +1463,18 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">About M2 Intelligence AI</h3>
             <div className="p-3 bg-stone-300/60 dark:bg-[#181818] rounded-xl space-y-2 border border-stone-400/60 dark:border-stone-700">
               <div className="flex justify-between">
+                <span className="text-stone-600 dark:text-stone-400">Default Persona</span>
+                <span className="font-semibold text-stone-900 dark:text-stone-100">
+                  Female (Always Remembered)
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-600 dark:text-stone-400">Voice Output</span>
+                <span className="font-semibold text-stone-900 dark:text-stone-100">
+                  Female Voice Always (Kore / Zephyr)
+                </span>
+              </div>
+              <div className="flex justify-between">
                 <span className="text-stone-600 dark:text-stone-400">Founder &amp; Owner</span>
                 <span className="font-semibold text-stone-900 dark:text-stone-100">
                   M2 Master
@@ -1314,6 +1484,18 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 <span className="text-stone-600 dark:text-stone-400">Organization</span>
                 <span className="font-semibold text-stone-900 dark:text-stone-100">
                   M2 Master Software
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-600 dark:text-stone-400">Central Father App</span>
+                <span className="font-semibold text-stone-900 dark:text-stone-100">
+                  M2 AI Master
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-stone-600 dark:text-stone-400 shrink-0">M2 Child Apps</span>
+                <span className="font-medium text-stone-900 dark:text-stone-100 text-right">
+                  M2 Wallet (VTU) · M2 School · M2 Hotel · M2 LedgerBook · M2 Intelligence AI
                 </span>
               </div>
               <div className="flex justify-between">
@@ -1387,8 +1569,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         )}
 
         {/* Independent Module: M2 Child Tracking Connector */}
-        {activeSection === 'child_tracking' && <M2ChildTrackingConnectorPanel />}
+        {activeSection === 'child_tracking' && masterAuth.authorized && <M2ChildTrackingConnectorPanel />}
       </div>
+        </>
+      )}
     </div>
   );
 };

@@ -49,6 +49,8 @@ import { NavigationDrawer } from './components/NavigationDrawer.js';
 import { AccountModal } from './components/AccountModal.js';
 import { ConversationStore } from './core/chat/ConversationStore.js';
 import { CloudSyncManager } from './core/sync/CloudSyncManager.js';
+import { MasterAuthClient, type MasterAuthState } from './core/security/MasterAuthClient.js';
+import { M2MasterGate } from './components/security/M2MasterGate.js';
 import { Loader2, AlertCircle } from 'lucide-react';
 
 export default function App() {
@@ -63,10 +65,16 @@ export default function App() {
   const [currentConvId, setCurrentConvId] = useState<string>(() => {
     return ConversationStore.getInstance().getActiveConversation().id;
   });
+  const [masterAuth, setMasterAuth] = useState<MasterAuthState>(() =>
+    MasterAuthClient.getInstance().getState()
+  );
 
-  // Initialize multi-device cloud chat synchronization
+  // Initialize multi-device cloud chat synchronization & M2 Master Brain Gate status
   useEffect(() => {
     CloudSyncManager.getInstance().initialize();
+    const client = MasterAuthClient.getInstance();
+    client.refreshStatus();
+    return client.subscribe(setMasterAuth);
   }, []);
 
   // Keep current conversation id in sync
@@ -234,66 +242,73 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'orchestrator' && orchestratorEngine && (
+        {activeTab !== 'chat' && !masterAuth.authorized && (
+          <M2MasterGate
+            contextLabel="M2 Intelligence Core Brain & Architecture Studios"
+            onBackToChat={() => setActiveTab('chat')}
+          />
+        )}
+
+        {activeTab === 'orchestrator' && masterAuth.authorized && orchestratorEngine && (
           <OrchestrationStudio orchestrator={orchestratorEngine} />
         )}
 
-        {activeTab === 'optimization' && (
+        {activeTab === 'optimization' && masterAuth.authorized && (
           <OptimizationStudio optimizationEngine={optimizationEngine} />
         )}
 
-        {activeTab === 'api_engine' && universalApiEngine && (
+        {activeTab === 'api_engine' && masterAuth.authorized && universalApiEngine && (
           <ApiStudio apiEngine={universalApiEngine} />
         )}
 
-        {activeTab === 'agent' && agentEngine && (
+        {activeTab === 'agent' && masterAuth.authorized && agentEngine && (
           <AgentStudio agentEngine={agentEngine} />
         )}
 
-        {activeTab === 'knowledge' && knowledgeEngine && (
+        {activeTab === 'knowledge' && masterAuth.authorized && knowledgeEngine && (
           <KnowledgeStudio knowledgeEngine={knowledgeEngine} />
         )}
 
-        {activeTab === 'memory' && memoryEngine && (
+        {activeTab === 'memory' && masterAuth.authorized && memoryEngine && (
           <MemoryStudio memoryEngine={memoryEngine} />
         )}
 
-        {activeTab === 'tool' && toolEngine && (
+        {activeTab === 'tool' && masterAuth.authorized && toolEngine && (
           <ToolStudio toolEngine={toolEngine} onOpenNav={() => setIsNavDrawerOpen(true)} />
         )}
 
-        {activeTab === 'developer' && devEngine && (
+        {activeTab === 'developer' && masterAuth.authorized && devEngine && (
           <DeveloperStudio developerEngine={devEngine} />
         )}
 
-        {activeTab === 'build' && buildEngine && (
+        {activeTab === 'build' && masterAuth.authorized && buildEngine && (
           <BuildStudio buildEngine={buildEngine} />
         )}
 
-        {activeTab === 'deployment' && (
+        {activeTab === 'deployment' && masterAuth.authorized && (
           <DeploymentStudio onOpenNav={() => setIsNavDrawerOpen(true)} />
         )}
 
-        {activeTab === 'error_recovery' && (
+        {activeTab === 'error_recovery' && masterAuth.authorized && (
           <ErrorRecoveryStudio />
         )}
 
-        {activeTab === 'neural' && aiCore && neuralEngine && (
+        {activeTab === 'neural' && masterAuth.authorized && aiCore && neuralEngine && (
           <NeuralStudio aiCore={aiCore} neuralEngine={neuralEngine} />
         )}
 
-        {activeTab === 'architecture' && (
+        {activeTab === 'architecture' && masterAuth.authorized && (
           <ArchitectureMatrix engines={engines} />
         )}
 
-        {activeTab === 'verification' && verificationEngine && (
+        {activeTab === 'verification' && masterAuth.authorized && verificationEngine && (
           <VerificationPanel
             registry={registry}
             verificationEngine={verificationEngine}
           />
         )}
 
-        {activeTab === 'upgrade' && updateEngine && migrationManager && backupEngine && (
+        {activeTab === 'upgrade' && masterAuth.authorized && updateEngine && migrationManager && backupEngine && (
           <UpgradeSimulator
             updateEngine={updateEngine}
             migrationManager={migrationManager}
@@ -301,11 +316,11 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'backup' && backupEngine && (
+        {activeTab === 'backup' && masterAuth.authorized && backupEngine && (
           <BackupRestoreStudio backupEngine={backupEngine} />
         )}
 
-        {activeTab === 'docs' && <DocViewer />}
+        {activeTab === 'docs' && masterAuth.authorized && <DocViewer />}
         </div>
       </main>
 
