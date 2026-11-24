@@ -415,6 +415,7 @@ export class MultimodalPipelineOrchestrator {
     ) {
       const buffer = data instanceof ArrayBuffer ? data : new TextEncoder().encode(String(data)).buffer;
       const inspection = await this.packageInspector.inspectAndHandoffPackage(name, buffer, onProgress);
+      const richDigest = this.packageInspector.buildRichArchitectureDigest(inspection);
 
       return {
         id: `pkg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -422,7 +423,7 @@ export class MultimodalPipelineOrchestrator {
         modality: 'package_archive',
         mimeType: type || 'application/zip',
         sizeBytes: buffer.byteLength,
-        extractedText: `Package ${name}: ${inspection.totalFiles} files detected. Platform: ${inspection.detectedPlatform}. Framework: ${inspection.detectedFramework || 'Standard'}. Binary execution blocked: ${inspection.securityVerdict.isBinaryExecutionBlocked}.`,
+        extractedText: richDigest,
         packageInspection: inspection,
         securityScan: inspection.securityVerdict,
         provenance: {
@@ -438,41 +439,21 @@ export class MultimodalPipelineOrchestrator {
     }
 
     // 2. Images
-    if (type.startsWith('image/') || lowerName.match(/\.(png|jpe?g|webp|gif|svg)$/)) {
+    if (type.startsWith('image/') || lowerName.match(/\.(png|jpe?g|webp|gif|svg|bmp)$/)) {
       return this.imageService.processImage(name, type || 'image/png', data);
     }
 
-    // 3. Audio
-    if (type.startsWith('audio/') || lowerName.match(/\.(wav|mp3|ogg|webm|m4a)$/)) {
-      const buffer = data instanceof ArrayBuffer ? data : new TextEncoder().encode(String(data)).buffer;
-      const transcription = await this.audioService.transcribeAudio(buffer, type);
-      return {
-        id: `aud-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-        name,
-        modality: 'voice_audio',
-        mimeType: type || 'audio/wav',
-        sizeBytes: buffer.byteLength,
-        extractedText: transcription.transcript,
-        securityScan: {
-          verdict: 'clean',
-          isBinaryExecutionBlocked: false,
-          warnings: [],
-          scannedAt: Date.now(),
-          permissionsVerified: true,
-        },
-        provenance: {
-          id: `prov-aud-${Date.now()}`,
-          source: 'user_upload',
-          originName: name,
-          mimeType: type,
-          sha256: `sha-aud-${buffer.byteLength}`,
-          timestamp: Date.now(),
-          verifiedByUser: true,
-        },
-      };
+    // 3. Video
+    if (type.startsWith('video/') || lowerName.match(/\.(mp4|webm|mov|m4v|mkv|avi)$/)) {
+      return this.docProcessor.processMediaFile(name, type || 'video/mp4', data, 'video');
     }
 
-    // 4. Documents & Code
+    // 4. Music / Audio
+    if (type.startsWith('audio/') || lowerName.match(/\.(wav|mp3|ogg|m4a|flac|aac|opus)$/)) {
+      return this.docProcessor.processMediaFile(name, type || 'audio/mpeg', data, 'audio');
+    }
+
+    // 5. Documents (Word, Excel, PowerPoint, PDF) & Code
     return this.docProcessor.processDocument(name, type || 'text/plain', data);
   }
 
@@ -491,7 +472,9 @@ export class MultimodalPipelineOrchestrator {
         } else if (att.modality === 'document') {
           res += `\n- **${att.name}**: Document parsed (${att.documentMetadata?.estimatedWordCount || 0} words, ${att.documentMetadata?.pageCount || 1} pages).`;
         } else if (att.modality === 'voice_audio') {
-          res += `\n- **${att.name}**: Audio transcribed (${att.extractedText?.length || 0} chars).`;
+          res += `\n- **${att.name}**: Audio/music asset processed (${Math.round(att.sizeBytes / 1024)} KB).`;
+        } else if (att.modality === 'video') {
+          res += `\n- **${att.name}**: Video asset processed (${Math.round(att.sizeBytes / 1024)} KB).`;
         }
       }
     }

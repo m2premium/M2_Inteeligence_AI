@@ -1,6 +1,17 @@
 {
-  "updatedAt": 1795337470616,
+  "updatedAt": 1795460982386,
   "insights": [
+    {
+      "id": "lrn-1795460982386-jit2i",
+      "userKey": "default",
+      "category": "project",
+      "content": "The user is managing a high-risk 12-step 'Full App Repair, Build & Deploy Pipeline' workflow.",
+      "confidence": 0.9,
+      "hitCount": 1,
+      "source": "auto_distilled",
+      "createdAt": 1795460982386,
+      "updatedAt": 1795460982386
+    },
     {
       "id": "core-m2-pillars-security",
       "userKey": "default",

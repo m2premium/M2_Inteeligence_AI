@@ -50,6 +50,7 @@ import {
   PermissionsEngineMemoryBridge,
   ToolEngineMemoryBridge,
 } from '../memory/MemoryFutureBridges.js';
+import { PartitionedKnowledgeMemory } from '../knowledge/UniversalResearchOrchestrator.js';
 
 export class MemoryEngine implements IMemoryEngine {
   public readonly metadata: EngineMetadata = {
@@ -365,5 +366,9 @@ export class MemoryEngine implements IMemoryEngine {
 
   public getPermissionsBridge(): IPermissionsEngineMemoryBridge {
     return this.permissionsBridge;
+  }
+
+  public getPartitionedKnowledgeMemory(): PartitionedKnowledgeMemory {
+    return PartitionedKnowledgeMemory.getInstance();
   }
 }

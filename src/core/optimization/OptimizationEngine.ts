@@ -62,6 +62,42 @@ export class OptimizationEngine implements IOptimizationEngine {
   };
 
   private benchmarkSuite?: PerformanceBenchmarkSuite;
+  private activeOperations = 0;
+  private readonly maxConcurrencyBound = 12;
+  private totalThrottledCount = 0;
+
+  public acquireSlot(): { granted: boolean; activeOperations: number; maxConcurrencyBound: number } {
+    if (this.activeOperations >= this.maxConcurrencyBound) {
+      this.totalThrottledCount += 1;
+      return {
+        granted: false,
+        activeOperations: this.activeOperations,
+        maxConcurrencyBound: this.maxConcurrencyBound,
+      };
+    }
+    this.activeOperations += 1;
+    return {
+      granted: true,
+      activeOperations: this.activeOperations,
+      maxConcurrencyBound: this.maxConcurrencyBound,
+    };
+  }
+
+  public releaseSlot(): void {
+    this.activeOperations = Math.max(0, this.activeOperations - 1);
+  }
+
+  public getLoadBalancerStatus() {
+    const snap = this.resourceManager.getSnapshot();
+    return {
+      activeOperations: this.activeOperations,
+      maxConcurrencyBound: this.maxConcurrencyBound,
+      recommendedConcurrency: snap.maxConcurrencyRecommended,
+      totalThrottledCount: this.totalThrottledCount,
+      pressureLevel: snap.pressureLevel,
+      honestCapacityNote: `Bounded server/client concurrency capped cleanly at ${this.maxConcurrencyBound} active operations (never claiming unlimited capacity).`,
+    };
+  }
 
   public getStatus(): EngineStatus {
     return this.status;

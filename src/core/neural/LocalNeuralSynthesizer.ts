@@ -97,6 +97,18 @@ export class LocalNeuralSynthesizer {
       /\bmanhajoji\b/,
       /\bmanhajojin\b/,
       /\bmisalan\b/,
+      /\bfomulers\b/,
+      /\btun\s+daga\b/,
+      /\bdukk?an\b/,
+      /\bilimin\b/,
+      /\btiyat\b/,
+      /\btiyata\b/,
+      /\bhaihuwa\b/,
+      /\bshayarwa\b/,
+      /\brigakafi\b/,
+      /\ballura\b/,
+      /\bkyanda\b/,
+      /\bharkarshe\b/,
     ];
     return hausaMarkers.some((regex) => regex.test(lower));
   }
@@ -569,6 +581,30 @@ export class LocalNeuralSynthesizer {
       }
       if (lastContext.includes('api')) {
         return UniversalKnowledgeBase.query('how an api works step by step', 'ha')!;
+      }
+      if (lastContext.includes('excel') || lastContext.includes('xlookup') || lastContext.includes('vlookup') || lastContext.includes('sumifs')) {
+        return UniversalKnowledgeBase.query('microsoft excel formulas', 'ha')!;
+      }
+      if (lastContext.includes('microsoft word') || lastContext.includes('mail merge') || lastContext.includes('section break')) {
+        return UniversalKnowledgeBase.query('microsoft word', 'ha')!;
+      }
+      if (lastContext.includes('powerpoint') || lastContext.includes('slide master')) {
+        return UniversalKnowledgeBase.query('microsoft powerpoint', 'ha')!;
+      }
+      if (lastContext.includes('microsoft office') || lastContext.includes('ms office')) {
+        return UniversalKnowledgeBase.query('microsoft office', 'ha')!;
+      }
+      if (lastContext.includes('hiv') || lastContext.includes('tld') || lastContext.includes('cd4')) {
+        return UniversalKnowledgeBase.query('hiv aids', 'ha')!;
+      }
+      if (lastContext.includes('pmtct') || lastContext.includes('antenatal') || lastContext.includes('postnatal')) {
+        return UniversalKnowledgeBase.query('pmtct anc pnc', 'ha')!;
+      }
+      if (lastContext.includes('cesarean') || lastContext.includes('breastfeeding') || lastContext.includes('amtsl') || lastContext.includes('tiyat')) {
+        return UniversalKnowledgeBase.query('operation tiyat haihuwa breastfeeding', 'ha')!;
+      }
+      if (lastContext.includes('immunization') || lastContext.includes('bcg') || lastContext.includes('cold chain')) {
+        return UniversalKnowledgeBase.query('immunization', 'ha')!;
       }
       if (lastContext.length > 0) {
         const kbPrior = UniversalKnowledgeBase.query(lastContext, 'ha');

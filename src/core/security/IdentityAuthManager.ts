@@ -105,20 +105,8 @@ export class IdentityAuthManager {
       passwordHash: IdentityAuthManager.hashPassword('User@M2Secure!2026', userSalt),
     });
 
-    // Create an initial active session for default root user
-    const defaultSession: DeviceSession = {
-      sessionId: 'sess-default-root',
-      userId: 'usr-admin-01',
-      deviceName: 'Secure Primary Node (Web Console)',
-      ipAddress: '127.0.0.1 (Local Verified)',
-      userAgent: 'Mozilla/5.0 M2SecurityAgent/1.0',
-      createdAt: Date.now(),
-      lastActiveAt: Date.now(),
-      expiresAt: Date.now() + 86400000, // 24 hours
-      active: true,
-    };
-    this.sessions.set(defaultSession.sessionId, defaultSession);
-    this.currentSessionId = defaultSession.sessionId;
+    // Remain unauthenticated (Guest) at startup until explicit authentication occurs.
+    this.currentSessionId = null;
   }
 
   /**

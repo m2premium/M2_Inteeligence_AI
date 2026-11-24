@@ -21,16 +21,32 @@ export class AIProviderError extends Error {
   public readonly code: string;
   public readonly statusCode: number;
   public readonly retryable: boolean;
+  public readonly partialText?: string;
+  public readonly partialThought?: string;
+  public readonly partialSources?: readonly GroundingSource[];
+  public readonly modelId?: string;
 
   constructor(
     message: string,
-    options: { code?: string; statusCode?: number; retryable?: boolean } = {}
+    options: {
+      code?: string;
+      statusCode?: number;
+      retryable?: boolean;
+      partialText?: string;
+      partialThought?: string;
+      partialSources?: readonly GroundingSource[];
+      modelId?: string;
+    } = {}
   ) {
     super(message);
     this.name = 'AIProviderError';
     this.code = options.code || 'AI_PROVIDER_ERROR';
     this.statusCode = options.statusCode || 502;
     this.retryable = options.retryable ?? true;
+    this.partialText = options.partialText;
+    this.partialThought = options.partialThought;
+    this.partialSources = options.partialSources;
+    this.modelId = options.modelId;
   }
 }
 
@@ -85,8 +101,14 @@ export class GeminiModelAdapter implements IModelAdapter {
     }
     if (typeof fetch === 'function') {
       try {
-        const res = await fetch(`${this.getApiBaseUrl()}/api/ai/status`);
-        if (res.ok) {
+        const res = await fetch(`${this.getApiBaseUrl()}/api/ai/status`, {
+          credentials: 'include',
+          headers: {
+            Accept: 'application/json',
+            'Cache-Control': 'no-store',
+          },
+        });
+        if (res.ok && !(res.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
           const data = await res.json();
           return Boolean(data.operational || data.geminiLive);
         }
@@ -95,6 +117,31 @@ export class GeminiModelAdapter implements IModelAdapter {
       }
     }
     return false;
+  }
+
+  private isHtmlProxyResponse(res: Response, bodyText: string): boolean {
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html') || ct.includes('application/xhtml+xml')) {
+      return true;
+    }
+    return /^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(bodyText || '');
+  }
+
+  private async warmupPreviewProxySession(baseUrl: string, signal?: AbortSignal): Promise<void> {
+    try {
+      await fetch(`${baseUrl}/api/ai/status?warmup=${Date.now()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Cache-Control': 'no-store',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        signal,
+      });
+    } catch {
+      // Best-effort cookie/proxy warmup before fallback retry
+    }
   }
 
   public validateConfiguration(): AdapterConfigValidation {
@@ -109,7 +156,76 @@ export class GeminiModelAdapter implements IModelAdapter {
     };
   }
 
+  private async waitAbortAware(ms: number, signal?: AbortSignal): Promise<void> {
+    if (ms <= 0 || signal?.aborted) return;
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(new AIProviderError('Request was cancelled.', {
+          code: 'AI_ABORTED',
+          statusCode: 499,
+          retryable: false,
+        }));
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
   public async executeInference(request: InferenceRequest): Promise<ModelAdapterResponse> {
+    const MAX_RECOVERABLE_RETRIES = 2;
+    const NON_RETRYABLE_CODES = new Set([
+      'AI_ABORTED',
+      'AI_AUTH_ERROR',
+      'AI_INVALID_REQUEST',
+      'AI_NOT_CONFIGURED',
+      'AI_NETWORK_UNAVAILABLE',
+    ]);
+
+    let lastError: unknown = null;
+
+    for (let attempt = 0; attempt <= MAX_RECOVERABLE_RETRIES; attempt++) {
+      if (request.abortSignal?.aborted) {
+        throw new AIProviderError('Request was cancelled.', {
+          code: 'AI_ABORTED',
+          statusCode: 499,
+          retryable: false,
+        });
+      }
+
+      try {
+        return await this.executeSingleAttempt(request);
+      } catch (err: any) {
+        lastError = err;
+        const aiErr = err instanceof AIProviderError || err?.isAIProviderError ? err : null;
+        const hasPartial = typeof aiErr?.partialText === 'string' && aiErr.partialText.trim().length > 0;
+        const retryable = aiErr ? aiErr.retryable : true;
+        const code = aiErr?.code || 'AI_PROVIDER_ERROR';
+
+        if (
+          request.abortSignal?.aborted ||
+          hasPartial ||
+          !retryable ||
+          NON_RETRYABLE_CODES.has(code) ||
+          attempt >= MAX_RECOVERABLE_RETRIES
+        ) {
+          throw err;
+        }
+
+        const baseDelay = code === 'AI_RATE_LIMITED' ? 1400 : 700;
+        const jitter = Math.floor(Math.random() * 250);
+        const backoffMs = Math.min(4500, baseDelay * Math.pow(2, attempt) + jitter);
+        await this.waitAbortAware(backoffMs, request.abortSignal);
+      }
+    }
+
+    throw lastError;
+  }
+
+  private async executeSingleAttempt(request: InferenceRequest): Promise<ModelAdapterResponse> {
     const start = Date.now();
     const isExplicitlyOffline =
       typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -145,23 +261,30 @@ export class GeminiModelAdapter implements IModelAdapter {
 
     const baseUrl = this.getApiBaseUrl();
     const controller = new AbortController();
-    let timeoutId = setTimeout(() => controller.abort(), 50000);
+    let timeoutId = setTimeout(() => controller.abort(), 95000);
     const resetClientIdleTimeout = () => {
       clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => controller.abort(), 45000);
+      timeoutId = setTimeout(() => controller.abort(), 65000);
     };
     const onExternalAbort = () => controller.abort();
     request.abortSignal?.addEventListener('abort', onExternalAbort, { once: true });
 
     const serializedAttachments = Array.isArray(request.attachments)
-      ? request.attachments.map((att) => ({
-          id: att.id,
-          name: att.name,
-          modality: att.modality,
-          mimeType: att.mimeType,
-          rawBase64: att.modality === 'image' ? att.rawBase64 : undefined,
-          extractedText: att.extractedText,
-        }))
+      ? request.attachments.map((att) => {
+          const shouldSendBinary =
+            att.modality === 'image' ||
+            att.modality === 'voice_audio' ||
+            att.modality === 'video' ||
+            (att.modality === 'document' && att.mimeType === 'application/pdf');
+          return {
+            id: att.id,
+            name: att.name,
+            modality: att.modality,
+            mimeType: att.mimeType,
+            rawBase64: shouldSendBinary ? att.rawBase64 : undefined,
+            extractedText: att.extractedText,
+          };
+        })
       : undefined;
 
     const activeSettings = SettingsManager.getInstance().getSettings();
@@ -181,65 +304,165 @@ export class GeminiModelAdapter implements IModelAdapter {
     const effectiveAdaptiveLearning = request.enableAdaptiveLearning ?? activeSettings.continuousAdaptiveLearning;
     const effectiveUserEmail = request.userEmail ?? activeProfile.email;
 
+    let fullThought = '';
+    let fullText = '';
+    let modelUsed = this.metadata.id;
+    let collectedSources: GroundingSource[] = [];
+
     try {
+      const requestPayload = {
+        prompt: request.prompt,
+        history: request.history,
+        systemInstruction: request.systemInstruction,
+        attachments: serializedAttachments,
+        voiceMode: request.voiceMode,
+        thinkHarder: Boolean(request.thinkHarder),
+        activePlugins,
+        modelTier: effectiveModelTier,
+        reasoningDepth: effectiveReasoningDepth,
+        enableWebGrounding: effectiveWebGrounding,
+        enableAdaptiveLearning: effectiveAdaptiveLearning,
+        userEmail: effectiveUserEmail,
+        assistantGender: activeSettings.assistantGender || 'female',
+      };
+
+      let shouldFallbackToGenerate = false;
+      let sawProxyHtmlResponse = false;
+      let streamTimeoutFallbackPayload = false;
+      let deferredStreamError: AIProviderError | null = null;
+      let tokenUsage = {
+        promptTokens: Math.ceil(request.prompt.length / 4),
+        completionTokens: 0,
+        totalTokens: Math.ceil(request.prompt.length / 4),
+      };
+
       if (request.onToken || request.onStreamChunk) {
         const res = await fetch(`${baseUrl}/api/ai/stream`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            prompt: request.prompt,
-            history: request.history,
-            systemInstruction: request.systemInstruction,
-            attachments: serializedAttachments,
-            voiceMode: request.voiceMode,
-            thinkHarder: Boolean(request.thinkHarder),
-            activePlugins,
-            modelTier: effectiveModelTier,
-            reasoningDepth: effectiveReasoningDepth,
-            enableWebGrounding: effectiveWebGrounding,
-            enableAdaptiveLearning: effectiveAdaptiveLearning,
-            userEmail: effectiveUserEmail,
-            assistantGender: activeSettings.assistantGender || 'female',
-          }),
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'text/event-stream, application/json',
+            'Cache-Control': 'no-store',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify(requestPayload),
           signal: controller.signal,
         });
 
-        const contentType = res.headers.get('content-type') || '';
+        const emitSmoothly = async (
+          delta: string,
+          onStep: (piece: string) => void
+        ) => {
+          // In browser UI, break large multi-word chunks into small bit-by-bit pieces without lagging behind SSE
+          if (typeof window !== 'undefined' && delta.length > 18) {
+            const tokens = delta.match(/\S+\s*/g) || [delta];
+            const groupSize = Math.max(1, Math.ceil(tokens.length / 6));
+            for (let i = 0; i < tokens.length; i += groupSize) {
+              if (controller.signal.aborted) break;
+              const piece = tokens.slice(i, i + groupSize).join('');
+              onStep(piece);
+              if (i + groupSize < tokens.length) {
+                await new Promise((r) => setTimeout(r, 12));
+              }
+            }
+            return;
+          }
+          onStep(delta);
+        };
+
+        const processSseEventLine = async (line: string) => {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('data:')) return;
+          const jsonStr = trimmed.slice(5).trim();
+          if (!jsonStr || jsonStr === '[DONE]') return;
+          let evt: any;
+          try {
+            evt = JSON.parse(jsonStr);
+          } catch {
+            return;
+          }
+
+          if (evt.error) {
+            const sseErr = new AIProviderError(String(evt.error), {
+              code: evt.code || 'AI_STREAM_ERROR',
+              statusCode: 502,
+              retryable: evt.retryable ?? true,
+            });
+            const isRecoverablePreText =
+              fullText.trim().length === 0 &&
+              (sseErr.code === 'AI_TIMEOUT' ||
+                sseErr.code === 'AI_PROVIDER_BUSY' ||
+                sseErr.code === 'AI_RATE_LIMITED' ||
+                sseErr.code === 'AI_EMPTY_RESPONSE');
+            if (isRecoverablePreText) {
+              deferredStreamError = sseErr;
+              if (sseErr.code === 'AI_TIMEOUT') {
+                streamTimeoutFallbackPayload = true;
+              }
+              return;
+            }
+            throw sseErr;
+          }
+
+          if (evt.status === 'thinking') {
+            if (evt.modelId) modelUsed = evt.modelId;
+            return;
+          }
+
+          if (typeof evt.thoughtChunk === 'string' && evt.thoughtChunk.length > 0) {
+            if (evt.modelId) modelUsed = evt.modelId;
+            await emitSmoothly(evt.thoughtChunk, (piece) => {
+              fullThought += piece;
+              request.onStreamChunk?.({
+                thought: fullThought,
+                text: fullText,
+                isThinking: true,
+                modelId: modelUsed,
+              });
+            });
+          }
+
+          if (typeof evt.chunk === 'string' && evt.chunk.length > 0) {
+            if (evt.modelId) modelUsed = evt.modelId;
+            await emitSmoothly(evt.chunk, (piece) => {
+              fullText += piece;
+              request.onStreamChunk?.({
+                thought: fullThought || undefined,
+                text: fullText,
+                isThinking: false,
+                modelId: modelUsed,
+              });
+              request.onToken?.(fullText);
+            });
+          }
+
+          if (Array.isArray(evt.sources) && evt.sources.length > 0) {
+            collectedSources = evt.sources.filter(
+              (s: any): s is GroundingSource =>
+                Boolean(s && typeof s.uri === 'string' && typeof s.title === 'string')
+            );
+            request.onStreamChunk?.({
+              thought: fullThought || undefined,
+              text: fullText,
+              isThinking: false,
+              modelId: modelUsed,
+              sources: collectedSources,
+            });
+          }
+
+          if (evt.done) {
+            if (evt.modelId) modelUsed = evt.modelId;
+            if (evt.tokenUsage) tokenUsage = evt.tokenUsage;
+          }
+        };
+
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
         if (res.ok && contentType.includes('text/event-stream') && res.body) {
           resetClientIdleTimeout();
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
           let buffer = '';
-          let fullThought = '';
-          let fullText = '';
-          let modelUsed = this.metadata.id;
-          let collectedSources: GroundingSource[] = [];
-          let tokenUsage = {
-            promptTokens: Math.ceil(request.prompt.length / 4),
-            completionTokens: 0,
-            totalTokens: Math.ceil(request.prompt.length / 4),
-          };
-
-          const emitSmoothly = async (
-            delta: string,
-            onStep: (piece: string) => void
-          ) => {
-            // In browser UI, break large multi-word chunks into small bit-by-bit pieces without lagging behind SSE
-            if (typeof window !== 'undefined' && delta.length > 18) {
-              const tokens = delta.match(/\S+\s*/g) || [delta];
-              const groupSize = Math.max(1, Math.ceil(tokens.length / 6));
-              for (let i = 0; i < tokens.length; i += groupSize) {
-                if (controller.signal.aborted) break;
-                const piece = tokens.slice(i, i + groupSize).join('');
-                onStep(piece);
-                if (i + groupSize < tokens.length) {
-                  await new Promise((r) => setTimeout(r, 12));
-                }
-              }
-              return;
-            }
-            onStep(delta);
-          };
 
           while (true) {
             const { value, done } = await reader.read();
@@ -250,74 +473,16 @@ export class GeminiModelAdapter implements IModelAdapter {
             buffer = lines.pop() || '';
 
             for (const line of lines) {
-              const trimmed = line.trim();
-              if (!trimmed.startsWith('data:')) continue;
-              const jsonStr = trimmed.slice(5).trim();
-              if (!jsonStr) continue;
-              let evt: any;
-              try {
-                evt = JSON.parse(jsonStr);
-              } catch {
-                continue;
-              }
-
-              if (evt.error) {
-                throw new AIProviderError(String(evt.error), {
-                  code: evt.code || 'AI_STREAM_ERROR',
-                  statusCode: 502,
-                  retryable: evt.retryable ?? true,
-                });
-              }
-
-              if (typeof evt.thoughtChunk === 'string' && evt.thoughtChunk.length > 0) {
-                if (evt.modelId) modelUsed = evt.modelId;
-                await emitSmoothly(evt.thoughtChunk, (piece) => {
-                  fullThought += piece;
-                  request.onStreamChunk?.({
-                    thought: fullThought,
-                    text: fullText,
-                    isThinking: true,
-                    modelId: modelUsed,
-                  });
-                });
-              }
-
-              if (typeof evt.chunk === 'string' && evt.chunk.length > 0) {
-                if (evt.modelId) modelUsed = evt.modelId;
-                await emitSmoothly(evt.chunk, (piece) => {
-                  fullText += piece;
-                  request.onStreamChunk?.({
-                    thought: fullThought || undefined,
-                    text: fullText,
-                    isThinking: false,
-                    modelId: modelUsed,
-                  });
-                  request.onToken?.(fullText);
-                });
-              }
-              if (Array.isArray(evt.sources) && evt.sources.length > 0) {
-                collectedSources = evt.sources.filter(
-                  (s: any): s is GroundingSource => Boolean(s && typeof s.uri === 'string' && typeof s.title === 'string')
-                );
-                request.onStreamChunk?.({
-                  thought: fullThought || undefined,
-                  text: fullText,
-                  isThinking: false,
-                  modelId: modelUsed,
-                  sources: collectedSources,
-                });
-              }
-
-              if (evt.done) {
-                if (evt.modelId) modelUsed = evt.modelId;
-                if (evt.tokenUsage) tokenUsage = evt.tokenUsage;
-              }
+              await processSseEventLine(line);
             }
           }
 
-          clearTimeout(timeoutId);
+          if (buffer.trim()) {
+            await processSseEventLine(buffer);
+          }
 
           if (fullText.trim().length > 0) {
+            clearTimeout(timeoutId);
             return {
               text: fullText,
               thinkingContent: fullThought || undefined,
@@ -331,65 +496,162 @@ export class GeminiModelAdapter implements IModelAdapter {
             };
           }
 
-          throw new AIProviderError('The AI provider returned an empty stream response.', {
-            code: 'AI_EMPTY_RESPONSE',
-            statusCode: 502,
-            retryable: true,
-          });
+          // Stream closed before emitting text chunks — fall back cleanly to /api/ai/generate
+          shouldFallbackToGenerate = true;
+          resetClientIdleTimeout();
+        } else {
+
+        // Non-SSE response from /api/ai/stream: handle header-rewritten SSE, JSON payload, or HTTP 200 proxy HTML -> /api/ai/generate fallback
+        const rawStreamBody = await res.text().catch(() => '');
+
+        if (res.ok && /(?:^|\n)data:\s*\{/.test(rawStreamBody)) {
+          for (const line of rawStreamBody.split('\n')) {
+            await processSseEventLine(line);
+          }
+          clearTimeout(timeoutId);
+          if (fullText.trim().length > 0) {
+            return {
+              text: fullText,
+              thinkingContent: fullThought || undefined,
+              sources: collectedSources.length > 0 ? collectedSources : undefined,
+              modelId: modelUsed,
+              tokenUsage,
+              finishReason: 'stop',
+              latencyMs: Date.now() - start,
+              confidenceScore: 0.99,
+              rawMetadata: { executedViaBufferedSseStream: true, sourcesCount: collectedSources.length },
+            };
+          }
         }
 
-        // Non-SSE JSON response from /api/ai/stream (likely error payload)
         let errPayload: any = null;
         try {
-          errPayload = await res.json();
+          errPayload = rawStreamBody ? JSON.parse(rawStreamBody) : null;
         } catch {
           errPayload = null;
         }
-        clearTimeout(timeoutId);
-        throw new AIProviderError(
-          errPayload?.error || `AI service returned HTTP ${res.status}.`,
-          {
-            code: errPayload?.code || 'AI_HTTP_ERROR',
-            statusCode: res.status || 502,
-            retryable: errPayload?.retryable ?? res.status >= 500,
-          }
-        );
+
+        if (res.ok && errPayload?.success && typeof errPayload.text === 'string' && errPayload.text.trim().length > 0) {
+          clearTimeout(timeoutId);
+          const sources = Array.isArray(errPayload.sources)
+            ? errPayload.sources.filter(
+                (s: any): s is GroundingSource =>
+                  Boolean(s && typeof s.uri === 'string' && typeof s.title === 'string')
+              )
+            : [];
+          request.onStreamChunk?.({
+            text: errPayload.text,
+            isThinking: false,
+            modelId: errPayload.modelId || this.metadata.id,
+            sources: sources.length > 0 ? sources : undefined,
+          });
+          request.onToken?.(errPayload.text);
+          return {
+            text: errPayload.text,
+            sources: sources.length > 0 ? sources : undefined,
+            modelId: errPayload.modelId || this.metadata.id,
+            tokenUsage: errPayload.tokenUsage || {
+              promptTokens: Math.ceil(request.prompt.length / 4),
+              completionTokens: Math.ceil(errPayload.text.length / 4),
+              totalTokens: Math.ceil((request.prompt.length + errPayload.text.length) / 4),
+            },
+            finishReason: 'stop',
+            latencyMs: Date.now() - start,
+            confidenceScore: 0.99,
+            rawMetadata: { executedViaStreamJsonCompat: true },
+          };
+        }
+
+        const streamReturnedHtml = this.isHtmlProxyResponse(res, rawStreamBody) || res.redirected;
+        if (streamReturnedHtml) {
+          sawProxyHtmlResponse = true;
+        }
+
+        if ((res.ok && !errPayload?.error) || streamReturnedHtml) {
+          // Reverse proxy returned unexpected HTTP 200 HTML/empty/non-SSE body — fall back cleanly to /api/ai/generate
+          shouldFallbackToGenerate = true;
+          resetClientIdleTimeout();
+        } else {
+          clearTimeout(timeoutId);
+          throw new AIProviderError(
+            errPayload?.error ||
+              `AI streaming service returned HTTP ${res.status}${res.statusText ? ` (${res.statusText})` : ''}.`,
+            {
+              code: errPayload?.code || 'AI_HTTP_ERROR',
+              statusCode: res.status || 502,
+              retryable: errPayload?.retryable ?? (res.status >= 500 || res.status === 200),
+            }
+          );
+        }
+        }
       }
 
-      // Non-streaming path (/api/ai/generate)
-      const res = await fetch(`${baseUrl}/api/ai/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: request.prompt,
-          history: request.history,
-          systemInstruction: request.systemInstruction,
-          attachments: serializedAttachments,
-          voiceMode: request.voiceMode,
-          thinkHarder: Boolean(request.thinkHarder),
-          activePlugins,
-          modelTier: effectiveModelTier,
-          reasoningDepth: effectiveReasoningDepth,
-          enableWebGrounding: effectiveWebGrounding,
-          enableAdaptiveLearning: effectiveAdaptiveLearning,
-          userEmail: effectiveUserEmail,
-          assistantGender: activeSettings.assistantGender || 'female',
-        }),
-        signal: controller.signal,
-      });
+      if (sawProxyHtmlResponse) {
+        await this.warmupPreviewProxySession(baseUrl, controller.signal);
+      } else if (deferredStreamError?.code === 'AI_PROVIDER_BUSY') {
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+
+      const callGenerateEndpoint = () =>
+        fetch(`${baseUrl}/api/ai/generate`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'Cache-Control': 'no-store',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify(
+            streamTimeoutFallbackPayload
+              ? {
+                  ...requestPayload,
+                  thinkHarder: false,
+                  modelTier: 'fast_flash',
+                  reasoningDepth: 'balanced',
+                }
+              : requestPayload
+          ),
+          signal: controller.signal,
+        });
+
+      // Non-streaming path (/api/ai/generate) — also used as clean fallback when SSE is altered by a proxy
+      let res = await callGenerateEndpoint();
+      let rawGenText = await res.text().catch(() => '');
+
+      if (this.isHtmlProxyResponse(res, rawGenText) || res.redirected) {
+        // One-shot session warmup + retry in case the preview proxy refreshed its auth cookie on GET
+        await this.warmupPreviewProxySession(baseUrl, controller.signal);
+        resetClientIdleTimeout();
+        res = await callGenerateEndpoint();
+        rawGenText = await res.text().catch(() => '');
+      }
+
       clearTimeout(timeoutId);
 
       let data: any = null;
       try {
-        data = await res.json();
+        data = rawGenText ? JSON.parse(rawGenText) : null;
       } catch {
         data = null;
       }
 
       if (res.ok && data?.success && typeof data.text === 'string' && data.text.trim().length > 0) {
         const sources = Array.isArray(data.sources)
-          ? data.sources.filter((s: any): s is GroundingSource => Boolean(s && typeof s.uri === 'string' && typeof s.title === 'string'))
+          ? data.sources.filter(
+              (s: any): s is GroundingSource =>
+                Boolean(s && typeof s.uri === 'string' && typeof s.title === 'string')
+            )
           : undefined;
+        if (shouldFallbackToGenerate) {
+          request.onStreamChunk?.({
+            text: data.text,
+            isThinking: false,
+            modelId: data.modelId || this.metadata.id,
+            sources: sources && sources.length > 0 ? sources : undefined,
+          });
+          request.onToken?.(data.text);
+        }
         return {
           text: data.text,
           sources: sources && sources.length > 0 ? sources : undefined,
@@ -402,21 +664,57 @@ export class GeminiModelAdapter implements IModelAdapter {
           finishReason: 'stop',
           latencyMs: Date.now() - start,
           confidenceScore: 0.99,
-          rawMetadata: { executedViaServerGeminiProxy: true, sourcesCount: sources?.length || 0 },
+          rawMetadata: {
+            executedViaServerGeminiProxy: true,
+            recoveredFromNonSseHttp200: shouldFallbackToGenerate,
+            sourcesCount: sources?.length || 0,
+          },
         };
       }
 
+      const looksLikeHtmlProxyResponse = this.isHtmlProxyResponse(res, rawGenText) || res.redirected;
+      const isGoogleAuthRedirectHtml = /accounts\.google\.|signin|ServiceLogin/i.test(rawGenText);
+
+      if (deferredStreamError) {
+        throw deferredStreamError;
+      }
+
       throw new AIProviderError(
-        data?.error || `AI service returned HTTP ${res.status}.`,
+        data?.error ||
+          (looksLikeHtmlProxyResponse
+            ? isGoogleAuthRedirectHtml
+              ? 'Your AI Studio preview session needs to be refreshed. Reload the page once and tap Retry.'
+              : 'The preview proxy returned an HTML page instead of an AI response. If you opened the Shared Preview link, open the active Development App preview or refresh the page and retry.'
+            : res.ok
+            ? 'The AI service returned an incomplete HTTP 200 response without answer text. Please retry.'
+            : `AI service returned HTTP ${res.status}${res.statusText ? ` (${res.statusText})` : ''}.`),
         {
-          code: data?.code || 'AI_HTTP_ERROR',
+          code: data?.code || (looksLikeHtmlProxyResponse ? 'AI_PROXY_HTML_RESPONSE' : 'AI_HTTP_ERROR'),
           statusCode: res.status || 502,
-          retryable: data?.retryable ?? res.status >= 500,
+          retryable: data?.retryable ?? (res.status >= 500 || res.status === 200),
         }
       );
     } catch (err: any) {
       clearTimeout(timeoutId);
+      const partialSnapshot =
+        fullText.trim().length > 0
+          ? {
+              partialText: fullText,
+              partialThought: fullThought || undefined,
+              partialSources: collectedSources.length > 0 ? collectedSources : undefined,
+              modelId: modelUsed,
+            }
+          : {};
+
       if (err instanceof AIProviderError || err?.isAIProviderError) {
+        if (partialSnapshot.partialText && !err.partialText) {
+          throw new AIProviderError(err.message, {
+            code: err.code,
+            statusCode: err.statusCode,
+            retryable: false,
+            ...partialSnapshot,
+          });
+        }
         throw err;
       }
       if (request.abortSignal?.aborted) {
@@ -424,17 +722,23 @@ export class GeminiModelAdapter implements IModelAdapter {
           code: 'AI_ABORTED',
           statusCode: 499,
           retryable: false,
+          ...partialSnapshot,
         });
       }
       const isTimeout = err?.name === 'AbortError' || String(err?.message || '').toLowerCase().includes('abort');
       throw new AIProviderError(
-        isTimeout
+        partialSnapshot.partialText
+          ? isTimeout
+            ? 'The response stream timed out before finishing.'
+            : 'The connection was interrupted while streaming the response.'
+          : isTimeout
           ? 'The AI provider took too long to respond. Please try again.'
           : 'Unable to connect to the AI provider. Please check your connection and retry.',
         {
           code: isTimeout ? 'AI_TIMEOUT' : 'AI_NETWORK_ERROR',
           statusCode: isTimeout ? 504 : 503,
-          retryable: true,
+          retryable: !partialSnapshot.partialText,
+          ...partialSnapshot,
         }
       );
     } finally {

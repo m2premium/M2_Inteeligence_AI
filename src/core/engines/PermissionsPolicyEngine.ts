@@ -23,6 +23,8 @@ import { NetworkSecurityGuard } from '../security/NetworkSecurityGuard.js';
 import { SecretsVault } from '../security/SecretsVault.js';
 import { SecurityValidationRunner } from '../security/SecurityValidationRunner.js';
 import { TamperResistantAuditLog } from '../security/TamperResistantAuditLog.js';
+import { HumanityConstitutionEngine } from '../security/HumanityConstitutionEngine.js';
+import { SupervisedAutonomyEngine } from '../security/SupervisedAutonomyEngine.js';
 
 export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
   public readonly metadata: EngineMetadata = {
@@ -62,6 +64,8 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
   private readonly networkSecurityGuard: NetworkSecurityGuard;
   private readonly auditLog: TamperResistantAuditLog;
   private readonly securityValidationRunner: SecurityValidationRunner;
+  private readonly humanityConstitution: HumanityConstitutionEngine;
+  private readonly supervisedAutonomy: SupervisedAutonomyEngine;
 
   constructor() {
     this.identityManager = IdentityAuthManager.getInstance();
@@ -72,6 +76,8 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
     this.dataPrivacyGuard = new DataPrivacyGuard();
     this.networkSecurityGuard = new NetworkSecurityGuard();
     this.securityValidationRunner = new SecurityValidationRunner(this);
+    this.humanityConstitution = HumanityConstitutionEngine.getInstance();
+    this.supervisedAutonomy = SupervisedAutonomyEngine.getInstance();
   }
 
   public getStatus(): EngineStatus {
@@ -199,6 +205,28 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
         riskLevel: 'LOW',
         requiresExplicitApproval: false,
         description: 'Permits public and authenticated users to invoke calculation and clock tools.',
+      },
+      {
+        id: 'rule-exec-public-memory',
+        name: 'Public Working Memory Context',
+        permission: 'EXECUTE',
+        resource: 'memory_engine',
+        effect: 'permit',
+        minRole: 'guest',
+        riskLevel: 'LOW',
+        requiresExplicitApproval: false,
+        description: 'Permits public and authenticated users to access working session memory inside chat orchestration.',
+      },
+      {
+        id: 'rule-exec-multimodal-pipeline',
+        name: 'Public Multimodal Attachment Intake',
+        permission: 'EXECUTE',
+        resource: 'multimodal:pipeline',
+        effect: 'permit',
+        minRole: 'guest',
+        riskLevel: 'LOW',
+        requiresExplicitApproval: false,
+        description: 'Permits public and authenticated users to attach safe documents, images, and audio in chat.',
       },
       {
         id: 'rule-modify-workspace',
@@ -336,6 +364,14 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
     return this.securityValidationRunner;
   }
 
+  public getConstitutionEngine(): HumanityConstitutionEngine {
+    return this.humanityConstitution;
+  }
+
+  public getSupervisedAutonomyEngine(): SupervisedAutonomyEngine {
+    return this.supervisedAutonomy;
+  }
+
   // ==========================================================================
   // Legacy IPermissionsPolicyEngine API (100% Backwards Compatible)
   // ==========================================================================
@@ -450,6 +486,21 @@ export class PermissionsPolicyEngine implements IPermissionsPolicyEngine {
     role: UserRole = 'user',
     context?: Record<string, unknown>
   ): HardenedAuthorizationEvaluation {
+    const constitutionCheck = this.humanityConstitution.evaluateToolExecution(
+      `${permission}:${resource}`,
+      context || {},
+      role
+    );
+    if (!constitutionCheck.allowed) {
+      return {
+        permitted: false,
+        reason: constitutionCheck.refusalMessage || 'Blocked by M2 Humanity Constitution.',
+        riskLevel: 'CRITICAL',
+        requiresApproval: true,
+        deniedByDefault: false,
+      };
+    }
+
     const roleWeight = this.getRoleWeight(role);
 
     // Check explicit matching rules

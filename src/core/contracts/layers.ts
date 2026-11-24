@@ -950,6 +950,11 @@ export interface ChatMessage {
     readonly isThinking?: boolean;
     readonly streaming?: boolean;
     readonly isError?: boolean;
+    readonly interrupted?: boolean;
+    readonly partialPreserved?: boolean;
+    readonly errorNotice?: string;
+    readonly retryable?: boolean;
+    readonly errorCode?: string;
   };
 }
 

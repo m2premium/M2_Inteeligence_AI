@@ -61,6 +61,53 @@ export type InformationVerificationStatus =
   | 'AI_GENERATED'       // Synthesized by neural model (never presented as fact without citation)
   | 'UNVERIFIED';        // Speculative, disputed, or low-credibility source
 
+export type EpistemicClassification =
+  | 'Verified official information'
+  | 'Peer-reviewed research'
+  | 'Multiple-source corroboration'
+  | 'Single-source information'
+  | 'Historical information'
+  | 'Expert interpretation'
+  | 'Unverified claims'
+  | 'Conflicting evidence'
+  | 'AI-generated inference';
+
+export type ResearchMode =
+  | 'quick'
+  | 'deep'
+  | 'comparative'
+  | 'historical'
+  | 'scientific'
+  | 'legal'
+  | 'investigative'
+  | 'technical'
+  | 'multidisciplinary';
+
+export type ExplanationLevel =
+  | 'beginner'
+  | 'intermediate'
+  | 'advanced'
+  | 'expert';
+
+export type KnowledgePartitionType =
+  | 'PERMANENT_REFERENCE'
+  | 'TEMPORARY_RESEARCH'
+  | 'USER_CONVERSATION_MEMORY'
+  | 'UPLOADED_DOCUMENT'
+  | 'OFFICIAL_EXTERNAL_SOURCE';
+
+export interface WorldwideContextSnapshot {
+  readonly country?: string;
+  readonly stateOrRegion?: string;
+  readonly locality?: string;
+  readonly jurisdiction?: string;
+  readonly referenceDate?: string;
+  readonly languageCode?: string;
+  readonly requiresClarification: boolean;
+  readonly clarificationQuestions: readonly string[];
+  readonly assumptionGuardNotice: string;
+}
+
 export type SourceCredibilityTier =
   | 'PEER_REVIEWED_ACADEMIC'    // Weight: 0.95 - 1.00 (arXiv, journals, DOIs)
   | 'OFFICIAL_DOCUMENTATION'     // Weight: 0.90 - 0.95 (RFCs, official SDK docs, specs)

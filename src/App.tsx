@@ -62,6 +62,7 @@ export default function App() {
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [isVoiceModeOpen, setIsVoiceModeOpen] = useState(false);
+  const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
   const [currentConvId, setCurrentConvId] = useState<string>(() => {
     return ConversationStore.getInstance().getActiveConversation().id;
   });
@@ -239,6 +240,9 @@ export default function App() {
             isVoiceModeOpen={isVoiceModeOpen}
             onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
             onCloseVoiceMode={() => setIsVoiceModeOpen(false)}
+            externalNotesOpen={isNotesModalOpen}
+            onOpenNotes={() => setIsNotesModalOpen(true)}
+            onCloseNotes={() => setIsNotesModalOpen(false)}
           />
         )}
 
@@ -334,6 +338,11 @@ export default function App() {
           chatEngine?.clearConversation();
           setActiveTab('chat');
           setIsNavDrawerOpen(false);
+        }}
+        onOpenNotes={() => {
+          setActiveTab('chat');
+          setIsNavDrawerOpen(false);
+          setIsNotesModalOpen(true);
         }}
         onSelectConversation={(convId) => {
           const convStore = ConversationStore.getInstance();

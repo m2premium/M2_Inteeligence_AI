@@ -187,10 +187,14 @@ export class ChatUIEngine implements IChatUIEngine {
     const index = this.messages.findIndex((m) => m.id === id);
     if (index === -1) return;
     const current = this.messages[index];
+    const hasNonEmptyFinal = typeof finalContent === 'string' && finalContent.trim().length > 0;
+    const preserveStreamed = !hasNonEmptyFinal && !metadata?.isError && current.content.trim().length > 0;
     this.messages[index] = {
       ...current,
-      content: finalContent !== undefined ? finalContent : current.content,
-      metadata: metadata ? { ...current.metadata, ...metadata } : current.metadata,
+      content: preserveStreamed
+        ? current.content
+        : (finalContent !== undefined ? finalContent : current.content),
+      metadata: metadata ? { ...current.metadata, ...metadata, streaming: false } : { ...current.metadata, streaming: false },
     };
     this.notifySubscribers();
   }
@@ -398,6 +402,7 @@ export class ChatUIEngine implements IChatUIEngine {
 
     const streamMsgId = `msg-asst-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     let hasStartedStreaming = false;
+    let latestStreamText = '';
     let latestThought = '';
     let latestSources: readonly import('../contracts/neural.js').GroundingSource[] | undefined = undefined;
 
@@ -409,6 +414,9 @@ export class ChatUIEngine implements IChatUIEngine {
         latestSources = update.sources;
       }
       const nextText = update.text ?? '';
+      if (nextText.length > latestStreamText.length) {
+        latestStreamText = nextText;
+      }
       if (!latestThought && !nextText && !latestSources) return;
 
       const streamMeta: ChatMessage['metadata'] = {
@@ -496,6 +504,40 @@ export class ChatUIEngine implements IChatUIEngine {
 
         const rawReply = orchResult.finalOutput;
         const isFailure = orchResult.status === 'failed';
+        const hasPreservedPartial =
+          isFailure &&
+          ((hasStartedStreaming && latestStreamText.trim().length > 0) ||
+            (typeof rawReply === 'string' &&
+              rawReply.trim().length > 0 &&
+              !rawReply.startsWith('Error:') &&
+              !rawReply.startsWith('[M2 Orchestrator Intercepted Notice]') &&
+              !rawReply.startsWith('[Self-Healing Alert]')));
+
+        if (hasPreservedPartial) {
+          const preservedText =
+            latestStreamText.trim().length >= rawReply.trim().length ? latestStreamText : rawReply;
+          const notice = abortSignal?.aborted
+            ? 'Response stopped before completion.'
+            : 'Response stream was interrupted before completion. Partial answer preserved.';
+          await finalizeOrPost(preservedText, {
+            engineSource: 'M2 Intelligence AI',
+            latencyMs: orchResult.totalDurationMs,
+            tokenUsage: orchResult.tokenUsage,
+            thinkingContent: orchResult.thinkingContent || latestThought || undefined,
+            sources: orchResult.sources || latestSources,
+            pipelineStages: effectiveRole === 'admin' ? orchResult.stagesExecuted.map((s) => s.stage) : undefined,
+            orchestrationVerdict: orchResult.verificationVerdict,
+            verified: false,
+            isError: false,
+            interrupted: true,
+            partialPreserved: true,
+            errorNotice: notice,
+            retryable: true,
+            participatingEngines: effectiveRole === 'admin' ? orchResult.participatingEngines : undefined,
+          });
+          return;
+        }
+
         const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(rawReply, effectiveRole);
 
         await finalizeOrPost(userMessage, {
@@ -513,24 +555,38 @@ export class ChatUIEngine implements IChatUIEngine {
         });
 
         return;
-      } catch (orchErr) {
+      } catch (orchErr: any) {
         console.warn('[ChatUIEngine] Core Orchestrator error:', orchErr);
         const errMsg = orchErr instanceof Error ? orchErr.message : String(orchErr);
-        const formattedErr = errMsg.startsWith('Error:') ? errMsg : `Error: ${errMsg}`;
-        if (hasStartedStreaming) {
-          this.finalizeAssistantMessage(streamMsgId, formattedErr, {
+        const partialCandidate =
+          typeof orchErr?.partialText === 'string' && orchErr.partialText.trim().length > 0
+            ? orchErr.partialText
+            : latestStreamText;
+
+        if (partialCandidate.trim().length > 0) {
+          this.finalizeAssistantMessage(streamMsgId, partialCandidate, {
             engineSource: 'M2 Intelligence AI',
-            thinkingContent: latestThought || undefined,
+            thinkingContent: orchErr?.partialThought || latestThought || undefined,
+            sources: orchErr?.partialSources || latestSources,
             isThinking: false,
             streaming: false,
-            isError: true,
+            isError: false,
+            interrupted: true,
+            partialPreserved: true,
+            errorNotice: abortSignal?.aborted
+              ? 'Response stopped before completion.'
+              : `Stream interrupted: ${errMsg}`,
+            retryable: true,
           });
           return;
         }
+
+        const formattedErr = errMsg.startsWith('Error:') ? errMsg : `Error: ${errMsg}`;
         const { userMessage, diagnosticDetails } = ChatUIEngine.cleanUserFacingMessage(formattedErr, effectiveRole);
         await finalizeOrPost(userMessage, {
           engineSource: 'M2 Intelligence AI',
           isError: true,
+          retryable: orchErr?.retryable ?? true,
           diagnosticDetails: effectiveRole === 'admin' ? diagnosticDetails : undefined,
         });
         return;
@@ -631,18 +687,35 @@ export class ChatUIEngine implements IChatUIEngine {
           thinkingContent: response.thinkingContent || latestThought || undefined,
           sources: response.sources || latestSources,
         });
-      } catch (err) {
-        const formattedErr = `Error: ${err instanceof Error ? err.message : String(err)}`;
-        if (hasStartedStreaming) {
-          this.finalizeAssistantMessage(streamMsgId, formattedErr, {
+      } catch (err: any) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        const partialCandidate =
+          typeof err?.partialText === 'string' && err.partialText.trim().length > 0
+            ? err.partialText
+            : latestStreamText;
+
+        if (partialCandidate.trim().length > 0) {
+          await finalizeOrPost(partialCandidate, {
             engineSource: 'ai_core',
-            thinkingContent: latestThought || undefined,
+            thinkingContent: err?.partialThought || latestThought || undefined,
+            sources: err?.partialSources || latestSources,
             isThinking: false,
             streaming: false,
-            isError: true,
+            isError: false,
+            interrupted: true,
+            partialPreserved: true,
+            errorNotice: abortSignal?.aborted
+              ? 'Response stopped before completion.'
+              : `Stream interrupted: ${errMsg}`,
+            retryable: true,
           });
         } else {
-          await finalizeOrPost(formattedErr, { engineSource: 'ai_core_error', isError: true });
+          const formattedErr = errMsg.startsWith('Error:') ? errMsg : `Error: ${errMsg}`;
+          await finalizeOrPost(formattedErr, {
+            engineSource: 'ai_core_error',
+            isError: true,
+            retryable: err?.retryable ?? true,
+          });
         }
       }
     }

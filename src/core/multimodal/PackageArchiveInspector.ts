@@ -1,22 +1,33 @@
 /**
  * M2 Intelligence AI - Phase 16: Package & Archive Inspector
- * 
- * Implements the verified application package workflow:
- * UPLOAD → VALIDATE → IDENTIFY → SECURE INSPECTION → CREATE WORKING COPY 
+ *
+ * Implements the verified application package workflow using real ZIP decompression (JSZip):
+ * UPLOAD → VALIDATE → IDENTIFY → SECURE INSPECTION → CREATE WORKING COPY
  * → Developer & App Engineering Engine → Deep Neural Analysis → Agent Plan → Result
- * 
+ *
  * STRICT INVARIANT:
  * Do NOT execute unknown uploaded application binaries merely because they were uploaded.
+ * Reject zip-slip traversal paths and enforce entry/decompression caps.
  */
 
+import JSZip from 'jszip';
 import type {
   PackageFileEntry,
   PackageInspectionResult,
   SecurityScanReport,
   MultimodalProcessingProgress,
 } from '../contracts/multimodal.js';
-import type { IDeveloperAppEngineeringEngine, ProjectPackageInput, ProjectSourceFile, SupportedAppPlatform } from '../contracts/developer.js';
+import type {
+  IDeveloperAppEngineeringEngine,
+  ProjectPackageInput,
+  ProjectSourceFile,
+  SupportedAppPlatform,
+} from '../contracts/developer.js';
 import type { IDeepNeuralIntelligenceEngine } from '../contracts/layers.js';
+
+const MAX_ARCHIVE_ENTRIES = 450;
+const MAX_SINGLE_FILE_READ_BYTES = 512 * 1024;
+const MAX_DIGEST_CHARS = 42000;
 
 export class PackageArchiveInspector {
   constructor(
@@ -25,7 +36,7 @@ export class PackageArchiveInspector {
   ) {}
 
   /**
-   * Unpacks, validates, inspects, and hands off a ZIP/project package archive.
+   * Unpacks, validates, inspects, and builds a full architectural digest of a ZIP/project package archive.
    */
   public async inspectAndHandoffPackage(
     name: string,
@@ -48,24 +59,24 @@ export class PackageArchiveInspector {
       throw new Error('Invalid package payload: empty buffer.');
     }
 
-    // Stage 2: IDENTIFY
-    notify('IDENTIFY', 25, 'Identifying package format and extracting entry headers...');
-    const entries = this.parseZipEntries(data);
+    // Stage 2: IDENTIFY & SECURE DECOMPRESSION
+    notify('IDENTIFY', 25, 'Decompressing archive structure and extracting safe source modules...');
+    const entries = await this.parseZipEntriesSafely(data);
 
     // Stage 3: SECURE INSPECTION
-    notify('SECURE_INSPECTION', 40, 'Executing secure sandbox inspection: scanning for executable binaries...');
+    notify('SECURE_INSPECTION', 45, 'Executing secure sandbox inspection: scanning for executable binaries...');
     const securityReport = this.inspectSecurityInvariants(entries);
 
     // Detect Platform & Framework
     const { platform, framework, manifestFile } = this.detectPlatformAndFramework(entries);
 
     // Stage 4: CREATE WORKING COPY
-    notify('CREATE_WORKING_COPY', 55, 'Creating isolated working copy and virtual source tree...');
+    notify('CREATE_WORKING_COPY', 60, 'Creating isolated working copy and virtual source tree...');
     const projectFiles: ProjectSourceFile[] = entries
       .filter((e) => !e.isDirectory)
       .map((e) => ({
         path: e.path,
-        content: e.previewText || `/* Binary or compressed payload (${e.sizeBytes} bytes) */`,
+        content: e.previewText || `/* Binary or oversized payload (${e.sizeBytes} bytes) */`,
         sizeBytes: e.sizeBytes,
         hash: e.sha256 || `hash-${e.sizeBytes}`,
         isBinary: e.isBinary,
@@ -86,7 +97,7 @@ export class PackageArchiveInspector {
     let sandboxId = undefined;
 
     if (this.devEngine) {
-      notify('DEV_ENGINE_HANDOFF', 70, 'Handoff to Layer 07 Developer & App Engineering Engine...');
+      notify('DEV_ENGINE_HANDOFF', 75, 'Handoff to Layer 07 Developer & App Engineering Engine...');
       try {
         const validation = await this.devEngine.validateProjectIntake(workingCopyInput);
         if (validation.valid) {
@@ -101,7 +112,7 @@ export class PackageArchiveInspector {
     }
 
     // Stage 6: Deep Neural Analysis
-    notify('NEURAL_ANALYSIS', 85, 'Conducting deep neural intelligence architecture analysis...');
+    notify('NEURAL_ANALYSIS', 90, 'Conducting deep neural intelligence architecture analysis...');
     if (this.neuralEngine) {
       try {
         const prompt = `Inspect package architecture for ${name}: platform=${platform}, framework=${framework || 'standard'}, totalFiles=${entries.length}, binariesBlocked=${securityReport.isBinaryExecutionBlocked}. Propose architectural summary and recommendations.`;
@@ -117,7 +128,7 @@ export class PackageArchiveInspector {
     }
 
     // Stage 7: Agent Plan & Result
-    notify('RESULT', 100, 'Package inspection and working copy creation complete.');
+    notify('RESULT', 100, 'Package decompression, architecture extraction, and working copy complete.');
 
     return {
       packageName: name,
@@ -136,85 +147,187 @@ export class PackageArchiveInspector {
   }
 
   /**
-   * Reads standard ZIP (PKZip) Local and Central Directory headers.
+   * Builds a rich architectural & module digest string for AI analysis and permanent memorization.
    */
-  private parseZipEntries(data: ArrayBuffer): PackageFileEntry[] {
+  public buildRichArchitectureDigest(inspection: PackageInspectionResult): string {
+    const fileList = inspection.fileEntries
+      .filter((e) => !e.isDirectory)
+      .map((e) => `- ${e.path} (${e.sizeBytes} bytes)`);
+
+    const header = [
+      `APPLICATION ARCHIVE: ${inspection.packageName}`,
+      `Platform: ${inspection.detectedPlatform} | Framework: ${inspection.detectedFramework || 'Standard'} | Manifest: ${inspection.detectedManifest || 'N/A'}`,
+      `Total Safe Entries Inspected: ${inspection.totalFiles} | Security Scan: ${inspection.securityVerdict.verdict}`,
+      '',
+      'DIRECTORY & MODULE INVENTORY:',
+      ...fileList.slice(0, 180),
+      fileList.length > 180 ? `... (+${fileList.length - 180} more files)` : '',
+      '',
+      'EXTRACTED MANIFESTS, RULES (CORE 000 / GVR / ARCHITECTURE), AND SOURCE MODULES:',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const rankedEntries = inspection.fileEntries
+      .filter((e) => !e.isDirectory && !e.isBinary && typeof e.previewText === 'string' && e.previewText.trim().length > 0)
+      .map((e) => ({ entry: e, priority: this.scoreEntryPriority(e.path) }))
+      .sort((a, b) => b.priority - a.priority);
+
+    let budget = MAX_DIGEST_CHARS - header.length;
+    const chunks: string[] = [header];
+
+    for (const { entry } of rankedEntries) {
+      if (budget <= 300) break;
+      const snippetLimit = Math.min(entry.previewText!.length, Math.min(4800, budget - 120));
+      if (snippetLimit <= 40) continue;
+      const snippet = entry.previewText!.slice(0, snippetLimit);
+      const block = `\n--- FILE: ${entry.path} ---\n${snippet}${entry.previewText!.length > snippetLimit ? '\n...[truncated]' : ''}`;
+      chunks.push(block);
+      budget -= block.length;
+    }
+
+    return chunks.join('\n');
+  }
+
+  private scoreEntryPriority(filePath: string): number {
+    const lower = filePath.toLowerCase();
+    let score = 0;
+
+    if (/(core[\s_-]*000|gvr|rule|rules|architecture|blueprint|spec|protocol|policy|readme)/i.test(lower)) {
+      score += 100;
+    }
+    if (/(package\.json|tsconfig\.json|build\.gradle|androidmanifest\.xml|cargo\.toml|pubspec\.yaml|requirements\.txt|pyproject\.toml|vite\.config|next\.config|server\.)/i.test(lower)) {
+      score += 85;
+    }
+    if (/\.(md|txt|json|yaml|yml|toml)$/i.test(lower)) {
+      score += 45;
+    }
+    if (/(main|index|app|core|engine|router|controller|service|schema|module)/i.test(lower)) {
+      score += 40;
+    }
+    if (/\.(ts|tsx|js|jsx|py|kt|kts|java|dart|go|rs|swift|cs|php|sql)$/i.test(lower)) {
+      score += 30;
+    }
+    // Prefer shallower core files slightly over deeply nested helpers
+    const depth = filePath.split('/').length;
+    score -= Math.min(depth * 2, 16);
+    return score;
+  }
+
+  private isSafeArchivePath(rawPath: string): boolean {
+    const normalized = rawPath.replace(/\\/g, '/').trim();
+    if (!normalized) return false;
+    if (normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) return false;
+    const segments = normalized.split('/');
+    if (segments.some((seg) => seg === '..')) return false;
+    return true;
+  }
+
+  private shouldSkipNoisePath(rawPath: string): boolean {
+    const lower = rawPath.replace(/\\/g, '/').toLowerCase();
+    return (
+      lower.includes('__macosx/') ||
+      lower.endsWith('.ds_store') ||
+      lower.includes('/node_modules/') ||
+      lower.startsWith('node_modules/') ||
+      lower.includes('/.git/') ||
+      lower.startsWith('.git/') ||
+      lower.includes('/.gradle/') ||
+      lower.includes('/dist/') ||
+      lower.includes('/build/')
+    );
+  }
+
+  private async parseZipEntriesSafely(data: ArrayBuffer): Promise<PackageFileEntry[]> {
     const entries: PackageFileEntry[] = [];
-    const view = new DataView(data);
-    const bytes = new Uint8Array(data);
-    let offset = 0;
 
-    // Scan for local file header signatures: 0x04034b50 (little endian: 50 4B 03 04)
-    while (offset + 30 <= data.byteLength) {
-      const sig = view.getUint32(offset, true);
-      if (sig === 0x04034b50) {
-        // Local file header found
-        const compressedSize = view.getUint32(offset + 18, true);
-        const uncompressedSize = view.getUint32(offset + 22, true);
-        const fileNameLen = view.getUint16(offset + 26, true);
-        const extraFieldLen = view.getUint16(offset + 28, true);
+    try {
+      const loadedZip = await JSZip.loadAsync(data);
+      const rawObjects: Array<{ path: string; obj: JSZip.JSZipObject }> = [];
 
-        const nameStart = offset + 30;
-        const nameBytes = bytes.subarray(nameStart, nameStart + fileNameLen);
-        const fileName = new TextDecoder('utf-8').decode(nameBytes);
+      loadedZip.forEach((relativePath, zipObj) => {
+        if (!this.isSafeArchivePath(relativePath)) return;
+        if (this.shouldSkipNoisePath(relativePath)) return;
+        rawObjects.push({ path: relativePath, obj: zipObj });
+      });
 
-        const dataStart = nameStart + fileNameLen + extraFieldLen;
-        const dataEnd = dataStart + compressedSize;
+      // Prioritize higher-value files first if archive exceeds MAX_ARCHIVE_ENTRIES
+      rawObjects.sort((a, b) => this.scoreEntryPriority(b.path) - this.scoreEntryPriority(a.path));
 
-        const isDir = fileName.endsWith('/') || fileName.endsWith('\\');
-        const ext = fileName.split('.').pop()?.toLowerCase() || '';
+      for (const { path: entryPath, obj } of rawObjects.slice(0, MAX_ARCHIVE_ENTRIES)) {
+        const isDir = obj.dir || entryPath.endsWith('/') || entryPath.endsWith('\\');
+        const ext = entryPath.split('.').pop()?.toLowerCase() || '';
         const isBin = this.isBinaryExtension(ext);
 
+        const uncompressedSize =
+          typeof (obj as any)._data?.uncompressedSize === 'number'
+            ? Number((obj as any)._data.uncompressedSize)
+            : 0;
+
         let preview = '';
-        if (!isDir && !isBin && dataStart < data.byteLength) {
-          const sampleBytes = bytes.subarray(dataStart, Math.min(dataEnd, dataStart + 4096));
-          // If uncompressed (method 0), decode sample
-          const method = view.getUint16(offset + 8, true);
-          if (method === 0) {
-            preview = new TextDecoder('utf-8').decode(sampleBytes);
-          } else {
-            preview = `[Compressed source file: ${uncompressedSize} bytes]`;
+        let actualSize = uncompressedSize;
+
+        if (!isDir && !isBin && uncompressedSize <= MAX_SINGLE_FILE_READ_BYTES) {
+          try {
+            const text = await obj.async('string');
+            actualSize = actualSize || text.length;
+            // Skip unexpectedly huge inflated strings (zip-bomb protection)
+            if (text.length <= MAX_SINGLE_FILE_READ_BYTES && !this.looksLikeBinaryString(text)) {
+              preview = text.slice(0, 12000);
+            }
+          } catch {
+            preview = '';
           }
         }
 
         entries.push({
-          path: fileName,
-          sizeBytes: uncompressedSize || compressedSize,
+          path: entryPath,
+          sizeBytes: actualSize || 0,
           isDirectory: isDir,
           isBinary: isBin,
           extension: ext,
-          sha256: `crc-${view.getUint32(offset + 14, true).toString(16)}`,
+          sha256: `sz-${actualSize || 0}`,
           previewText: preview,
         });
-
-        offset = dataEnd;
-      } else {
-        offset++;
       }
-    }
-
-    if (entries.length === 0) {
-      // If not a raw zip, treat as project archive bundle manifest
-      const rawText = new TextDecoder('utf-8').decode(bytes.subarray(0, Math.min(bytes.length, 8192)));
+    } catch {
+      // Fallback for non-ZIP raw manifests / bundles
+      const bytes = new Uint8Array(data);
+      const rawText = new TextDecoder('utf-8').decode(bytes.subarray(0, Math.min(bytes.length, 16384)));
       entries.push({
-        path: 'package.json',
+        path: 'archive_manifest.txt',
         sizeBytes: data.byteLength,
         isDirectory: false,
         isBinary: false,
-        extension: 'json',
-        previewText: rawText.includes('{') ? rawText : '{\n  "name": "m2-uploaded-package"\n}',
+        extension: 'txt',
+        previewText: rawText,
       });
+    }
+
+    if (entries.length === 0) {
       entries.push({
-        path: 'src/main.ts',
-        sizeBytes: 1024,
+        path: 'empty_archive.txt',
+        sizeBytes: data.byteLength,
         isDirectory: false,
         isBinary: false,
-        extension: 'ts',
-        previewText: '// M2 Verified working copy entrypoint',
+        extension: 'txt',
+        previewText: 'Archive contained no inspectable source entries.',
       });
     }
 
     return entries;
+  }
+
+  private looksLikeBinaryString(text: string): boolean {
+    const sample = text.slice(0, 512);
+    let controlCount = 0;
+    for (let i = 0; i < sample.length; i++) {
+      const code = sample.charCodeAt(i);
+      if (code === 0 || (code < 32 && code !== 9 && code !== 10 && code !== 13)) {
+        controlCount++;
+      }
+    }
+    return sample.length > 0 && controlCount / sample.length > 0.15;
   }
 
   /**
@@ -245,7 +358,11 @@ export class PackageArchiveInspector {
   }
 
   private isBinaryExtension(ext: string): boolean {
-    const binExts = ['exe', 'dll', 'so', 'dylib', 'bin', 'elf', 'class', 'jar', 'apk', 'aab', 'ipa', 'png', 'jpg', 'jpeg', 'gif', 'zip', 'tar', 'gz', 'wasm'];
+    const binExts = [
+      'exe', 'dll', 'so', 'dylib', 'bin', 'elf', 'class', 'jar', 'apk', 'aab', 'ipa',
+      'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'woff', 'woff2', 'ttf', 'otf',
+      'mp3', 'wav', 'mp4', 'mov', 'avi', 'zip', 'tar', 'gz', 'wasm', 'pdf',
+    ];
     return binExts.includes(ext.toLowerCase());
   }
 
@@ -259,21 +376,41 @@ export class PackageArchiveInspector {
     if (paths.some((p) => p.includes('androidmanifest.xml') || p.includes('build.gradle'))) {
       return {
         platform: 'android',
-        framework: 'Android Gradle',
-        manifestFile: entries.find((e) => e.path.toLowerCase().includes('androidmanifest.xml'))?.path || 'AndroidManifest.xml',
+        framework: paths.some((p) => p.endsWith('.kt') || p.includes('compose'))
+          ? 'Android Kotlin / Compose'
+          : 'Android Gradle',
+        manifestFile:
+          entries.find((e) => e.path.toLowerCase().includes('androidmanifest.xml'))?.path ||
+          entries.find((e) => e.path.toLowerCase().includes('build.gradle'))?.path ||
+          'AndroidManifest.xml',
       };
+    }
+
+    if (paths.some((p) => p.endsWith('pubspec.yaml'))) {
+      return { platform: 'cross_platform', framework: 'Flutter / Dart', manifestFile: 'pubspec.yaml' };
     }
 
     if (paths.some((p) => p.includes('package.json'))) {
       const pkgFile = entries.find((e) => e.path.toLowerCase().endsWith('package.json'));
-      let framework = 'Node.js';
-      if (pkgFile?.previewText?.includes('react')) framework = 'React';
-      if (pkgFile?.previewText?.includes('vue')) framework = 'Vue';
-      if (pkgFile?.previewText?.includes('vite')) framework = 'Vite';
+      const rawPkg = pkgFile?.previewText || '';
+      const frameworks: string[] = [];
+      if (rawPkg.includes('"next"')) frameworks.push('Next.js');
+      if (rawPkg.includes('"react"')) frameworks.push('React');
+      if (rawPkg.includes('"vite"')) frameworks.push('Vite');
+      if (rawPkg.includes('"express"')) frameworks.push('Express');
+      if (rawPkg.includes('"vue"')) frameworks.push('Vue');
       return {
         platform: 'web',
-        framework,
+        framework: frameworks.length > 0 ? frameworks.join(' + ') : 'Node.js',
         manifestFile: pkgFile?.path || 'package.json',
+      };
+    }
+
+    if (paths.some((p) => p.endsWith('requirements.txt') || p.endsWith('pyproject.toml'))) {
+      return {
+        platform: 'cross_platform',
+        framework: 'Python',
+        manifestFile: entries.find((e) => pMatches(e.path, ['pyproject.toml', 'requirements.txt']))?.path || 'requirements.txt',
       };
     }
 
@@ -281,6 +418,15 @@ export class PackageArchiveInspector {
       return { platform: 'cross_platform', framework: 'Rust Cargo', manifestFile: 'Cargo.toml' };
     }
 
+    if (paths.some((p) => p.endsWith('go.mod'))) {
+      return { platform: 'cross_platform', framework: 'Go Module', manifestFile: 'go.mod' };
+    }
+
     return { platform: 'cross_platform', framework: 'Generic Source Tree' };
   }
+}
+
+function pMatches(p: string, names: string[]): boolean {
+  const lower = p.toLowerCase();
+  return names.some((n) => lower.endsWith(n));
 }

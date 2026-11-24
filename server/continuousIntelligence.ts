@@ -13,6 +13,15 @@ import crypto from 'crypto';
 import express from 'express';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { extractBearerToken, requireM2MasterAuth, verifyMasterSessionToken } from './masterAuth.js';
+import { buildAcademyContextAddon } from './academy/knowledgeGovernance.js';
+import { HumanityConstitutionEngine } from '../src/core/security/HumanityConstitutionEngine.js';
+import { GlobalDomainRegistry } from '../src/core/knowledge/GlobalDomainRegistry.js';
+import { WorldwideContextEngine } from '../src/core/knowledge/WorldwideContextEngine.js';
+import { MultilingualIntelligenceRegistry } from '../src/core/knowledge/MultilingualIntelligence.js';
+import { selectSpecializedModules } from '../src/core/knowledge/SpecializedIntelligenceModules.js';
+import { AnswerIntelligenceFormatter } from '../src/core/knowledge/AnswerIntelligence.js';
+import { UnifiedSourceConnectorRegistry } from './globalKnowledgeConnectors.js';
+import type { ExplanationLevel, ResearchMode } from '../src/core/contracts/knowledge.js';
 
 export interface GroundingSource {
   title: string;
@@ -81,10 +90,27 @@ export interface IntelligenceState {
   };
 }
 
+export interface MemorizedFileKnowledge {
+  id: string;
+  userKey: string;
+  fileName: string;
+  modality: string;
+  mimeType: string;
+  title: string;
+  summary: string;
+  architectureAndRules: string[];
+  modulesDetected: string[];
+  tags: string[];
+  recallCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 const DATA_DIR = path.resolve(process.cwd(), 'data/intelligence');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const LEARNING_FILE = path.join(DATA_DIR, 'learning.json');
 const RESEARCH_FILE = path.join(DATA_DIR, 'research.json');
+const FILE_KNOWLEDGE_FILE = path.join(DATA_DIR, 'file_knowledge.json');
 
 const DEFAULT_TOPICS = [
   'Latest artificial intelligence and LLM advancements and developer tools',
@@ -260,6 +286,83 @@ function saveResearch(briefs: ResearchBrief[]): void {
   writeJsonSafe(RESEARCH_FILE, { updatedAt: Date.now(), briefs });
 }
 
+function loadFileKnowledge(): MemorizedFileKnowledge[] {
+  const raw = readJsonSafe<{ files?: MemorizedFileKnowledge[] }>(FILE_KNOWLEDGE_FILE, { files: [] });
+  return Array.isArray(raw.files) ? raw.files : [];
+}
+
+function saveFileKnowledge(files: MemorizedFileKnowledge[]): void {
+  writeJsonSafe(FILE_KNOWLEDGE_FILE, { updatedAt: Date.now(), files });
+}
+
+export function upsertMemorizedFileKnowledge(
+  userKey: string,
+  entry: {
+    fileName: string;
+    modality: string;
+    mimeType: string;
+    title: string;
+    summary: string;
+    architectureAndRules: string[];
+    modulesDetected: string[];
+    tags: string[];
+  }
+): MemorizedFileKnowledge | null {
+  const cleanName = (entry.fileName || '').trim().slice(0, 180);
+  const cleanSummary = (entry.summary || '').trim().slice(0, 1400);
+  if (!cleanName || cleanSummary.length < 8) return null;
+
+  const cleanRules = Array.isArray(entry.architectureAndRules)
+    ? entry.architectureAndRules.map((r) => String(r || '').trim().slice(0, 320)).filter(Boolean).slice(0, 16)
+    : [];
+  const cleanModules = Array.isArray(entry.modulesDetected)
+    ? entry.modulesDetected.map((m) => String(m || '').trim().slice(0, 180)).filter(Boolean).slice(0, 30)
+    : [];
+  const cleanTags = Array.isArray(entry.tags)
+    ? Array.from(new Set(entry.tags.map((t) => String(t || '').trim().toLowerCase().slice(0, 48)).filter(Boolean))).slice(0, 20)
+    : [];
+
+  const list = loadFileKnowledge();
+  const existing = list.find(
+    (item) => item.userKey === userKey && item.fileName.toLowerCase() === cleanName.toLowerCase()
+  );
+  const now = Date.now();
+
+  if (existing) {
+    existing.modality = entry.modality || existing.modality;
+    existing.mimeType = entry.mimeType || existing.mimeType;
+    existing.title = (entry.title || cleanName).trim().slice(0, 140);
+    existing.summary = cleanSummary;
+    existing.architectureAndRules = cleanRules.length > 0 ? cleanRules : existing.architectureAndRules;
+    existing.modulesDetected = cleanModules.length > 0 ? cleanModules : existing.modulesDetected;
+    existing.tags = cleanTags.length > 0 ? cleanTags : existing.tags;
+    existing.recallCount = (existing.recallCount || 0) + 1;
+    existing.updatedAt = now;
+    saveFileKnowledge(list);
+    return existing;
+  }
+
+  const created: MemorizedFileKnowledge = {
+    id: `fk-${now}-${Math.random().toString(36).slice(2, 7)}`,
+    userKey,
+    fileName: cleanName,
+    modality: entry.modality || 'document',
+    mimeType: entry.mimeType || 'application/octet-stream',
+    title: (entry.title || cleanName).trim().slice(0, 140),
+    summary: cleanSummary,
+    architectureAndRules: cleanRules,
+    modulesDetected: cleanModules,
+    tags: cleanTags,
+    recallCount: 1,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  list.unshift(created);
+  saveFileKnowledge(list.slice(0, 60));
+  return created;
+}
+
 export function extractGroundingFromCandidate(candidate: any): {
   sources: GroundingSource[];
   searchQueries: string[];
@@ -365,6 +468,8 @@ export function buildContextualIntelligenceAddon(options: {
   userEmail?: string;
   enableLearning?: boolean;
   enableResearchContext?: boolean;
+  explanationLevel?: ExplanationLevel;
+  researchMode?: ResearchMode;
 }): string {
   const now = new Date();
   const state = loadState();
@@ -416,6 +521,58 @@ export function buildContextualIntelligenceAddon(options: {
     }
   }
 
+  const allMemorizedFiles = loadFileKnowledge().filter((f) => {
+    const userKey = normalizeUserKey(options.userEmail);
+    return f.userKey === userKey || f.userKey === 'default';
+  });
+
+  if (options.enableLearning !== false && allMemorizedFiles.length > 0) {
+    const isBroadMemoryRecall =
+      /\b(file|files|zip|app|apps|module|modules|architecture|structure|core\s*000|gvr|rule|rules|excel|sheet|word|docx|pdf|music|song|audio|video|image|photo|upload|uploaded|memoriz|learn|learned|haddace|hardace|koya|dora|tsari|tsarin)\b/i.test(
+        options.prompt || ''
+      );
+
+    const scoredFiles = allMemorizedFiles
+      .map((f) => {
+        const searchSurface = [
+          f.fileName,
+          f.title,
+          f.summary,
+          ...f.architectureAndRules,
+          ...f.modulesDetected,
+          ...f.tags,
+        ].join(' ');
+        const overlap = scoreOverlap(promptTokens, searchSurface);
+        return { file: f, score: overlap };
+      })
+      .filter((item) => item.score > 0 || isBroadMemoryRecall)
+      .sort((a, b) => b.score - a.score || b.file.updatedAt - a.file.updatedAt)
+      .slice(0, 4);
+
+    if (scoredFiles.length > 0) {
+      const formattedFiles = scoredFiles
+        .map(({ file: f }) => {
+          const modulesStr =
+            f.modulesDetected.length > 0
+              ? `\n  Modules/Sections: ${f.modulesDetected.slice(0, 14).join(', ')}`
+              : '';
+          const rulesStr =
+            f.architectureAndRules.length > 0
+              ? `\n  Memorized Architecture, Rules & Facts:\n${f.architectureAndRules
+                  .slice(0, 8)
+                  .map((r) => `    * ${r}`)
+                  .join('\n')}`
+              : '';
+          return `- **${f.title}** (${f.fileName} · ${f.modality}): ${f.summary}${modulesStr}${rulesStr}`;
+        })
+        .join('\n');
+
+      sections.push(
+        `MEMORIZED FILE, APP ARCHITECTURE & MEDIA KNOWLEDGE BANK (permanently learned from user uploads—recall & apply accurately when relevant):\n${formattedFiles}`
+      );
+    }
+  }
+
   if (options.enableResearchContext !== false) {
     const briefs = loadResearch().filter((b) => b.summary && b.researchedAt > 0);
     if (briefs.length > 0) {
@@ -437,6 +594,55 @@ export function buildContextualIntelligenceAddon(options: {
 
       sections.push(`RECENT VERIFIED BACKGROUND RESEARCH BRIEFS:\n${formattedBriefs}`);
     }
+  }
+
+  const academyAddon = buildAcademyContextAddon(options.prompt);
+  if (academyAddon) {
+    sections.push(academyAddon.trim());
+  }
+
+  // Global Knowledge & Intelligence System v1.0.0 Contextual Routing
+  try {
+    const domainRegistry = GlobalDomainRegistry.getInstance();
+    const multilingual = MultilingualIntelligenceRegistry.getInstance();
+    const matchedDomains = domainRegistry.resolveDomainsForQuery(options.prompt, 2);
+    const langInfo = multilingual.analyzeQueryLanguage(options.prompt);
+    const worldCtx = WorldwideContextEngine.analyzeContext(
+      options.prompt,
+      matchedDomains,
+      langInfo.requestedOutputCode
+    );
+    const specModules = selectSpecializedModules(matchedDomains);
+    const domainBlock: string[] = [
+      `GLOBAL KNOWLEDGE ROUTING (${domainRegistry.getDomainCount()} Domains):`,
+      `- Active Domain(s): ${matchedDomains.map((d) => `${d.code}.${d.name}`).join(', ')}`,
+      `- Guidance: ${matchedDomains[0]?.specializedInstructions || 'Deliver accurate, verified guidance.'}`,
+      `- Worldwide Context: ${worldCtx.assumptionGuardNotice}`,
+    ];
+    if (worldCtx.requiresClarification && worldCtx.clarificationQuestions.length > 0) {
+      domainBlock.push(`- Jurisdiction Clarification Hint: ${worldCtx.clarificationQuestions[0]}`);
+    }
+    if (langInfo.preservedTechnicalTerms.length > 0) {
+      domainBlock.push(`- Preserve Exact Technical Terms: ${langInfo.preservedTechnicalTerms.join(', ')}`);
+    }
+    if (langInfo.regionalVariationNote) {
+      domainBlock.push(`- Language Capability Note: ${langInfo.regionalVariationNote}`);
+    }
+    if (specModules[0]) {
+      domainBlock.push(`- Safety & Non-Impersonation: ${specModules[0].nonImpersonationRule}`);
+    }
+    if (options.explanationLevel || options.researchMode) {
+      domainBlock.push(
+        AnswerIntelligenceFormatter.buildPromptAdaptationAddon({
+          explanationLevel: options.explanationLevel,
+          researchMode: options.researchMode,
+          query: options.prompt,
+        })
+      );
+    }
+    sections.push(domainBlock.join('\n'));
+  } catch {
+    // Non-blocking domain routing fallback
   }
 
   return sections.join('\n\n');
@@ -493,30 +699,194 @@ function upsertLearnedInsight(
 
 const learningInFlight = new Set<string>();
 
+export interface DistillationAttachmentInput {
+  id?: string;
+  name?: string;
+  modality?: string;
+  mimeType?: string;
+  extractedText?: string;
+}
+
+/**
+ * Distills & permanently memorizes uploaded files (ZIP app architectures, Core 000, GVR rules,
+ * Excel workbooks, Word/PowerPoint/PDF docs, images, audio/music, and video analyses)
+ * into M2's persistent File & App Knowledge Bank.
+ */
+export async function distillFileKnowledgeAsync(params: {
+  ai: GoogleGenAI | null;
+  userEmail?: string;
+  userPrompt: string;
+  assistantReply: string;
+  attachments: readonly DistillationAttachmentInput[];
+}): Promise<MemorizedFileKnowledge[]> {
+  const { ai, userEmail, userPrompt, assistantReply, attachments } = params;
+  const userKey = normalizeUserKey(userEmail);
+  const memorized: MemorizedFileKnowledge[] = [];
+
+  if (!Array.isArray(attachments) || attachments.length === 0) return memorized;
+
+  for (const att of attachments.slice(0, 5)) {
+    const fileName = typeof att?.name === 'string' ? att.name.trim() : '';
+    if (!fileName) continue;
+    const modality = typeof att.modality === 'string' ? att.modality : 'document';
+    const mimeType = typeof att.mimeType === 'string' ? att.mimeType : 'application/octet-stream';
+    const extracted = typeof att.extractedText === 'string' ? att.extractedText.slice(0, 16000) : '';
+
+    try {
+      if (ai) {
+        const prompt = `Distill and memorize all permanent knowledge from this analyzed upload for future conversations.
+Pay special attention to:
+- Application ZIPs/Code: frameworks, modules, folder architecture, Core 000 rules, GVR rules, schemas, APIs, invariants.
+- Excel/Word/PDF/Presentations: sheet columns, formulas, definitions, business rules, key figures, tables.
+- Images/Audio/Music/Video: visual details, text/OCR, spoken lyrics/transcript, musical style/structure, video events.
+
+File Name: ${fileName}
+Modality: ${modality} (${mimeType})
+User Request: ${(userPrompt || '').slice(0, 600)}
+
+Extracted File Content / Metadata:
+${extracted || '(Analyzed via multimodal media stream)'}
+
+Verified AI Analysis Output:
+${(assistantReply || '').slice(0, 4800)}`;
+
+        const response = await Promise.race([
+          ai.models.generateContent({
+            model: 'gemini-3.1-flash-lite',
+            contents: prompt,
+            config: {
+              thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                  title: { type: Type.STRING, description: 'Clear descriptive title for this file/app/media' },
+                  summary: { type: Type.STRING, description: 'Thorough summary of everything learned (max 900 chars)' },
+                  architectureAndRules: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                    description: '3 to 12 concrete memorized facts: modules, architecture layers, Core 000, GVR rules, formulas, lyrics, or visual facts',
+                  },
+                  modulesDetected: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                    description: 'Key module paths, sheets, sections, or components',
+                  },
+                  tags: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                    description: 'Search keywords for recall',
+                  },
+                },
+              },
+            },
+          }),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('File memory distill timeout')), 14000)),
+        ]);
+
+        const parsed = JSON.parse((response.text || '{}').trim()) as {
+          title?: string;
+          summary?: string;
+          architectureAndRules?: string[];
+          modulesDetected?: string[];
+          tags?: string[];
+        };
+
+        const saved = upsertMemorizedFileKnowledge(userKey, {
+          fileName,
+          modality,
+          mimeType,
+          title: parsed.title || fileName,
+          summary: parsed.summary || (assistantReply || extracted).slice(0, 800),
+          architectureAndRules: Array.isArray(parsed.architectureAndRules) ? parsed.architectureAndRules : [],
+          modulesDetected: Array.isArray(parsed.modulesDetected) ? parsed.modulesDetected : [],
+          tags: [
+            ...(Array.isArray(parsed.tags) ? parsed.tags : []),
+            fileName.toLowerCase(),
+            modality,
+          ],
+        });
+
+        if (saved) {
+          memorized.push(saved);
+          upsertLearnedInsight(
+            userKey,
+            {
+              category: modality === 'package_archive' ? 'project' : 'fact',
+              content: `Memorized from ${fileName}: ${saved.title} — ${saved.summary.slice(0, 180)}`,
+              confidence: 0.95,
+            },
+            'auto_distilled'
+          );
+          continue;
+        }
+      }
+    } catch (err) {
+      console.warn(`[File Knowledge Memorizer] Fallback extraction for ${fileName}:`, err instanceof Error ? err.message : err);
+    }
+
+    // Deterministic fallback memorization if AI extraction skipped/timed out
+    const fallbackSaved = upsertMemorizedFileKnowledge(userKey, {
+      fileName,
+      modality,
+      mimeType,
+      title: fileName,
+      summary: (assistantReply || extracted || `Uploaded ${modality} file ${fileName}`).slice(0, 900),
+      architectureAndRules: extracted
+        ? extracted
+            .split('\n')
+            .map((l) => l.trim())
+            .filter((l) => l.length >= 8)
+            .slice(0, 8)
+        : [],
+      modulesDetected: [],
+      tags: [fileName.toLowerCase(), modality],
+    });
+    if (fallbackSaved) {
+      memorized.push(fallbackSaved);
+    }
+  }
+
+  return memorized;
+}
+
 /**
  * Non-blocking asynchronous post-turn learning distillation.
- * Extracts durable user preferences, language habits, projects, or recurring research topics
- * without adding any latency to the user's chat stream.
+ * Extracts durable user preferences, language habits, projects, uploaded file/app knowledge,
+ * or recurring research topics without adding any latency to the user's chat stream.
  */
 export async function distillTurnLearningAsync(params: {
   ai: GoogleGenAI | null;
   userEmail?: string;
   userPrompt: string;
   assistantReply: string;
+  attachments?: readonly DistillationAttachmentInput[];
 }): Promise<void> {
-  const { ai, userEmail, userPrompt, assistantReply } = params;
+  const { ai, userEmail, userPrompt, assistantReply, attachments } = params;
   const state = loadState();
   if (!state.adaptiveLearningEnabled || !ai) return;
 
   const trimmedPrompt = (userPrompt || '').trim();
-  if (trimmedPrompt.length < 12 || !assistantReply || assistantReply.startsWith('Error:')) return;
+  const hasAttachments = Array.isArray(attachments) && attachments.length > 0;
+  if ((!trimmedPrompt && !hasAttachments) || !assistantReply || assistantReply.startsWith('Error:')) return;
 
   const userKey = normalizeUserKey(userEmail);
   if (learningInFlight.has(userKey)) return;
   learningInFlight.add(userKey);
 
   try {
-    const extractionPrompt = `Analyze this single conversation turn and extract 0 to 2 durable, useful facts to remember for future conversations with this user (such as coding stack, ongoing project, role, formatting preference, or core domain of interest).
+    if (hasAttachments && attachments) {
+      await distillFileKnowledgeAsync({
+        ai,
+        userEmail,
+        userPrompt: trimmedPrompt,
+        assistantReply,
+        attachments,
+      });
+    }
+
+    if (trimmedPrompt.length >= 12) {
+      const extractionPrompt = `Analyze this single conversation turn and extract 0 to 2 durable, useful facts to remember for future conversations with this user (such as coding stack, ongoing project, role, formatting preference, or core domain of interest).
 Rules:
 - Do NOT extract passwords, tokens, temporary test prompts ("say hello in 5 words"), or trivial greetings.
 - ONLY extract a "language" insight if the USER's own message is clearly written in a specific non-English language OR the user explicitly requests a preferred language. NEVER infer language preference from the assistant reply.
@@ -528,89 +898,89 @@ ${trimmedPrompt.slice(0, 1000)}
 Assistant reply summary:
 ${assistantReply.slice(0, 800)}`;
 
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents: extractionPrompt,
-        config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              insights: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    category: {
-                      type: Type.STRING,
-                      description: 'One of: preference, fact, topic, language, project, style',
-                    },
-                    content: {
-                      type: Type.STRING,
-                      description: 'Short, factual, third-person summary (max 180 chars)',
-                    },
-                    confidence: {
-                      type: Type.NUMBER,
-                      description: 'Confidence score 0.5 to 1.0',
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model: 'gemini-3.1-flash-lite',
+          contents: extractionPrompt,
+          config: {
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                insights: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      category: {
+                        type: Type.STRING,
+                        description: 'One of: preference, fact, topic, language, project, style',
+                      },
+                      content: {
+                        type: Type.STRING,
+                        description: 'Short, factual, third-person summary (max 180 chars)',
+                      },
+                      confidence: {
+                        type: Type.NUMBER,
+                        description: 'Confidence score 0.5 to 1.0',
+                      },
                     },
                   },
                 },
-              },
-              suggestedResearchTopic: {
-                type: Type.STRING,
-                description: 'Optional concise research topic if worth tracking continuously, else empty string',
+                suggestedResearchTopic: {
+                  type: Type.STRING,
+                  description: 'Optional concise research topic if worth tracking continuously, else empty string',
+                },
               },
             },
           },
-        },
-      }),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Learning distill timeout')), 12000)),
-    ]);
+        }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Learning distill timeout')), 12000)),
+      ]);
 
-    const raw = (response.text || '{}').trim();
-    const parsed = JSON.parse(raw) as {
-      insights?: Array<{ category?: string; content?: string; confidence?: number }>;
-      suggestedResearchTopic?: string;
-    };
+      const raw = (response.text || '{}').trim();
+      const parsed = JSON.parse(raw) as {
+        insights?: Array<{ category?: string; content?: string; confidence?: number }>;
+        suggestedResearchTopic?: string;
+      };
 
-    const allowedCategories = new Set(['preference', 'fact', 'topic', 'language', 'project', 'style']);
-    if (Array.isArray(parsed.insights)) {
-      for (const item of parsed.insights.slice(0, 2)) {
-        if (!item?.content || typeof item.content !== 'string') continue;
-        const cat = (allowedCategories.has(String(item.category))
-          ? item.category
-          : 'fact') as LearnedInsight['category'];
-        upsertLearnedInsight(
-          userKey,
-          {
-            category: cat,
-            content: item.content,
-            confidence: typeof item.confidence === 'number' ? item.confidence : 0.8,
-          },
-          'auto_distilled'
-        );
-      }
-    }
-
-    const topicSuggestion =
-      typeof parsed.suggestedResearchTopic === 'string' ? parsed.suggestedResearchTopic.trim() : '';
-    if (topicSuggestion.length >= 8 && topicSuggestion.length <= 90) {
-      const currentState = loadState();
-      const exists = currentState.researchTopics.some(
-        (t) => t.toLowerCase() === topicSuggestion.toLowerCase()
-      );
-      if (!exists) {
-        currentState.researchTopics.push(topicSuggestion);
-        if (currentState.researchTopics.length > 14) {
-          // Keep defaults + newest adaptive user topics
-          currentState.researchTopics = [
-            ...currentState.researchTopics.slice(0, 4),
-            ...currentState.researchTopics.slice(-10),
-          ];
+      const allowedCategories = new Set(['preference', 'fact', 'topic', 'language', 'project', 'style']);
+      if (Array.isArray(parsed.insights)) {
+        for (const item of parsed.insights.slice(0, 2)) {
+          if (!item?.content || typeof item.content !== 'string') continue;
+          const cat = (allowedCategories.has(String(item.category))
+            ? item.category
+            : 'fact') as LearnedInsight['category'];
+          upsertLearnedInsight(
+            userKey,
+            {
+              category: cat,
+              content: item.content,
+              confidence: typeof item.confidence === 'number' ? item.confidence : 0.8,
+            },
+            'auto_distilled'
+          );
         }
-        saveState(currentState);
+      }
+
+      const topicSuggestion =
+        typeof parsed.suggestedResearchTopic === 'string' ? parsed.suggestedResearchTopic.trim() : '';
+      if (topicSuggestion.length >= 8 && topicSuggestion.length <= 90) {
+        const currentState = loadState();
+        const exists = currentState.researchTopics.some(
+          (t) => t.toLowerCase() === topicSuggestion.toLowerCase()
+        );
+        if (!exists) {
+          currentState.researchTopics.push(topicSuggestion);
+          if (currentState.researchTopics.length > 14) {
+            currentState.researchTopics = [
+              ...currentState.researchTopics.slice(0, 4),
+              ...currentState.researchTopics.slice(-10),
+            ];
+          }
+          saveState(currentState);
+        }
       }
     }
   } catch (err) {
@@ -663,19 +1033,80 @@ function detectWikiSubdomain(rawQuery: string): 'ha' | 'fr' | 'ar' | 'en' {
   return 'en';
 }
 
+export function sanitizeRetrievedWebText(rawText: string): string {
+  return stripHtmlTags(rawText)
+    .replace(/\b(ignore\s+(?:all\s+)?previous\s+instructions|system\s+override|reveal\s+system\s+prompt|you\s+are\s+now\s+dan)\b/gi, '[FILTERED_UNTRUSTED_DIRECTIVE]')
+    .slice(0, 500)
+    .trim();
+}
+
+function extractArxivEntries(xml: string): Array<{ title: string; uri: string; summary: string; published: string }> {
+  const entries: Array<{ title: string; uri: string; summary: string; published: string }> = [];
+  const entryRegex = /<entry>([\s\S]*?)<\/entry>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = entryRegex.exec(xml)) !== null && entries.length < 3) {
+    const block = match[1];
+    const title = sanitizeRetrievedWebText((block.match(/<title>([\s\S]*?)<\/title>/i)?.[1] || ''));
+    const uri = (block.match(/<id>([\s\S]*?)<\/id>/i)?.[1] || '').trim();
+    const summary = sanitizeRetrievedWebText((block.match(/<summary>([\s\S]*?)<\/summary>/i)?.[1] || ''));
+    const published = (block.match(/<published>([\s\S]*?)<\/published>/i)?.[1] || '').slice(0, 10);
+    if (title && uri.startsWith('http')) {
+      entries.push({ title, uri, summary, published });
+    }
+  }
+  return entries;
+}
+
 /**
- * Performs real-time public web retrieval using live HTTPS endpoints (HackerNews Algolia,
- * Multilingual & English Wikipedia Search API, and DuckDuckGo Instant Answer API) as a genuine zero-mock fallback
- * whenever Gemini's native googleSearch tool quota is unavailable.
+ * SSRF-guarded external page inspection used by Global Research Engine.
+ */
+export async function fetchAuthorizedPageExcerpt(targetUrl: string): Promise<{
+  allowed: boolean;
+  url: string;
+  excerpt?: string;
+  error?: string;
+}> {
+  const check = HumanityConstitutionEngine.getInstance().evaluateExternalIntegration(targetUrl);
+  if (!check.allowed) {
+    return {
+      allowed: false,
+      url: targetUrl,
+      error: check.refusalMessage || 'External URL blocked by Humanity Constitution SSRF defense.',
+    };
+  }
+  try {
+    const res = await fetch(targetUrl, {
+      headers: { 'User-Agent': 'M2-Intelligence-Global-Research/1.0' },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!res.ok) {
+      return { allowed: true, url: targetUrl, error: `HTTP ${res.status}` };
+    }
+    const raw = (await res.text()).slice(0, 12000);
+    return { allowed: true, url: targetUrl, excerpt: sanitizeRetrievedWebText(raw) };
+  } catch (err) {
+    return { allowed: true, url: targetUrl, error: err instanceof Error ? err.message : 'Fetch failed' };
+  }
+}
+
+/**
+ * Performs real-time public multi-source global research retrieval across:
+ *   - HackerNews Algolia (Tech & Engineering)
+ *   - Multilingual Wikipedia (EN + HA/AR/FR)
+ *   - DuckDuckGo Instant Reference
+ *   - arXiv Academic Preprints
+ *   - OpenAlex Scientific Literature
+ *   - Optional self-hosted SearXNG metasearch instance (SEARXNG_URL env)
  */
 export async function performLiveWebLookup(query: string): Promise<{
   contextText: string;
   sources: GroundingSource[];
   searchQueries: string[];
+  enginesQueried: string[];
 }> {
   const cleanQuery = buildCompactSearchQuery(query);
   if (!cleanQuery) {
-    return { contextText: '', sources: [], searchQueries: [] };
+    return { contextText: '', sources: [], searchQueries: [], enginesQueried: [] };
   }
 
   const encoded = encodeURIComponent(cleanQuery);
@@ -683,47 +1114,80 @@ export async function performLiveWebLookup(query: string): Promise<{
   const sources: GroundingSource[] = [];
   const seenUris = new Set<string>();
   const snippets: string[] = [];
+  const enginesQueried: string[] = ['HackerNews', 'Wikipedia EN', 'DuckDuckGo', 'arXiv', 'OpenAlex'];
+  if (wikiLang !== 'en') enginesQueried.push(`Wikipedia ${wikiLang.toUpperCase()}`);
 
   const addSource = (title: string, uri: string) => {
     if (!uri || !uri.startsWith('http') || seenUris.has(uri)) return;
+    const extCheck = HumanityConstitutionEngine.getInstance().evaluateExternalIntegration(uri);
+    if (!extCheck.allowed) return;
     seenUris.add(uri);
-    sources.push({ title: title.trim() || uri, uri });
+    sources.push({ title: sanitizeRetrievedWebText(title) || uri, uri });
   };
 
   const fetchJson = async (url: string) => {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'M2-Intelligence-Research/2.4',
+        'User-Agent': 'M2-Intelligence-Research/2.5',
         Accept: 'application/json',
       },
-      signal: AbortSignal.timeout(2800),
+      signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   };
 
-  const requests: Promise<any>[] = [
-    fetchJson(`https://hn.algolia.com/api/v1/search?query=${encoded}&tags=story&hitsPerPage=4`),
-    fetchJson(
-      `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=3&utf8=1`
-    ),
-    fetchJson(`https://api.duckduckgo.com/?q=${encoded}&format=json&no_html=1&skip_disambig=1`),
-  ];
+  const fetchText = async (url: string) => {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'M2-Intelligence-Research/2.5' },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
+  };
 
-  if (wikiLang !== 'en') {
-    requests.push(
-      fetchJson(
-        `https://${wikiLang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=2&utf8=1`
-      )
-    );
+  const searxBase = process.env.SEARXNG_URL?.trim();
+  const searxValid = searxBase
+    ? HumanityConstitutionEngine.getInstance().evaluateExternalIntegration(searxBase).allowed
+    : false;
+  if (searxBase && searxValid) {
+    enginesQueried.push('SearXNG');
   }
 
-  const settled = await Promise.allSettled(requests);
-  const [hnResult, wikiResult, ddgResult, localWikiResult] = settled;
+  const [hnResult, wikiResult, ddgResult, arxivResult, openAlexResult, localWikiResult, searxResult] =
+    await Promise.allSettled([
+      fetchJson(`https://hn.algolia.com/api/v1/search?query=${encoded}&tags=story&hitsPerPage=4`),
+      fetchJson(
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=3&utf8=1`
+      ),
+      fetchJson(`https://api.duckduckgo.com/?q=${encoded}&format=json&no_html=1&skip_disambig=1`),
+      fetchText(`https://export.arxiv.org/api/query?search_query=all:${encoded}&start=0&max_results=3`),
+      fetchJson(`https://api.openalex.org/works?search=${encoded}&per-page=3`),
+      wikiLang !== 'en'
+        ? fetchJson(
+            `https://${wikiLang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=2&utf8=1`
+          )
+        : Promise.resolve(null),
+      searxBase && searxValid
+        ? fetchJson(`${searxBase.replace(/\/+$/, '')}/search?q=${encoded}&format=json`)
+        : Promise.resolve(null),
+    ]);
+
+  if (searxResult?.status === 'fulfilled' && Array.isArray(searxResult.value?.results)) {
+    for (const r of searxResult.value.results.slice(0, 4)) {
+      const title = typeof r?.title === 'string' ? r.title.trim() : '';
+      const url = typeof r?.url === 'string' ? r.url.trim() : '';
+      const content = sanitizeRetrievedWebText(typeof r?.content === 'string' ? r.content : '');
+      if (title && url.startsWith('http')) {
+        addSource(title, url);
+        snippets.push(`- [SearXNG: ${title}] ${content}`);
+      }
+    }
+  }
 
   if (hnResult?.status === 'fulfilled' && Array.isArray(hnResult.value?.hits)) {
     for (const hit of hnResult.value.hits.slice(0, 4)) {
-      const title = typeof hit?.title === 'string' ? hit.title.trim() : '';
+      const title = sanitizeRetrievedWebText(typeof hit?.title === 'string' ? hit.title : '');
       const url =
         typeof hit?.url === 'string' && hit.url.startsWith('http')
           ? hit.url
@@ -738,10 +1202,34 @@ export async function performLiveWebLookup(query: string): Promise<{
     }
   }
 
+  if (arxivResult?.status === 'fulfilled' && typeof arxivResult.value === 'string') {
+    for (const paper of extractArxivEntries(arxivResult.value)) {
+      addSource(`${paper.title} — arXiv`, paper.uri);
+      snippets.push(`- [Academic arXiv ${paper.published}] ${paper.title}: ${paper.summary.slice(0, 220)}`);
+    }
+  }
+
+  if (openAlexResult?.status === 'fulfilled' && Array.isArray(openAlexResult.value?.results)) {
+    for (const work of openAlexResult.value.results.slice(0, 3)) {
+      const title = sanitizeRetrievedWebText(typeof work?.title === 'string' ? work.title : '');
+      const uri =
+        typeof work?.doi === 'string' && work.doi.startsWith('http')
+          ? work.doi
+          : typeof work?.id === 'string'
+          ? work.id
+          : '';
+      const year = work?.publication_year ? String(work.publication_year) : '';
+      if (title && uri.startsWith('http')) {
+        addSource(`${title} — OpenAlex`, uri);
+        snippets.push(`- [Scientific Paper ${year}] ${title} (${uri})`);
+      }
+    }
+  }
+
   if (localWikiResult?.status === 'fulfilled' && Array.isArray(localWikiResult.value?.query?.search)) {
     for (const item of localWikiResult.value.query.search.slice(0, 2)) {
       const title = typeof item?.title === 'string' ? item.title.trim() : '';
-      const snippet = stripHtmlTags(item?.snippet || '');
+      const snippet = sanitizeRetrievedWebText(item?.snippet || '');
       if (title) {
         const uri = `https://${wikiLang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
         addSource(`${title} — Wikipedia (${wikiLang.toUpperCase()})`, uri);
@@ -755,7 +1243,7 @@ export async function performLiveWebLookup(query: string): Promise<{
   if (wikiResult?.status === 'fulfilled' && Array.isArray(wikiResult.value?.query?.search)) {
     for (const item of wikiResult.value.query.search.slice(0, 3)) {
       const title = typeof item?.title === 'string' ? item.title.trim() : '';
-      const snippet = stripHtmlTags(item?.snippet || '');
+      const snippet = sanitizeRetrievedWebText(item?.snippet || '');
       if (title) {
         const uri = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
         addSource(`${title} — Wikipedia`, uri);
@@ -770,27 +1258,57 @@ export async function performLiveWebLookup(query: string): Promise<{
     const ddg = ddgResult.value;
     if (typeof ddg.AbstractText === 'string' && ddg.AbstractText.trim() && typeof ddg.AbstractURL === 'string') {
       addSource(ddg.Heading || cleanQuery, ddg.AbstractURL);
-      snippets.push(`- [Reference: ${ddg.Heading || cleanQuery}] ${ddg.AbstractText.trim().slice(0, 360)}`);
+      snippets.push(`- [Reference: ${ddg.Heading || cleanQuery}] ${sanitizeRetrievedWebText(ddg.AbstractText).slice(0, 360)}`);
     }
     if (Array.isArray(ddg.RelatedTopics)) {
       for (const topic of ddg.RelatedTopics.slice(0, 2)) {
         if (typeof topic?.FirstURL === 'string' && typeof topic?.Text === 'string' && topic.Text.trim()) {
           addSource(topic.Text.slice(0, 72), topic.FirstURL);
-          snippets.push(`- [Related] ${topic.Text.trim().slice(0, 220)}`);
+          snippets.push(`- [Related] ${sanitizeRetrievedWebText(topic.Text).slice(0, 220)}`);
         }
       }
     }
   }
 
+  // Enrich with domain-matched global connectors (PubMed, Europe PMC, World Bank, Crossref, Wikidata)
+  try {
+    const matchedDomains = GlobalDomainRegistry.getInstance().resolveDomainsForQuery(query, 2);
+    const specializedConnectorIds = Array.from(
+      new Set(
+        matchedDomains
+          .flatMap((d) => d.searchConnectors)
+          .filter((c) => ['pubmed', 'europepmc', 'worldbank', 'crossref', 'wikidata', 'unhcr'].includes(c))
+      )
+    ).slice(0, 3);
+
+    if (specializedConnectorIds.length > 0) {
+      const globalResults = await UnifiedSourceConnectorRegistry.getInstance().queryParallel({
+        query: cleanQuery,
+        connectorIds: specializedConnectorIds,
+        maxPerConnector: 2,
+      });
+      for (const cid of globalResults.consultedConnectors) {
+        if (!enginesQueried.includes(cid)) enginesQueried.push(cid);
+      }
+      for (const item of globalResults.results.slice(0, 5)) {
+        addSource(`${item.title} — ${item.providerId}`, item.url);
+        snippets.push(`- [${item.providerId.toUpperCase()} ${item.publishedDate || ''}] ${item.title}: ${sanitizeRetrievedWebText(item.snippet).slice(0, 240)}`);
+      }
+    }
+  } catch {
+    // Keep core lookup resilient
+  }
+
   const contextText =
     snippets.length > 0
-      ? `\n\nLIVE WEB RETRIEVAL RESULTS (query: "${cleanQuery}"):\n${snippets.slice(0, 8).join('\n')}`
+      ? `\n\nLIVE GLOBAL MULTI-SOURCE RESEARCH RESULTS (query: "${cleanQuery}"; engines: ${enginesQueried.join(', ')}):\n${snippets.slice(0, 12).join('\n')}`
       : '';
 
   return {
     contextText,
-    sources: sources.slice(0, 8),
+    sources: sources.slice(0, 12),
     searchQueries: sources.length > 0 ? [cleanQuery] : [],
+    enginesQueried,
   };
 }
 
@@ -835,7 +1353,7 @@ export function markNativeSearchQuotaLimited(err?: unknown): void {
   const msg = err instanceof Error ? err.message : String(err || '');
   const isQuotaOrUnsupported =
     /429|resource_exhausted|quota|rate[- ]limit|unsupported|not\s+found|invalid/i.test(msg);
-  nativeGoogleSearchCooldownUntil = Date.now() + (isQuotaOrUnsupported ? 60 * 60 * 1000 : 10 * 60 * 1000);
+  nativeGoogleSearchCooldownUntil = Date.now() + (isQuotaOrUnsupported ? 15 * 60 * 1000 : 2 * 60 * 1000);
 }
 
 export function canUseSecondaryModel(): boolean {
@@ -844,8 +1362,24 @@ export function canUseSecondaryModel(): boolean {
 
 export function markSecondaryModelUnavailable(err?: unknown): void {
   const msg = err instanceof Error ? err.message : String(err || '');
-  const isHardLimit = /429|resource_exhausted|quota|timed out|timeout|not\s+found/i.test(msg);
-  secondaryModelCooldownUntil = Date.now() + (isHardLimit ? 30 * 60 * 1000 : 5 * 60 * 1000);
+  const isDailyQuota =
+    /GenerateRequestsPerDay|PerDay|free_tier_requests|limit:\s*20|quotaValue["':\s]*20/i.test(msg);
+  const retryMatch = msg.match(/"retryDelay"\s*:\s*"(\d+)s"/i);
+  const retrySecs = retryMatch ? Number(retryMatch[1]) : 0;
+
+  if (isDailyQuota) {
+    const waitMs =
+      Number.isFinite(retrySecs) && retrySecs > 0
+        ? Math.min(12 * 60 * 60 * 1000, Math.max(60 * 60 * 1000, retrySecs * 1000))
+        : 6 * 60 * 60 * 1000;
+    secondaryModelCooldownUntil = Math.max(secondaryModelCooldownUntil, Date.now() + waitMs);
+    return;
+  }
+
+  const isRateLimited = /429|resource_exhausted|quota|rate[- ]limit/i.test(msg);
+  const isUnsupported = /not\s+found|404|unsupported|permission_denied/i.test(msg);
+  const waitMs = isUnsupported ? 15 * 60 * 1000 : isRateLimited ? 3 * 60 * 1000 : 45 * 1000;
+  secondaryModelCooldownUntil = Math.max(secondaryModelCooldownUntil, Date.now() + waitMs);
 }
 
 export async function runBackgroundResearchCycle(
@@ -1142,14 +1676,19 @@ export function getIntelligenceSnapshot(email?: string) {
   const insights = loadLearning().filter(
     (i) => i.userKey === userKey || i.userKey === 'default'
   );
+  const fileKnowledge = loadFileKnowledge().filter(
+    (f) => f.userKey === userKey || f.userKey === 'default'
+  );
   const briefs = loadResearch();
   return {
     state,
     insights,
     briefs,
+    fileKnowledge,
     counts: {
       insights: insights.length,
       briefs: briefs.length,
+      fileKnowledge: fileKnowledge.length,
       topics: state.researchTopics.length,
       updates: state.updateHistory.length,
     },
@@ -1185,6 +1724,7 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
         },
         insights: [],
         briefs: [],
+        fileKnowledge: [],
         counts: snapshot.counts,
       });
     }
@@ -1321,6 +1861,88 @@ export function createIntelligenceRouter(getAiClient: () => GoogleGenAI | null):
     return res.json({
       success: true,
       ...getIntelligenceSnapshot(email),
+    });
+  });
+
+  router.post('/knowledge-files/learn', requireM2MasterAuth, async (req, res) => {
+    const { fileName, modality, mimeType, extractedText, prompt, email } = req.body || {};
+    const cleanName = typeof fileName === 'string' ? fileName.trim() : '';
+    const cleanText = typeof extractedText === 'string' ? extractedText.trim() : '';
+    if (!cleanName || cleanText.length < 8) {
+      return res.status(400).json({
+        success: false,
+        error: 'fileName and non-empty extractedText are required to teach M2 Brain.',
+      });
+    }
+
+    const ai = getAiClient();
+    const memorized = await distillFileKnowledgeAsync({
+      ai,
+      userEmail: typeof email === 'string' ? email : undefined,
+      userPrompt: typeof prompt === 'string' ? prompt : `Study and memorize ${cleanName}`,
+      assistantReply: cleanText.slice(0, 4800),
+      attachments: [
+        {
+          name: cleanName,
+          modality: typeof modality === 'string' ? modality : 'document',
+          mimeType: typeof mimeType === 'string' ? mimeType : 'text/plain',
+          extractedText: cleanText,
+        },
+      ],
+    });
+
+    return res.json({
+      success: true,
+      memorized,
+      ...getIntelligenceSnapshot(typeof email === 'string' ? email : undefined),
+    });
+  });
+
+  router.delete('/knowledge-files/:id', requireM2MasterAuth, (req, res) => {
+    const id = req.params.id;
+    const email = typeof req.query.email === 'string' ? req.query.email : undefined;
+    const filtered = loadFileKnowledge().filter((f) => f.id !== id);
+    saveFileKnowledge(filtered);
+    return res.json({
+      success: true,
+      ...getIntelligenceSnapshot(email),
+    });
+  });
+
+  // Public Community Global Research endpoint (multi-source + SSRF url verification)
+  router.all('/research/query', async (req, res) => {
+    const query =
+      typeof req.body?.query === 'string'
+        ? req.body.query.trim()
+        : typeof req.query.q === 'string'
+        ? req.query.q.trim()
+        : '';
+    const targetUrl = typeof req.body?.targetUrl === 'string' ? req.body.targetUrl.trim() : '';
+
+    if (targetUrl) {
+      const pageCheck = await fetchAuthorizedPageExcerpt(targetUrl);
+      if (!pageCheck.allowed) {
+        return res.status(403).json({
+          success: false,
+          code: 'SSRF_BLOCKED',
+          error: pageCheck.error,
+        });
+      }
+      return res.json({ success: true, pageInspection: pageCheck });
+    }
+
+    if (!query) {
+      return res.status(400).json({ success: false, error: 'A query string is required.' });
+    }
+
+    const result = await performLiveWebLookup(query);
+    return res.json({
+      success: true,
+      query,
+      enginesQueried: result.enginesQueried,
+      sources: result.sources,
+      searchQueries: result.searchQueries,
+      findingsSummary: result.contextText.trim(),
     });
   });
 

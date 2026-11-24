@@ -34,6 +34,7 @@ import {
   CheckCircle2,
   Cloud,
   Lock,
+  StickyNote,
 } from 'lucide-react';
 import {
   ConversationStore,
@@ -59,6 +60,7 @@ interface NavigationDrawerProps {
   onClose: () => void;
   onSelectConversation: (id: string) => void;
   onNewChat: () => void;
+  onOpenNotes?: () => void;
   currentConversationId: string;
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
@@ -69,6 +71,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onClose,
   onSelectConversation,
   onNewChat,
+  onOpenNotes,
   currentConversationId,
   activeTab,
   onTabChange,
@@ -187,6 +190,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     if (e) e.preventDefault();
     if (editingTitle.trim()) {
       convStore.renameConversation(id, editingTitle.trim());
+      void CloudSyncManager.getInstance().flushPendingPush();
       setActionFeedback('Conversation renamed');
       setTimeout(() => setActionFeedback(null), 2000);
     }
@@ -201,11 +205,13 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const handleTogglePin = (id: string, current: boolean, e: React.MouseEvent) => {
     e.stopPropagation();
     convStore.setPinned(id, !current);
+    void CloudSyncManager.getInstance().flushPendingPush();
   };
 
   const handleToggleArchive = (id: string, current: boolean, e: React.MouseEvent) => {
     e.stopPropagation();
     convStore.setArchived(id, !current);
+    void CloudSyncManager.getInstance().flushPendingPush();
   };
 
   const handleDeleteClick = (id: string, e: React.MouseEvent) => {
@@ -216,6 +222,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const handleConfirmDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     convStore.deleteConversation(id);
+    void CloudSyncManager.getInstance().flushPendingPush();
     setConfirmDeleteId(null);
     setActionFeedback('Conversation deleted');
     setTimeout(() => setActionFeedback(null), 2500);
@@ -276,8 +283,8 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           </button>
         </div>
 
-        {/* Action: New Chat */}
-        <div className="p-3 border-b border-stone-300/80 dark:border-stone-800">
+        {/* Action: New Chat & Notes */}
+        <div className="p-3 border-b border-stone-300/80 dark:border-stone-800 space-y-2">
           <button
             onClick={() => {
               onNewChat();
@@ -291,6 +298,24 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             </span>
             <span className="text-[10px] opacity-80 font-mono bg-stone-800 dark:bg-stone-700 px-1.5 py-0.5 rounded">⌘N</span>
           </button>
+
+          {onOpenNotes && (
+            <button
+              type="button"
+              id="navbar-notes-search-btn"
+              onClick={() => {
+                onClose();
+                onOpenNotes();
+              }}
+              className="w-full py-2 px-3 bg-stone-200/80 hover:bg-stone-300/80 dark:bg-[#191919] dark:hover:bg-[#242424] text-stone-900 dark:text-stone-100 border border-stone-400/50 dark:border-stone-700/80 rounded-xl text-xs font-medium flex items-center justify-between transition cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <StickyNote className="w-3.5 h-3.5 text-stone-700 dark:text-stone-300" />
+                Notes &amp; Universal Search
+              </span>
+              <Search className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
+            </button>
+          )}
         </div>
 
         {/* Search Chats Input */}

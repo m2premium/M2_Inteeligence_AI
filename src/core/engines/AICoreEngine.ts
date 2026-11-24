@@ -26,6 +26,7 @@ import type {
 import { ExternalProviderAdapterTemplate } from '../adapters/ExternalProviderAdapterTemplate.js';
 import { GeminiModelAdapter } from '../adapters/GeminiModelAdapter.js';
 import { M2OfflineDeterministicAdapter } from '../adapters/M2OfflineDeterministicAdapter.js';
+import { OpenAICompatibleAdapter } from '../adapters/OpenAICompatibleAdapter.js';
 
 export class AICoreEngine implements IAICoreEngine {
   public readonly metadata: EngineMetadata = {
@@ -86,6 +87,9 @@ export class AICoreEngine implements IAICoreEngine {
         contextWindow: 32768,
       });
       this.registerAdapter(externalAdapter);
+
+      // 4. Register Hybrid Local / External OpenAI-Compatible Gateway Adapter
+      this.registerAdapter(new OpenAICompatibleAdapter());
     }
 
     // Phase 1 Baseline Fallback Provider for backward compatibility

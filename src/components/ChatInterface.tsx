@@ -5,6 +5,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowUp,
+  ArrowDown,
   User,
   Paperclip,
   Mic,
@@ -28,6 +29,12 @@ import {
   BookOpen,
   BarChart3,
   Wrench,
+  Music,
+  Film,
+  FileSpreadsheet,
+  StickyNote,
+  Search,
+  AlertTriangle,
 } from 'lucide-react';
 import { GeminiSparkleIcon } from './GeminiSparkleIcon.js';
 import type { ChatMessage, IChatUIEngine } from '../core/contracts/layers.js';
@@ -45,11 +52,14 @@ import { DocumentProcessor } from '../core/multimodal/DocumentProcessor.js';
 import { ImageUnderstandingService } from '../core/multimodal/ImageUnderstandingService.js';
 import { PackageArchiveInspector } from '../core/multimodal/PackageArchiveInspector.js';
 import { ConversationStore, type SavedConversation } from '../core/chat/ConversationStore.js';
+import { CloudSyncManager } from '../core/sync/CloudSyncManager.js';
 import { NavigationDrawer } from './NavigationDrawer.js';
 import { VisualizationViewerModal } from './VisualizationViewerModal.js';
 import { MessageRenderer } from './MessageRenderer.js';
 import { AccountModal } from './AccountModal.js';
 import { VoiceModeOverlay } from './VoiceModeOverlay.js';
+import { NotesSearchDrawer } from './NotesSearchDrawer.js';
+import { NotesSearchStore, MAX_NOTE_CHARS } from '../core/knowledge/NotesSearchStore.js';
 import { AccountManager } from '../core/auth/AccountManager.js';
 import { SettingsManager } from '../core/settings/SettingsManager.js';
 import type { ActiveTab } from './Header.js';
@@ -63,6 +73,9 @@ interface ChatInterfaceProps {
   isVoiceModeOpen?: boolean;
   onOpenVoiceMode?: () => void;
   onCloseVoiceMode?: () => void;
+  externalNotesOpen?: boolean;
+  onOpenNotes?: () => void;
+  onCloseNotes?: () => void;
 }
 
 interface M2PluginOption {
@@ -110,6 +123,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   isVoiceModeOpen = false,
   onOpenVoiceMode,
   onCloseVoiceMode,
+  externalNotesOpen = false,
+  onOpenNotes,
+  onCloseNotes,
 }) => {
   const convStore = ConversationStore.getInstance();
 
@@ -132,6 +148,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const [userProfile, setUserProfile] = useState(() => AccountManager.getInstance().getProfile());
   const [localVoiceModeOpen, setLocalVoiceModeOpen] = useState(false);
   const voiceOverlayOpen = isVoiceModeOpen || localVoiceModeOpen;
+
+  // Notes & Universal Search drawer state
+  const [localNotesOpen, setLocalNotesOpen] = useState(false);
+  const notesOpen = externalNotesOpen || localNotesOpen;
+  const [notesInitialDraft, setNotesInitialDraft] = useState<string | undefined>(undefined);
+  const [notesInitialQuery, setNotesInitialQuery] = useState<string | undefined>(undefined);
+  const [pastedNoteInfo, setPastedNoteInfo] = useState<{
+    charCount: number;
+    exceedsLimit: boolean;
+  } | null>(null);
+  const [pastedNoteFeedback, setPastedNoteFeedback] = useState<string | null>(null);
 
   // Edit user message state
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
@@ -185,12 +212,18 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     content: '',
   });
 
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+
   const attachMenuRef = useRef<HTMLDivElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const messageStreamRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+  const isProcessingRef = useRef(false);
+  const activeConvIdRef = useRef(activeConv.id);
   const activeCaptureRef = useRef<ActiveAudioCapture | null>(null);
   const stopWebSpeechRef = useRef<(() => void) | null>(null);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -236,18 +269,63 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
   }, [input]);
 
-  // Initialize engine messages from active conversation on first mount
+  // Keep processing ref aligned synchronously
+  useEffect(() => {
+    isProcessingRef.current = isProcessing;
+  }, [isProcessing]);
+
+  // Sanitize any stale streaming flags restored from storage and initialize engine messages
   useEffect(() => {
     const active = convStore.getActiveConversation();
+    activeConvIdRef.current = active.id;
     if (active && active.messages && active.messages.length > 0) {
+      const sanitized = active.messages.map((m) =>
+        m.metadata?.streaming
+          ? {
+              ...m,
+              metadata: {
+                ...m.metadata,
+                streaming: false,
+                interrupted: m.content.trim().length > 0 ? true : m.metadata.interrupted,
+                partialPreserved: m.content.trim().length > 0 ? true : m.metadata.partialPreserved,
+                errorNotice:
+                  m.metadata.errorNotice ||
+                  (m.content.trim().length > 0
+                    ? 'Previous session ended before finishing. Partial response preserved.'
+                    : 'Previous session was interrupted.'),
+              },
+            }
+          : m
+      );
       if (typeof (chatEngine as any).loadConversation === 'function') {
-        (chatEngine as any).loadConversation(active.messages);
+        (chatEngine as any).loadConversation(sanitized);
       }
     }
   }, [chatEngine, convStore]);
 
-  // Subscribe to Chat Engine messages
+  // Subscribe to Chat Engine messages with resilient throttled partial-stream snapshot persistence
   useEffect(() => {
+    let lastStreamPersistAt = 0;
+
+    const sanitizeForSnapshot = (msgs: readonly ChatMessage[]): ChatMessage[] =>
+      msgs.map((m) =>
+        m.metadata?.streaming
+          ? {
+              ...m,
+              metadata: {
+                ...m.metadata,
+                streaming: false,
+                interrupted: m.content.trim().length > 0,
+                partialPreserved: m.content.trim().length > 0,
+                errorNotice:
+                  m.content.trim().length > 0
+                    ? 'Response was interrupted before finishing. Partial text preserved.'
+                    : undefined,
+              },
+            }
+          : m
+      );
+
     const unsubscribe = chatEngine.subscribeToMessages((newMessages) => {
       const seen = new Set<string>();
       const deduplicated: ChatMessage[] = [];
@@ -261,9 +339,27 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       const isStreaming = deduplicated.some((m) => m.metadata?.streaming === true);
       if (!isStreaming) {
         convStore.updateActiveMessages(deduplicated);
+      } else {
+        const now = Date.now();
+        if (now - lastStreamPersistAt >= 1500) {
+          lastStreamPersistAt = now;
+          convStore.updateActiveMessages(sanitizeForSnapshot(deduplicated));
+        }
       }
     });
-    return () => unsubscribe();
+
+    const flushOnLeave = () => {
+      const latest = chatEngine.getConversationHistory();
+      if (latest.length > 0) {
+        convStore.updateActiveMessages(sanitizeForSnapshot(latest));
+      }
+    };
+    window.addEventListener('pagehide', flushOnLeave);
+
+    return () => {
+      window.removeEventListener('pagehide', flushOnLeave);
+      unsubscribe();
+    };
   }, [chatEngine, convStore]);
 
   // Auto-speak completed assistant replies when Auto-Speak is toggled on (outside VoiceModeOverlay)
@@ -286,34 +382,87 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     }
   }, [messages, autoSpeak, voiceOverlayOpen, selectedVoice]);
 
-  // Sync conversation store subscription
+  // Sync conversation store subscription (never reload chatEngine mid-turn or inside setMessages updater)
   useEffect(() => {
     const unsub = convStore.subscribe(() => {
       const active = convStore.getActiveConversation();
+      const switchedConversation = active.id !== activeConvIdRef.current;
       setActiveConv(active);
-      setMessages((prev) => {
-        if (
-          prev.length === active.messages.length &&
-          prev.every(
-            (m, i) =>
-              m.id === active.messages[i]?.id &&
-              m.content === active.messages[i]?.content &&
-              m.role === active.messages[i]?.role
-          )
-        ) {
-          return prev;
-        }
+
+      const engineHistory = chatEngine.getConversationHistory();
+      const engineStreaming = engineHistory.some((m) => m.metadata?.streaming === true);
+      if ((isProcessingRef.current || engineStreaming) && !switchedConversation) {
+        return;
+      }
+
+      if (switchedConversation) {
+        activeConvIdRef.current = active.id;
         if (typeof (chatEngine as any).loadConversation === 'function') {
           (chatEngine as any).loadConversation(active.messages);
         }
-        return active.messages;
+        setMessages(active.messages);
+        return;
+      }
+
+      // Only apply external cloud updates if store has additional/newer completed messages and will not drop engine messages
+      const engineIds = new Set(engineHistory.map((m) => m.id));
+      const storeIds = new Set(active.messages.map((m) => m.id));
+      const storeDropsEngineMessage = engineHistory.some(
+        (m) => !storeIds.has(m.id) && m.content.trim().length > 0
+      );
+      if (storeDropsEngineMessage) {
+        return;
+      }
+
+      const isIdentical =
+        engineHistory.length === active.messages.length &&
+        engineHistory.every(
+          (m, i) =>
+            m.id === active.messages[i]?.id &&
+            m.content === active.messages[i]?.content &&
+            m.role === active.messages[i]?.role &&
+            Boolean(m.metadata?.streaming) === Boolean(active.messages[i]?.metadata?.streaming)
+        );
+      if (isIdentical) {
+        return;
+      }
+
+      // Ensure we also absorb newly merged messages from another device
+      const storeHasExtraOrRicher = active.messages.some((sm) => {
+        if (!engineIds.has(sm.id)) return true;
+        const em = engineHistory.find((m) => m.id === sm.id);
+        return em && sm.content.length > em.content.length;
       });
+      if (storeHasExtraOrRicher) {
+        if (typeof (chatEngine as any).loadConversation === 'function') {
+          (chatEngine as any).loadConversation(active.messages);
+        }
+        setMessages(active.messages);
+      }
     });
     return () => unsub();
   }, [convStore, chatEngine]);
 
+  const updateScrollState = () => {
+    const el = messageStreamRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const hasLongChat = el.scrollHeight > el.clientHeight + 120;
+    isNearBottomRef.current = distanceFromBottom <= 80;
+    setShowScrollToBottom(hasLongChat && distanceFromBottom > 120);
+  };
+
+  const scrollToBottom = () => {
+    isNearBottomRef.current = true;
+    setShowScrollToBottom(false);
+    scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: 'auto' });
+    if (isNearBottomRef.current) {
+      scrollRef.current?.scrollIntoView({ behavior: 'auto' });
+    }
+    updateScrollState();
   }, [messages, isProcessing, pipelineProgress]);
 
   // Voice recording timer
@@ -338,6 +487,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const handleSelectConversation = async (convId: string) => {
     const conv = convStore.selectConversation(convId);
     if (conv) {
+      activeConvIdRef.current = conv.id;
       setActiveConv(conv);
       if (typeof (chatEngine as any).loadConversation === 'function') {
         (chatEngine as any).loadConversation(conv.messages);
@@ -350,6 +500,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     audioService.current.stopSpeech();
     setActiveSpeechMsgId(null);
     const created = convStore.createConversation('New Chat');
+    activeConvIdRef.current = created.id;
     setActiveConv(created);
     await chatEngine.clearConversation();
     setMessages([]);
@@ -375,13 +526,14 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
         if (lower.endsWith('.zip') || lower.endsWith('.m2pkg') || lower.endsWith('.tar') || lower.endsWith('.gz')) {
           const inspection = await packageInspector.current.inspectAndHandoffPackage(name, buffer);
+          const richDigest = packageInspector.current.buildRichArchitectureDigest(inspection);
           newAttachments.push({
             id: `pkg-${Date.now()}-${i}`,
             name,
             modality: 'package_archive',
             mimeType: type || 'application/zip',
             sizeBytes: file.size,
-            extractedText: `Package ${name}: ${inspection.totalFiles} files. Platform: ${inspection.detectedPlatform}. Framework: ${inspection.detectedFramework || 'Standard'}.`,
+            extractedText: richDigest,
             packageInspection: inspection,
             securityScan: inspection.securityVerdict,
             provenance: {
@@ -394,9 +546,15 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               verifiedByUser: true,
             },
           });
-        } else if (type.startsWith('image/') || lower.match(/\.(png|jpe?g|webp|gif|svg)$/)) {
+        } else if (type.startsWith('image/') || lower.match(/\.(png|jpe?g|webp|gif|svg|bmp)$/)) {
           const img = await imageService.current.processImage(name, type || 'image/png', buffer);
           newAttachments.push(img);
+        } else if (type.startsWith('video/') || lower.match(/\.(mp4|webm|mov|m4v|mkv|avi)$/)) {
+          const vid = await docProcessor.current.processMediaFile(name, type || 'video/mp4', buffer, 'video');
+          newAttachments.push(vid);
+        } else if (type.startsWith('audio/') || lower.match(/\.(mp3|wav|m4a|ogg|flac|aac|opus)$/)) {
+          const aud = await docProcessor.current.processMediaFile(name, type || 'audio/mpeg', buffer, 'audio');
+          newAttachments.push(aud);
         } else {
           const doc = await docProcessor.current.processDocument(name, type || 'text/plain', buffer);
           newAttachments.push(doc);
@@ -492,15 +650,66 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     }
   };
 
+  const openNotesWorkspace = (draft?: string, query?: string) => {
+    setNotesInitialDraft(draft);
+    setNotesInitialQuery(query);
+    if (onOpenNotes) {
+      onOpenNotes();
+    } else {
+      setLocalNotesOpen(true);
+    }
+  };
+
+  const closeNotesWorkspace = () => {
+    setLocalNotesOpen(false);
+    onCloseNotes?.();
+  };
+
+  const handleComposerPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    // Never preventDefault — let Android & desktop clipboard paste cleanly preserve newlines & Unicode
+    const pasted = e.clipboardData?.getData('text/plain') || '';
+    if (!pasted) return;
+    requestAnimationFrame(() => {
+      const currentVal = textareaRef.current?.value ?? pasted;
+      const lineCount = pasted.split(/\r?\n/).length;
+      if (pasted.length >= 160 || lineCount >= 3 || currentVal.length > MAX_NOTE_CHARS) {
+        setPastedNoteFeedback(null);
+        setPastedNoteInfo({
+          charCount: currentVal.length,
+          exceedsLimit: currentVal.length > MAX_NOTE_CHARS,
+        });
+      }
+    });
+  };
+
+  const handleQuickSavePastedNote = () => {
+    const res = NotesSearchStore.getInstance().saveNote({ content: input });
+    if (!res.success) {
+      setPastedNoteFeedback(res.limitNotice || 'Could not save note.');
+      return;
+    }
+    setPastedNoteFeedback(`Saved "${res.note?.title}" to Notes.`);
+    setTimeout(() => setPastedNoteFeedback(null), 4000);
+  };
+
   const sendPrompt = async (promptText: string, attachmentsToSend: MultimodalAttachment[] = []) => {
-    if ((!promptText.trim() && attachmentsToSend.length === 0) || isProcessing) return;
+    if ((!promptText.trim() && attachmentsToSend.length === 0) || isProcessingRef.current) return;
 
     audioService.current.stopSpeech();
     setActiveSpeechMsgId(null);
+    setPastedNoteInfo(null);
+    setPastedNoteFeedback(null);
+    isNearBottomRef.current = true;
+    setShowScrollToBottom(false);
 
-    const textToSend = promptText.trim() || (attachmentsToSend.length > 0 ? 'Analyze these attached files.' : '');
+    const textToSend =
+      promptText.trim() ||
+      (attachmentsToSend.length > 0
+        ? 'Analyze these attached files thoroughly, explain what they contain (including modules, architecture, rules, data, audio/video/image details), and remember them in permanent knowledge.'
+        : '');
     setInput('');
     setStagedAttachments([]);
+    isProcessingRef.current = true;
     setIsProcessing(true);
     setPipelineProgress(
       attachmentsToSend.length > 0
@@ -528,15 +737,21 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     } catch (err) {
       console.error('Failed to send message:', err);
     } finally {
+      isProcessingRef.current = false;
       setIsProcessing(false);
       setPipelineProgress(null);
       setAbortController(null);
+      const latestHistory = [...chatEngine.getConversationHistory()];
+      if (latestHistory.length > 0) {
+        convStore.updateActiveMessages(latestHistory);
+        CloudSyncManager.getInstance().flushPendingPush().catch(() => {});
+      }
     }
   };
 
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if ((!input.trim() && stagedAttachments.length === 0) || isProcessing) return;
+    if ((!input.trim() && stagedAttachments.length === 0) || isProcessingRef.current) return;
 
     if (isRecording) {
       await handleToggleVoiceRecord();
@@ -556,18 +771,24 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const handleCancelProcessing = () => {
     if (abortController) {
       abortController.abort();
+      isProcessingRef.current = false;
       setIsProcessing(false);
       setPipelineProgress(null);
       setAbortController(null);
+      const latestHistory = [...chatEngine.getConversationHistory()];
+      if (latestHistory.length > 0) {
+        convStore.updateActiveMessages(latestHistory);
+      }
     }
   };
 
   const handleRegenerateMessage = async (msg: ChatMessage) => {
-    if (isProcessing) return;
+    if (isProcessingRef.current) return;
     audioService.current.stopSpeech();
     setActiveSpeechMsgId(null);
 
     if (typeof chatEngine.regenerateAssistantMessage === 'function') {
+      isProcessingRef.current = true;
       setIsProcessing(true);
       const controller = new AbortController();
       setAbortController(controller);
@@ -581,9 +802,15 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       } catch (err) {
         console.error('Failed to regenerate message:', err);
       } finally {
+        isProcessingRef.current = false;
         setIsProcessing(false);
         setPipelineProgress(null);
         setAbortController(null);
+        const latestHistory = [...chatEngine.getConversationHistory()];
+        if (latestHistory.length > 0) {
+          convStore.updateActiveMessages(latestHistory);
+          CloudSyncManager.getInstance().flushPendingPush().catch(() => {});
+        }
       }
       return;
     }
@@ -596,11 +823,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   const handleSaveEditUserMessage = async (msgId: string) => {
     const trimmed = editingContent.trim();
-    if (!trimmed || isProcessing) return;
+    if (!trimmed || isProcessingRef.current) return;
     setEditingMsgId(null);
     setEditingContent('');
 
     if (typeof chatEngine.editUserMessageAndResubmit === 'function') {
+      isProcessingRef.current = true;
       setIsProcessing(true);
       const controller = new AbortController();
       setAbortController(controller);
@@ -615,17 +843,28 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       } catch (err) {
         console.error('Failed to edit and resubmit message:', err);
       } finally {
+        isProcessingRef.current = false;
         setIsProcessing(false);
         setPipelineProgress(null);
         setAbortController(null);
+        const latestHistory = [...chatEngine.getConversationHistory()];
+        if (latestHistory.length > 0) {
+          convStore.updateActiveMessages(latestHistory);
+          CloudSyncManager.getInstance().flushPendingPush().catch(() => {});
+        }
       }
     }
   };
 
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 w-full bg-white dark:bg-[#212121] overflow-hidden transition-colors relative">
-      {/* Message Stream */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+      {/* Message Stream Wrapper (anchors bottom-right scroll-to-bottom button cleanly above composer) */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
+        <div
+          ref={messageStreamRef}
+          onScroll={updateScrollState}
+          className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6"
+        >
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center px-4 py-8 space-y-7 max-w-2xl mx-auto">
             <div className="space-y-2.5">
@@ -754,11 +993,39 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
                         {att.modality === 'document' && (
                           <div className="flex items-center space-x-2 p-1">
-                            <FileText className="w-4 h-4 text-stone-500 shrink-0" />
+                            {att.documentMetadata?.documentFormat === 'excel' || att.documentMetadata?.documentFormat === 'csv' ? (
+                              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            ) : (
+                              <FileText className="w-4 h-4 text-stone-500 shrink-0" />
+                            )}
                             <div className="min-w-0 flex-1">
                               <span className="font-medium block truncate text-xs">{att.name}</span>
                               <span className="text-[10px] text-stone-400">
-                                {Math.round(att.sizeBytes / 1024)} KB
+                                {Math.round(att.sizeBytes / 1024)} KB · {att.documentMetadata?.documentFormat?.toUpperCase() || 'DOC'}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {att.modality === 'voice_audio' && (
+                          <div className="flex items-center space-x-2 p-1">
+                            <Music className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <span className="font-medium block truncate text-xs">{att.name}</span>
+                              <span className="text-[10px] text-stone-400">
+                                {Math.round(att.sizeBytes / 1024)} KB · Audio
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {att.modality === 'video' && (
+                          <div className="flex items-center space-x-2 p-1">
+                            <Film className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <span className="font-medium block truncate text-xs">{att.name}</span>
+                              <span className="text-[10px] text-stone-400">
+                                {Math.round(att.sizeBytes / 1024)} KB · Video
                               </span>
                             </div>
                           </div>
@@ -766,11 +1033,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
                         {att.modality === 'package_archive' && (
                           <div className="flex items-center space-x-2 p-1">
-                            <FileArchive className="w-4 h-4 text-stone-500 shrink-0" />
+                            <FileArchive className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                             <div className="min-w-0 flex-1">
                               <span className="font-medium block truncate text-xs">{att.name}</span>
                               <span className="text-[10px] text-stone-400">
-                                {att.packageInspection?.totalFiles || 1} files
+                                {att.packageInspection?.totalFiles || 1} files · {att.packageInspection?.detectedFramework || att.packageInspection?.detectedPlatform || 'App ZIP'}
                               </span>
                             </div>
                             <button
@@ -823,6 +1090,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     isThinking={msg.metadata?.isThinking}
                     isUser={isUser}
                     isStreaming={isStreaming}
+                    isInterrupted={Boolean(msg.metadata?.interrupted)}
+                    errorNotice={msg.metadata?.errorNotice}
                     onExpandVisualization={(type, content, title) =>
                       setZoomModal({ isOpen: true, type, content, title })
                     }
@@ -858,6 +1127,21 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         )}
 
         <div ref={scrollRef} />
+        </div>
+
+        {/* Small transparent bottom-right jump-to-bottom button for long chats */}
+        {showScrollToBottom && (
+          <button
+            type="button"
+            id="btn-scroll-to-bottom"
+            onClick={scrollToBottom}
+            aria-label="Jump to latest message"
+            title="Jump to latest message"
+            className="absolute bottom-3 right-3 sm:right-5 z-20 w-8 h-8 rounded-full bg-stone-900/20 dark:bg-white/10 hover:bg-stone-900/35 dark:hover:bg-white/20 backdrop-blur-md border border-stone-500/25 dark:border-white/15 text-stone-800 dark:text-stone-100 flex items-center justify-center shadow-sm transition-all cursor-pointer"
+          >
+            <ArrowDown className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Upload Progress Bar */}
@@ -889,6 +1173,66 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </div>
           )}
 
+          {/* Pasted Long Note Quick Actions (Search, Open in Notes, Save — zero silent truncation) */}
+          {(pastedNoteInfo || pastedNoteFeedback) && input.trim().length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-stone-200/90 dark:bg-[#191919] border border-stone-300 dark:border-stone-700 rounded-xl px-3 py-2 text-stone-800 dark:text-stone-200">
+              <div className="flex items-center gap-2 min-w-0">
+                {pastedNoteInfo?.exceedsLimit ? (
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                ) : (
+                  <StickyNote className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400 shrink-0" />
+                )}
+                <span className="truncate">
+                  {pastedNoteFeedback
+                    ? pastedNoteFeedback
+                    : pastedNoteInfo?.exceedsLimit
+                    ? `Pasted note (${input.length.toLocaleString()} chars) exceeds the ${MAX_NOTE_CHARS.toLocaleString()}-char Notes limit — preserved in composer.`
+                    : `Pasted note (${input.length.toLocaleString()} chars)`}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  id="btn-pasted-search-note"
+                  onClick={() => openNotesWorkspace(input, input.slice(0, 120))}
+                  className="px-2 py-1 rounded-lg bg-stone-300/80 dark:bg-[#262626] hover:bg-stone-400/50 dark:hover:bg-[#323232] font-medium inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Search className="w-3 h-3" />
+                  <span>Search Note</span>
+                </button>
+                <button
+                  type="button"
+                  id="btn-pasted-open-notes"
+                  onClick={() => openNotesWorkspace(input)}
+                  className="px-2 py-1 rounded-lg bg-stone-300/80 dark:bg-[#262626] hover:bg-stone-400/50 dark:hover:bg-[#323232] font-medium cursor-pointer"
+                >
+                  Edit in Notes
+                </button>
+                {!pastedNoteInfo?.exceedsLimit && (
+                  <button
+                    type="button"
+                    id="btn-pasted-save-note"
+                    onClick={handleQuickSavePastedNote}
+                    className="px-2 py-1 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold cursor-pointer hover:opacity-90"
+                  >
+                    Save
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPastedNoteInfo(null);
+                    setPastedNoteFeedback(null);
+                  }}
+                  aria-label="Dismiss pasted note bar"
+                  className="p-0.5 text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Staged Attachments Preview */}
           {stagedAttachments.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 px-1">
@@ -905,6 +1249,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     />
                   ) : att.modality === 'image' ? (
                     <ImageIcon className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                  ) : att.modality === 'voice_audio' ? (
+                    <Music className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />
+                  ) : att.modality === 'video' ? (
+                    <Film className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                  ) : att.documentMetadata?.documentFormat === 'excel' || att.documentMetadata?.documentFormat === 'csv' ? (
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   ) : att.documentMetadata?.documentFormat === 'code' ? (
                     <Code2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   ) : att.modality === 'document' ? (
@@ -956,7 +1306,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               onChange={handleFileUpload}
               className="hidden"
               id="file-upload-input"
-              accept="image/*,application/pdf,.md,.txt,.json,.csv,.zip,.m2pkg,.tar,.gz,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.java,.kt,.kts,.swift,.c,.cpp,.cc,.h,.hpp,.cs,.go,.rs,.rb,.php,.html,.htm,.css,.scss,.sql,.sh,.bash,.dart,.sol,.yaml,.yml,.toml,.xml"
+              accept="image/*,audio/*,video/*,application/pdf,.doc,.docx,.odt,.xls,.xlsx,.xlsm,.ods,.csv,.tsv,.ppt,.pptx,.md,.txt,.json,.zip,.m2pkg,.tar,.gz,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.java,.kt,.kts,.swift,.c,.cpp,.cc,.h,.hpp,.cs,.go,.rs,.rb,.php,.html,.htm,.css,.scss,.sql,.sh,.bash,.dart,.sol,.yaml,.yml,.toml,.xml"
             />
 
             <textarea
@@ -964,7 +1314,20 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               id="input-chat-prompt"
               rows={1}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setInput(val);
+                if (!val.trim()) {
+                  setPastedNoteInfo(null);
+                  setPastedNoteFeedback(null);
+                } else if (pastedNoteInfo) {
+                  setPastedNoteInfo({
+                    charCount: val.length,
+                    exceedsLimit: val.length > MAX_NOTE_CHARS,
+                  });
+                }
+              }}
+              onPaste={handleComposerPaste}
               onKeyDown={handleKeyDown}
               placeholder={
                 isRecording
@@ -973,8 +1336,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   ? 'Transcribing speech...'
                   : 'Message M2 Intelligence AI...'
               }
-              disabled={isProcessing || isTranscribing}
-              className="w-full bg-transparent px-2 py-1.5 text-[15px] text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden resize-none max-h-[180px] leading-relaxed"
+              disabled={isTranscribing}
+              className="w-full bg-transparent px-2 py-1.5 text-[15px] text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden resize-none max-h-[180px] leading-relaxed select-text"
             />
 
             <div className="flex items-center justify-between pt-1">
@@ -990,7 +1353,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                       return next;
                     });
                   }}
-                  disabled={isProcessing || isStagingFile}
+                  disabled={isStagingFile}
                   className={`w-9 h-9 rounded-full transition cursor-pointer inline-flex items-center justify-center shrink-0 border ${
                     isAttachMenuOpen
                       ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-200 dark:text-stone-950 dark:border-stone-200'
@@ -1075,7 +1438,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                           <div className="min-w-0 flex-1">
                             <span className="text-[14px] font-medium block">Files</span>
                             <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
-                              Docs, code, PDF, ZIP
+                              ZIP apps, Excel, Word, PDF, Audio, Video
                             </span>
                           </div>
                         </button>
@@ -1130,6 +1493,27 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                               <Check className="w-3 h-3" />
                             </span>
                           )}
+                        </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          id="btn-composer-notes-search"
+                          onClick={() => {
+                            setIsAttachMenuOpen(false);
+                            openNotesWorkspace(input.trim() ? input : undefined);
+                          }}
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                        >
+                          <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
+                            <StickyNote className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="text-[14px] font-medium block">Notes &amp; Search</span>
+                            <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
+                              Paste long notes, search &amp; send to AI
+                            </span>
+                          </div>
                         </button>
                       </div>
                     ) : (
@@ -1274,6 +1658,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           onClose={() => setIsDrawerOpen(false)}
           onSelectConversation={handleSelectConversation}
           onNewChat={handleNewChat}
+          onOpenNotes={() => openNotesWorkspace(input.trim() ? input : undefined)}
           currentConversationId={activeConv.id}
           activeTab={activeTab}
           onTabChange={onTabChange}
@@ -1379,6 +1764,21 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           const femaleVoice: GeminiVoiceName = voice === 'Zephyr' ? 'Zephyr' : 'Kore';
           setSelectedVoice(femaleVoice);
           SettingsManager.getInstance().updateSettings({ defaultVoiceName: femaleVoice });
+        }}
+      />
+
+      {/* Notes & Universal Search Drawer */}
+      <NotesSearchDrawer
+        isOpen={notesOpen}
+        onClose={closeNotesWorkspace}
+        initialDraftContent={notesInitialDraft}
+        initialSearchQuery={notesInitialQuery}
+        onSendToAI={(text) => {
+          void sendPrompt(text);
+        }}
+        onInsertToComposer={(text) => {
+          setInput((prev) => (prev.trim() ? `${prev}\n\n${text}` : text));
+          setTimeout(() => textareaRef.current?.focus(), 40);
         }}
       />
     </div>

@@ -615,6 +615,301 @@ export class UniversalKnowledgeBase {
       answerEn: 'The capital of Nigeria is Abuja.',
       answerHa: 'Babban birnin tarayyar Najeriya shi ne Abuja.',
     },
+
+    // ------------------------------------------------------------------------
+    // 4. MICROSOFT OFFICE SUITE (EXCEL, WORD, POWERPOINT, OUTLOOK, ACCESS, 365)
+    // ------------------------------------------------------------------------
+    {
+      keywords: [
+        'microsoft office',
+        'ms office',
+        'ilimin ms office',
+        'komi na ms office',
+        'office suite',
+        'microsoft 365',
+        'outlook',
+        'microsoft access',
+        'ms access',
+        'onenote',
+        'publisher',
+      ],
+      answerEn:
+        '### Complete Microsoft Office & Microsoft 365 Mastery\n\n' +
+        'Microsoft Office is the world\'s leading productivity suite, built around specialized applications:\n\n' +
+        '1. **Microsoft Excel (Spreadsheets, Formulas & BI)**: Calculations across Lookup (`XLOOKUP`, `VLOOKUP`, `INDEX/MATCH`), Dynamic Arrays (`FILTER`, `UNIQUE`, `SORT`, `LAMBDA`), Logical (`IF`, `IFS`, `IFERROR`), Conditional (`SUMIFS`, `COUNTIFS`), Text (`TEXTJOIN`, `TEXTSPLIT`), Date (`DATEDIF`, `NETWORKDAYS`), Financial (`PMT`, `NPV`, `IRR`), PivotTables, Power Query, DAX & VBA.\n' +
+        '2. **Microsoft Word (Document Engineering)**: Styles (`Heading 1–3`), Automatic Table of Contents, Section Breaks for mixed Roman/Arabic numbering or Landscape pages, Mail Merge from Excel, Track Changes, Citations & Bibliography.\n' +
+        '3. **Microsoft PowerPoint (Presentations)**: Slide Master brand templates, 16:9 visual hierarchy, Morph Transitions, Animation Pane sequencing, Presenter View (`Alt+F5`), and PDF/MP4 export.\n' +
+        '4. **Microsoft Outlook**: Email Rules, Quick Steps, Scheduling Assistant, Tasks, and PST archives.\n' +
+        '5. **Microsoft Access**: Relational databases with Primary/Foreign Keys, Referential Integrity, SQL Queries, Forms, and printable Reports.\n' +
+        '6. **Microsoft OneNote, Publisher & OneDrive**: Digital notebooks with OCR search, print flyers/certificates, and cloud co-authoring.\n\n' +
+        'Ask me about any specific Excel formula, error (`#N/A`, `#SPILL!`, `#VALUE!`), Word layout task, or PowerPoint slide workflow!',
+      answerHa:
+        '### Cikakken Ilimin Microsoft Office da Microsoft 365\n\n' +
+        '**Microsoft Office** babbar manhaja ce ta ayyukan ofis, makaranta, lissafi, da kasuwanci:\n\n' +
+        '1. **Microsoft Excel (Lissafi da Tebur)**: Ya ƙunshi dukkan **Formulas** (`XLOOKUP`, `VLOOKUP`, `INDEX/MATCH`, `SUMIFS`, `COUNTIFS`, `IF`, `IFS`, `IFERROR`, `FILTER`, `UNIQUE`, `DATEDIF`, `PMT`, `RANK.EQ`), teburin **PivotTable**, **Power Query**, **Data Validation** (Dropdown), da **Conditional Formatting**.\n' +
+        '2. **Microsoft Word (Rubutu da Takardu)**: Tsara takarda da **Styles**, **Automatic Table of Contents**, raba shafi da **Section Breaks** don lambobin shafi daban-daban, **Mail Merge** (haɗa sunaye daga Excel), da **Track Changes**.\n' +
+        '3. **Microsoft PowerPoint (Gabatarwa / Slides)**: Kera gabatarwa mai ƙayatarwa ta hanyar **Slide Master**, **Morph Transition**, **Animations**, da **Presenter View (`Alt+F5`)**.\n' +
+        '4. **Microsoft Outlook**: Sarrafa sakonnin email, **Rules** na tace sako, da jadawalin **Calendar**.\n' +
+        '5. **Microsoft Access**: Gina **Database** mai teburori masu alaƙa (Tables, Primary/Foreign Keys, SQL Queries, Forms da Reports).\n' +
+        '6. **OneNote, Publisher & OneDrive**: Littafin rubutu na dijital, ƙera kati/takardu, da ajiyar cloud.\n\n' +
+        'Za ka iya tambayata kowace **formula ta Excel** ko matsalolin Word/PowerPoint kai tsaye!',
+      answerFr:
+        'Microsoft Office comprend **Excel** (formules `XLOOKUP`, `SUMIFS`, tableaux croisés dynamiques, Power Query), **Word** (Styles, table des matières, publipostage), **PowerPoint** (Masque des diapositives, Morphose), **Outlook**, **Access** et **OneNote**.',
+      answerAr:
+        'تضم حزمة **مايكروسوفت أوفيس (Microsoft Office)** كلاً من **Excel** (الصيغ مثل `XLOOKUP` و`SUMIFS` والجداول المحورية وPower Query)، و**Word** (الأنماط وفهرس المحتويات ودمج المراسلات)، و**PowerPoint** (الشريحة الرئيسية والانتقالات)، و**Outlook**، و**Access**، و**OneNote**.',
+    },
+    {
+      keywords: [
+        'microsoft excel',
+        'excel formulas',
+        'excel',
+        'excell',
+        'fomulers na excel',
+        'formulas na excel',
+        'xlookup',
+        'vlookup',
+        'index match',
+        'sumifs',
+        'countifs',
+        'pivot table',
+        'pivottable',
+        'power query',
+      ],
+      answerEn:
+        '### Microsoft Excel — Complete Formulas & Mastery Guide\n\n' +
+        'Key Excel formula categories every user should master:\n\n' +
+        '1. **Lookup & Reference**:\n' +
+        '   - `=XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found])` — Modern bi-directional lookup replacing VLOOKUP.\n' +
+        '   - `=VLOOKUP(A2, $D$2:$G$100, 3, FALSE)` — Vertical lookup (`FALSE` = exact match).\n' +
+        '   - `=INDEX($C$2:$C$100, MATCH(E2, $A$2:$A$100, 0))` — Flexible lookup across any column.\n' +
+        '2. **Dynamic Arrays & Lambda (Excel 365/2021+)**:\n' +
+        '   - `=FILTER(A2:D100, C2:C100="Kano", "None")`, `=UNIQUE(A2:A100)`, `=SORT(A2:D100, 3, -1)`, `=LET()`, `=LAMBDA()`.\n' +
+        '3. **Logical & Error Handling**:\n' +
+        '   - `=IF(B2>=50, "Pass", "Fail")`, `=IFS(...)`, `=AND()`, `=OR()`, `=IFERROR(formula, 0)`.\n' +
+        '4. **Math & Conditional Aggregation**:\n' +
+        '   - `=SUM()`, `=SUMIFS(sum_range, criteria_range1, criteria1)`, `=COUNTIFS()`, `=AVERAGEIFS()`, `=SUMPRODUCT()`, `=SUBTOTAL(9, ...)`.\n' +
+        '5. **Text, Date & Financial**:\n' +
+        '   - Text: `=TEXTJOIN(", ", TRUE, A2:D2)`, `=TRIM()`, `=LEFT()`, `=MID()`, `=RIGHT()`, `=TEXT(A2, "#,##0")`.\n' +
+        '   - Date: `=TODAY()`, `=DATEDIF(A2, TODAY(), "Y")`, `=EOMONTH(A2, 0)`, `=NETWORKDAYS(A2, B2)`.\n' +
+        '   - Finance: `=PMT(0.12/12, 36, -1000000)`, `=NPV()`, `=XIRR()`.\n' +
+        '6. **Error Debugging**: `#N/A` (missing match/extra spaces), `#VALUE!` (wrong type), `#REF!` (deleted cell), `#DIV/0!`, `#NAME?` (typo in function), `#SPILL!` (blocked dynamic array output).\n\n' +
+        'Ask me for a step-by-step formula for your exact Excel sheet!',
+      answerHa:
+        '### Cikakken Ilimin Microsoft Excel da Dukkan Formulas\n\n' +
+        'Ga muhimman rukunin **Formulas na Excel** da yadda ake amfani da su:\n\n' +
+        '1. **Bincike a Tebur (Lookup & Reference)**:\n' +
+        '   - `=XLOOKUP(A2, D2:D100, F2:F100, "Ba a samu ba")` — Sabuwar formula da ta fi VLOOKUP sauƙi da ƙarfi.\n' +
+        '   - `=VLOOKUP(A2, $D$2:$G$100, 3, FALSE)` — Bincike a tsaye; koyaushe a sa `FALSE` don samun daidaito.\n' +
+        '   - `=INDEX($C$2:$C$100, MATCH(E2, $A$2:$A$100, 0))` — Hanyar haɗa INDEX da MATCH.\n' +
+        '2. **Dynamic Arrays (Excel 365 / 2021+)**:\n' +
+        '   - `=FILTER(A2:D100, C2:C100="Kano", "Babu")` — Tace layuka masu cika sharaɗi.\n' +
+        '   - `=UNIQUE(A2:A100)` da `=SORT(A2:D100, 3, -1)` — Cire maimaituwa da jera bayanai.\n' +
+        '3. **Sharaɗi da Kariya Daga Kuskure (Logical)**:\n' +
+        '   - `=IF(B2>=50, "Ya Ci", "Ya Faɗi")`, `=IFS(...)`, `=IFERROR(VLOOKUP(...), "Babu")`.\n' +
+        '4. **Lissafi da Haɗawa da Sharaɗi (Math & Conditional)**:\n' +
+        '   - `=SUM(B2:B20)`, `=SUMIFS(C2:C100, A2:A100, "Kano")`, `=COUNTIFS(...)`, `=AVERAGEIFS(...)`, `=SUMPRODUCT(...)`.\n' +
+        '5. **Rubutu, Kwanan Wata da Kuɗi**:\n' +
+        '   - Rubutu: `=TEXTJOIN(" ", TRUE, A2:C2)`, `=TRIM(A2)` (goge sarari), `=LEFT()`, `=MID()`, `=RIGHT()`.\n' +
+        '   - Kwanan wata: `=TODAY()`, `=DATEDIF(A2, TODAY(), "Y")` (shekaru), `=NETWORKDAYS(A2, B2)`.\n' +
+        '   - Kuɗi: `=PMT(0.12/12, 36, -1000000)` (biyan bashi), `=NPV()`, `=IRR()`.\n' +
+        '6. **Gyaran Kurakuran Excel**: `#N/A` (ba a samu ba — duba `TRIM`), `#VALUE!` (rubutu a inda lamba take), `#REF!` (an goge sel), `#DIV/0!` (raba da sifili), `#SPILL!` (wani abu ya toshe wurin fitar da formula).\n\n' +
+        'Kana iya buɗe **Universal Knowledge Academy -> MS Office & Excel** a Settings domin ganin dukkan jerin formulas 80+!',
+    },
+    {
+      keywords: [
+        'microsoft word',
+        'ms word',
+        'microsoft ward',
+        'word processing',
+        'mail merge',
+        'table of contents in word',
+        'section break in word',
+      ],
+      answerEn:
+        '### Microsoft Word — Complete Document Mastery\n\n' +
+        '1. **Styles & Automatic Table of Contents**: Apply `Heading 1`, `Heading 2`, `Heading 3` (`Home > Styles`), then insert `References > Table of Contents > Automatic Table` (update anytime with `F9`).\n' +
+        '2. **Section Breaks & Different Page Numbers**: Use `Layout > Breaks > Next Page`, double-click Header/Footer in the new section, turn OFF **Link to Previous**, then use `Page Number > Format Page Numbers` (Roman `i, ii` for front pages, `1, 2, 3` starting on Chapter 1).\n' +
+        '3. **Mail Merge**: `Mailings > Start Mail Merge > Select Recipients > Use Existing List` (connect an Excel workbook) -> `Insert Merge Field` -> `Finish & Merge` to generate personalized letters or certificates.\n' +
+        '4. **Review & Shortcuts**: `Track Changes` (`Ctrl+Shift+E`), Format Painter (`Ctrl+Shift+C / V`), Page Break (`Ctrl+Enter`), Find & Replace (`Ctrl+H`), Case Cycle (`Shift+F3`).',
+      answerHa:
+        '### Microsoft Word — Cikakken Ilimin Tsara Takardu\n\n' +
+        '1. **Styles da Table of Contents**: Sanya `Heading 1`, `Heading 2`, `Heading 3` a kanun bayanai (`Home > Styles`), sannan ka shiga `References > Table of Contents` domin Word ya ƙirƙira jeren shafuka da kansa.\n' +
+        '2. **Section Breaks da Lambobin Shafi Daban-daban**: Shiga `Layout > Breaks > Next Page`, danna Header/Footer sau biyu a sabon sashe ka cire **Link to Previous**, sannan ka sa lambobin Roman (`i, ii`) a gaba ko `1, 2, 3` a Chapter 1—haka kuma za ka iya juya shafi ɗaya zuwa **Landscape**.\n' +
+        '3. **Mail Merge (Haɗa Excel da Word)**: Shiga `Mailings > Select Recipients > Use Existing List`, zaɓi fayil ɗin Excel don fitar da takardun shaida ko wasiƙu da yawa nan take.\n' +
+        '4. **Track Changes da Gajerun Hanyoyi (Shortcuts)**: `Ctrl+Shift+E` (Track Changes), `Ctrl+Enter` (Page Break), `Ctrl+H` (Find & Replace), `Shift+F3` (canza babba/ƙaramin baƙi).',
+    },
+    {
+      keywords: [
+        'microsoft powerpoint',
+        'powerpoint',
+        'power point',
+        'pptx',
+        'slide master',
+        'morph transition',
+        'presenter view',
+      ],
+      answerEn:
+        '### Microsoft PowerPoint — Complete Presentation Mastery\n\n' +
+        '1. **Slide Master (`View > Slide Master`)**: Edit the top Master Slide once to lock brand logo, palette, fonts, footers, and slide numbers across every layout.\n' +
+        '2. **Visual Hierarchy**: Use 16:9 widescreen, one key message per slide, high-contrast typography, aligned SmartArt/shapes, and minimal text density.\n' +
+        '3. **Morph & Animations**: Use `Transitions > Morph` on duplicated slides for cinematic smooth object movement (prefix shared shapes with `!!name` in Selection Pane); control order via `Animations > Animation Pane` (`On Click`, `With Previous`, `After Previous`).\n' +
+        '4. **Presenting & Export Shortcuts**: `F5` (start slideshow), `Shift+F5` (from current slide), `Alt+F5` (**Presenter View** with private notes & timer), `B`/`W` (black/white screen), `Ctrl+L` (laser pointer), `File > Export > Create a Video (MP4)`.',
+      answerHa:
+        '### Microsoft PowerPoint — Cikakken Ilimin Gabatarwa (Slides)\n\n' +
+        '1. **Slide Master (`View > Slide Master`)**: Gyara babban Slide na farko sau ɗaya domin saka logo, launuka, da salon rubutu a dukkan slides kai tsaye.\n' +
+        '2. **Tsarin Gani (16:9 Visual Design)**: Kiyaye rubutu kaɗan amma mai ma’ana a kowane slide tare da hotuna masu kyau.\n' +
+        '3. **Morph Transition da Animation Pane**: Yi amfani da `Transitions > Morph` domin motsa hotuna ko rubutu cikin santsi tsakanin slides, sannan ka tsara jeren motsi a `Animation Pane`.\n' +
+        '4. **Gudanar da Gabatarwa**: `F5` (fara nunawa), `Alt+F5` (**Presenter View** don ganin bayanan sirri a kwamfutarka), `B`/`W` (duhu/farin allo), `Ctrl+L` (Laser Pointer), da fitarwa zuwa **PDF** ko **MP4 Video**.',
+    },
+
+    // ------------------------------------------------------------------------
+    // 5. CLINICAL, HIV/AIDS, PMTCT, ANC/PNC, MATERNAL/THEATRE & IMMUNIZATION
+    // ------------------------------------------------------------------------
+    {
+      keywords: [
+        'hiv',
+        'aids',
+        'hiv and aids',
+        'what is hiv',
+        'menene hiv',
+        'ilimin hiv',
+        'tld',
+        'art',
+        'prep',
+        'pep',
+        'viral load',
+        'cd4',
+        'eid',
+      ],
+      answerEn:
+        '### HIV & AIDS — Complete Guide (Beginning to End)\n\n' +
+        '1. **Biology & Progression**: HIV (Human Immunodeficiency Virus) targets **CD4+ T-lymphocytes** (reverse transcription, integration, viral replication). Stages: **Acute HIV** (2–4 wks flu-like illness) -> **Clinical Latency** -> **Advanced HIV / AIDS** (CD4 < 200 cells/mm³ or opportunistic infections such as TB, PCP, Cryptococcal meningitis).\n' +
+        '2. **Transmission vs Non-Transmission**: Spread ONLY via unprotected sexual intercourse, contaminated blood/needles/sharps, or mother-to-child (pregnancy, birth, breastfeeding). **Never** spread via hugging, handshakes, sharing food/cups, toilets, or mosquitoes.\n' +
+        '3. **Prevention & U=U**: Condoms, **PrEP** (daily oral TDF/FTC or injectable CAB-LA for HIV-negative at-risk individuals), **PEP** (start 3-drug ART within **72 hours** of exposure for **28 days**), sterile needles, and **U=U (Undetectable = Untransmittable)**.\n' +
+        '4. **Testing & EID**: Adults/children >=18m use serial rapid HIV tests. Infants <18m need **HIV DNA PCR (EID)** at 4–6 weeks, 9 months, and 6 weeks after breastfeeding cessation.\n' +
+        '5. **Treatment (Treat-All & TLD)**: Start lifelong ART immediately upon diagnosis—1st-line **TLD** (`Tenofovir 300mg + Lamivudine 300mg + Dolutegravir 50mg` once daily). Pediatric 1st-line: `ABC/3TC + pDTG`. Check **Viral Load** at 6 months, 12 months, and yearly (`<1,000` / `<50` copies/mL suppressed); offer **Co-trimoxazole (CPT)** and TB preventive therapy (**TPT**).',
+      answerHa:
+        '### Cikakken Ilimin Cutar HIV da AIDS (Tun Daga Farko Har Ƙarshe)\n\n' +
+        '1. **Asali da Matakai**: **HIV** ƙwayar cuta ce da ke raunana garkuwar jiki ta hanyar kai hari ga ƙwayoyin **CD4**. Idan ba a sha magani ba, tana wucewa matakin farko (*Acute*), sai matakin kwanciya (*Latency*), har zuwa **AIDS** idan CD4 ya faɗi ƙasa da 200 ko cututtuka suka bayyana.\n' +
+        '2. **Yadda Ake Kamuwa**: Ta hanyar saduwa ba tare da kariya ba, jini/allura marar tsafta, ko daga uwa zuwa ɗa. **Ba ta yaɗuwa** ta cin abinci tare, gaisawa, runguma, bayan gida, ko cizon sauro.\n' +
+        '3. **Kariya (PrEP, PEP da U=U)**: **PrEP** (magani kafin haɗari), **PEP** (maganin gaggawa cikin **sa’o’i 72** na tsawon kwanaki 28 bayan haɗari), kwaroron roba, da **U=U** (idan *Viral Load* ya sauka ƙasa gaba ɗaya, ba a yaɗa cutar).\n' +
+        '4. **Gwaji (HTS da EID)**: Manya na yin gwajin jini na gaggawa (*Rapid Test*). Jarirai ‘yan ƙasa da wata 18 ana yi musu gwajin **DNA PCR (EID)** a makonni 4–6, wata 9, da makonni 6 bayan yaye.\n' +
+        '5. **Magani (TLD / ART)**: Ana farawa nan take (**TLD**: *Tenofovir + Lamivudine + Dolutegravir*, ƙwaya 1 a rana). Ana auna *Viral Load* a wata 6, wata 12, da duk shekara, tare da maganin kare cututtuka na *Co-trimoxazole (CPT)* da rigakafin tarin fuka (*TPT*).',
+      answerFr:
+        'Le VIH attaque les lymphocytes T CD4+. Il se transmet uniquement par voie sexuelle non protégée, sang/aiguilles contaminés ou transmission mère-enfant. La prévention inclut la PrEP, la PPE (<72h), les préservatifs et **I=I (Indétectable = Intransmissible)**. Le traitement de première intention repose sur le schéma TLD.',
+      answerAr:
+        'يهاجم فيروس نقص المناعة البشرية (**HIV**) خلايا **CD4** المناعية. وتقتصر طرق انتقاله على الاتصال الجنسي غير المحمي، أو الدم والأدوات الملوثة، أو من الأم إلى الطفل. تشمل الوقاية **PrEP** و**PEP** (خلال 72 ساعة) ومبدأ **U=U** (غير قابل للكشف = غير قابل للانتقال)، ويُعالج فورياً بنظام **TLD**.',
+    },
+    {
+      keywords: [
+        'pmtct',
+        'anc',
+        'post anc',
+        'post-anc',
+        'pnc',
+        'antenatal',
+        'postnatal',
+        'awon ciki',
+        'awo ciki',
+        'kula bayan haihuwa',
+      ],
+      answerEn:
+        '### PMTCT, Antenatal Care (ANC) & Postnatal Care (PNC / Post-ANC)\n\n' +
+        '1. **PMTCT (4 WHO Prongs)**:\n' +
+        '   - (1) Primary HIV prevention in women of reproductive age; (2) Preventing unintended pregnancies; (3) Lifelong maternal ART (**TLD**) during pregnancy/labor/breastfeeding + safe delivery + **infant ARV prophylaxis** (`NVP` 6 wks or dual `AZT+NVP` 6–12 wks for high-risk infants) + **EID DNA PCR** (4–6 wks, 9m, post-weaning) + CPT from 6 wks; (4) Ongoing family care.\n' +
+        '2. **ANC (WHO 8-Contact Model: <=12, 20, 26, 30, 34, 36, 38, 40 weeks)**:\n' +
+        '   - Screen BP & urine protein (pre-eclampsia), Hb/anemia, Blood Group & **Rhesus** (Anti-D for Rh-negative), Triple tests (**HIV, Syphilis, Hepatitis B**), **IPTp-SP** malaria prevention (monthly from 13+ wks) + bed net, **Td** vaccine, Iron + Folic Acid, deworming, and danger signs counseling.\n' +
+        '3. **Post-ANC / PNC (4 Critical Contacts: <=24h, Day 3, Days 7–14, Week 6)**:\n' +
+        '   - Mother: Uterine involution, lochia, wound/episiotomy healing, BP, mental health, and postpartum family planning.\n' +
+        '   - Newborn: Warmth/KMC, cord care (chlorhexidine/dry), breastfeeding within 1h, Vitamin K1 IM, eye prophylaxis, birth vaccines, and danger signs check.',
+      answerHa:
+        '### Ilimin PMTCT, Awo (ANC) da Kula Bayan Haihuwa (Post-ANC / PNC)\n\n' +
+        '1. **PMTCT (Hana Yaɗuwar HIV Daga Uwa Zuwa Ɗa)**:\n' +
+        '   - Ba wa uwa maganin **ART (TLD)** nan take don saukar da ƙwayar cutar; haihuwa cikin aminci; ba wa jariri maganin kariya na **Nevirapine (NVP)** (ko **AZT + NVP** idan haɗari ya yi yawa); gwajin **DNA PCR (EID)** a mako 4–6, wata 9, da bayan yaye; da ba shi *Co-trimoxazole* daga mako 6.\n' +
+        '2. **Awon Ciki (ANC — Tuntuɓar Likita Sau 8)**:\n' +
+        '   - Auna BP da fitsari don gano hawan jini/pre-eclampsia, duba ƙarancin jini (Hb), rukunin jini da Rhesus, gwajin **HIV / Syphilis / Hepatitis B**, maganin zazzabin cizon sauro (**IPTp-SP** daga mako 13), allurar **Td**, **Iron + Folic Acid**, da sanin alamomin haɗari.\n' +
+        '3. **Kula Bayan Haihuwa (Post-ANC / PNC — Sa’o’i 24, Rana 3, Kwana 7–14, Mako 6)**:\n' +
+        '   - Uwa: duba komawar mahaifa, jinin biki (*lochia*), dinki, hawan jini, da tazarar haihuwa. Jariri: ɗumi (*skin-to-skin*), kula da cibiya, shayarwa cikin awa 1, Vitamin K1, alluran haihuwa, da lura da alamomin haɗari.',
+    },
+    {
+      keywords: [
+        'operation',
+        'tiyat',
+        'tiyata',
+        'operating theatre',
+        'operating theater',
+        'cesarean',
+        'c-section',
+        'haihuwa',
+        'harkar haihuwa',
+        'labor',
+        'labour',
+        'amtsl',
+        'breastfeeding',
+        'shayarwa',
+        'nono',
+        'maternal service',
+      ],
+      answerEn:
+        '### Operating Theatre ("Tiyat"), Labor & Delivery, Breastfeeding & Maternal Services\n\n' +
+        '1. **Operating Theatre ("Tiyat") & Surgery**:\n' +
+        '   - **WHO Surgical Safety Checklist**: *Sign In* (before anesthesia) -> *Time Out* (before skin incision + prophylactic antibiotic <=60m) -> *Sign Out* (100% sponge/instrument count).\n' +
+        '   - **Pre-Op / Post-Op**: Informed consent, fasting (NPO), crossmatched blood; post-op ABCDE vitals, pain control, early ambulation, wound infection vigilance. Obstetric surgeries include **Cesarean Section (LSCS)**, Myomectomy, Ectopic laparotomy, Cervical Cerclage, and MVA.\n' +
+        '2. **Labor & Delivery ("Harkar Haihuwa" — 4 Stages)**:\n' +
+        '   - Stage 1 (contractions to 10 cm dilation, monitored by Partograph); Stage 2 (birth of baby); Stage 3 (placenta via **AMTSL**: `Oxytocin 10 IU IM` within 1 min + Controlled Cord Traction + Uterine Massage to stop PPH); Stage 4 (2h stabilization). Emergency **BEmONC/CEmONC** handles PPH (`Tranexamic Acid 1g IV` + uterotonics), Eclampsia (`MgSO4`), and Golden Minute newborn resuscitation.\n' +
+        '3. **Breastfeeding ("Shayarwa")**:\n' +
+        '   - Initiate within **1 hour**, feed antibody-rich **Colostrum**, practice **Exclusive Breastfeeding** for **6 months** (zero extra water), then complementary foods + breastfeeding to **24 months+**. Ensure wide mouth, outward lower lip, chin touching breast, and more areola visible above than below.',
+      answerHa:
+        '### Ilimin Aikin Tiyat (Operation), Haihuwa, Shayarwa da Kula da Uwa\n\n' +
+        '1. **Dakin Tiyat (Operation Theatre)**:\n' +
+        '   - Bin tsarin **WHO Surgical Safety Checklist**: *Sign In* (kafin allurar bacci), *Time Out* (kafin yanka + maganin rigakafi), da *Sign Out* (ƙirga auduga da kayan aiki bayan an gama). Ana yin tiyatar **Cesarean Section (CS)** idan nakuda ta tsaya ko jariri/uwa na cikin haɗari, Myomectomy, da sauransu—tare da kula da dinki da numfashi bayan tiyata.\n' +
+        '2. **Harkar Haihuwa (Matakai 4 & AMTSL)**:\n' +
+        '   - Mataki na 1 (nakuda da budewar mahaifa zuwa 10cm), Mataki na 2 (fito da jariri), Mataki na 3 (fito da mahaifa ta **AMTSL** — allurar *Oxytocin 10 IU* cikin minti 1 don hana zubar jini/PPH), Mataki na 4 (sa’o’i 2 na lura). Akwai aikin gaggawa na **MgSO4** don jijjigar ciki (*Eclampsia*) da ceto numfashin jariri (*Golden Minute*).\n' +
+        '3. **Shayarwa (Breastfeeding)**:\n' +
+        '   - Fara shayarwa cikin **awa 1**; ba da nonon farko (**Colostrum**); **Shayarwa Zalla** na tsawon **watanni 6** (ba ruwa ko koko); sannan a haɗa da abinci mai gina jiki har **shekara 2**. Tabbatar bakin jariri ya buɗe sosai ya kama nono yadda ya kamata.',
+    },
+    {
+      keywords: [
+        'immunization',
+        'immunisation',
+        'vaccination',
+        'vaccine',
+        'rigakafi',
+        'allura',
+        'bcg',
+        'pentavalent',
+        'measles',
+        'yellow fever',
+        'cold chain',
+        'vvm',
+      ],
+      answerEn:
+        '### Complete Immunization & Cold Chain Mastery\n\n' +
+        '1. **Routine EPI / NPI Immunization Schedule**:\n' +
+        '   - **At Birth**: `BCG` (intradermal left arm), `OPV-0` (oral), `HepB-0` (IM thigh <=24h).\n' +
+        '   - **6 Weeks**: `Penta-1` (DTP-HepB-Hib), `PCV-1`, `OPV-1`, `IPV-1`, `Rota-1`.\n' +
+        '   - **10 Weeks**: `Penta-2`, `PCV-2`, `OPV-2`, `Rota-2`.\n' +
+        '   - **14 Weeks**: `Penta-3`, `PCV-3`, `OPV-3`, `IPV-2`, `Rota-3` (3-dose countries).\n' +
+        '   - **6 Months**: `Vitamin A (100,000 IU)` + `Malaria vaccine (R21/RTS,S)` in EPI zones.\n' +
+        '   - **9 Months**: `Measles-1 (MCV1)`, `Yellow Fever`, `MenA Conjugate`, `Vitamin A (200,000 IU)`.\n' +
+        '   - **15 Months**: `Measles-2 (MCV2)` + catch-up doses.\n' +
+        '   - **Adolescents & Women**: `HPV` (girls 9–14y against cervical cancer) & 5-dose Maternal `Td1–Td5` (lifelong tetanus protection).\n' +
+        '2. **Cold Chain (+2°C to +8°C), VVM & Vaccine Safety**:\n' +
+        '   - Monitor fridge **twice daily (+2°C to +8°C)**; read **VVM** (use Stages 1–2 only; **discard** Stages 3–4); run **Shake Test** if freezing suspected; discard reconstituted BCG/Measles/Yellow Fever after **6 hours** (28 days MDVP for liquid OPV/Penta/PCV/Td); keep **Adrenaline (Epinephrine 1:1000)** ready for AEFI/anaphylaxis.',
+      answerHa:
+        '### Cikakken Ilimin Alluran Rigakafi (Immunization) da Cold Chain\n\n' +
+        '1. **Jadawalin Rigakafin Yara da Mata Gaba Ɗaya**:\n' +
+        '   - **Da Haihuwa**: `BCG` (hannun hagu don tarin fuka), `OPV-0` (ɗigon polio), `HepB-0` (allurar hanta cikin sa’o’i 24).\n' +
+        '   - **Makonni 6**: `Penta-1`, `PCV-1` (ciwon huhu), `OPV-1`, `IPV-1`, `Rota-1` (zawo).\n' +
+        '   - **Makonni 10**: `Penta-2`, `PCV-2`, `OPV-2`, `Rota-2`.\n' +
+        '   - **Makonni 14**: `Penta-3`, `PCV-3`, `OPV-3`, `IPV-2`, `Rota-3`.\n' +
+        '   - **Watanni 6**: `Vitamin A` da allurar zazzabin cizon sauro (`R21/RTS,S`) a yankunan EPI.\n' +
+        '   - **Watanni 9**: `Measles-1` (Kyanda), `Yellow Fever` (Zazzabin Shawara), `MenA` (Sankarau), `Vitamin A`.\n' +
+        '   - **Watanni 15**: `Measles-2` (Kyanda ta biyu).\n' +
+        '   - **‘Yan Mata & Mata Masu Ciki**: `HPV` (shekara 9–14 don sankarar mahaifa) da `Td1–Td5` (rigakafin shasshaka).\n' +
+        '2. **Cold Chain (+2°C zuwa +8°C), VVM da Tsaro**:\n' +
+        '   - A kiyaye zafin firjin tsakanin **+2°C zuwa +8°C**; a duba **VVM** (amfani da Stage 1–2 kawai; jefar da 3–4); a zubar da BCG/Measles/Yellow Fever bayan **sa’o’i 6** da haɗawa; a kula da sirinji ta AD da maganin gaggawa na **Adrenaline (1:1000)** don AEFI.',
+    },
   ];
 
   /**
@@ -628,6 +923,16 @@ export class UniversalKnowledgeBase {
       .replace(/\borisis\b/g, 'osiris')
       .replace(/\bosirus\b/g, 'osiris')
       .replace(/\bchartgpt\b/g, 'chatgpt')
+      .replace(/\bexcell\b/g, 'excel')
+      .replace(/\bfomulers\b/g, 'formulas')
+      .replace(/\bformulars\b/g, 'formulas')
+      .replace(/\bmicrosoft\s+ward\b/g, 'microsoft word')
+      .replace(/\bms\s+ward\b/g, 'ms word')
+      .replace(/\bpost\s+ance\b/g, 'post anc')
+      .replace(/\bpostance\b/g, 'post anc')
+      .replace(/\btiyata\b/g, 'tiyat')
+      .replace(/\bimunization\b/g, 'immunization')
+      .replace(/\bimmunisation\b/g, 'immunization')
       .replace(/\bminene\b/g, 'menene')
       .replace(/\bmine\s+ne\b/g, 'menene')
       .replace(/\bgayamin\b/g, 'gaya min')

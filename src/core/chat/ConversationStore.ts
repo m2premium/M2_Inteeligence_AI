@@ -14,21 +14,27 @@ import type { ChatMessage, IBackupRestoreRollbackEngine } from '../contracts/lay
 export interface SavedConversation {
   id: string;
   title: string;
+  titleUpdatedAt?: number;
   createdAt: number;
   updatedAt: number;
   messages: ChatMessage[];
   pinned: boolean;
+  pinnedUpdatedAt?: number;
   archived: boolean;
+  archivedUpdatedAt?: number;
   tags?: string[];
   summary?: string;
 }
 
 const STORAGE_KEY = 'm2_conversations_v1';
 const ACTIVE_CONV_KEY = 'm2_active_conversation_id_v1';
+const DELETED_CONV_KEY = 'm2_deleted_conversations_v1';
+const MAX_DELETED_TOMBSTONES = 1000;
 
 export class ConversationStore {
   private static instance: ConversationStore;
   private conversations: Map<string, SavedConversation> = new Map();
+  private deletedIds: Map<string, number> = new Map();
   private activeId: string | null = null;
   private listeners: Set<() => void> = new Set();
 
@@ -46,13 +52,34 @@ export class ConversationStore {
     return ConversationStore.instance;
   }
 
+  private pruneDeletedIds(): void {
+    if (this.deletedIds.size <= MAX_DELETED_TOMBSTONES) return;
+    const sorted = Array.from(this.deletedIds.entries()).sort((a, b) => b[1] - a[1]);
+    this.deletedIds = new Map(sorted.slice(0, MAX_DELETED_TOMBSTONES));
+  }
+
   private loadFromStorage(): void {
     try {
       if (typeof window === 'undefined' || !window.localStorage) return;
+
+      const rawDeleted = localStorage.getItem(DELETED_CONV_KEY);
+      if (rawDeleted) {
+        const parsedDeleted = JSON.parse(rawDeleted) as Record<string, unknown>;
+        if (parsedDeleted && typeof parsedDeleted === 'object') {
+          for (const [id, ts] of Object.entries(parsedDeleted)) {
+            const numTs = Number(ts);
+            if (typeof id === 'string' && id.trim() && Number.isFinite(numTs) && numTs > 0) {
+              this.deletedIds.set(id, numTs);
+            }
+          }
+        }
+      }
+
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as SavedConversation[];
         for (const c of parsed) {
+          if (!c || !c.id || this.deletedIds.has(c.id)) continue;
           // Normalize and deduplicate messages by unique ID
           const seen = new Set<string>();
           const deduped: ChatMessage[] = [];
@@ -70,22 +97,28 @@ export class ConversationStore {
       if (savedActive && this.conversations.has(savedActive)) {
         this.activeId = savedActive;
       } else if (this.conversations.size > 0) {
-        this.activeId = Array.from(this.conversations.keys())[0];
+        this.activeId = this.getAllConversations()[0].id;
       }
     } catch (err) {
       console.warn('[ConversationStore] Failed to load conversations from storage:', err);
     }
   }
 
-  private saveToStorage(): void {
+  private saveToStorage(notify = true): void {
     try {
       if (typeof window === 'undefined' || !window.localStorage) return;
+      this.pruneDeletedIds();
       const list = Array.from(this.conversations.values());
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      if (this.activeId) {
+      localStorage.setItem(DELETED_CONV_KEY, JSON.stringify(Object.fromEntries(this.deletedIds)));
+      if (this.activeId && this.conversations.has(this.activeId)) {
         localStorage.setItem(ACTIVE_CONV_KEY, this.activeId);
+      } else {
+        localStorage.removeItem(ACTIVE_CONV_KEY);
       }
-      this.notifyListeners();
+      if (notify) {
+        this.notifyListeners();
+      }
     } catch (err) {
       console.warn('[ConversationStore] Failed to save conversations to storage:', err);
     }
@@ -108,7 +141,7 @@ export class ConversationStore {
 
   public createDefaultConversation(): SavedConversation {
     const defaultConv: SavedConversation = {
-      id: `conv-${Date.now()}`,
+      id: `conv-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       title: 'New Chat',
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -137,6 +170,44 @@ export class ConversationStore {
 
   public getArchivedConversations(): SavedConversation[] {
     return this.getAllConversations().filter((c) => c.archived);
+  }
+
+  public getDeletedIds(): Record<string, number> {
+    this.pruneDeletedIds();
+    return Object.fromEntries(this.deletedIds);
+  }
+
+  public mergeDeletedIds(remoteDeletedIds?: Record<string, number>, silent = true): number {
+    if (!remoteDeletedIds || typeof remoteDeletedIds !== 'object') return 0;
+    let removed = 0;
+    let changed = false;
+
+    for (const [id, rawTs] of Object.entries(remoteDeletedIds)) {
+      if (typeof id !== 'string' || !id.trim()) continue;
+      const ts = Number(rawTs);
+      if (!Number.isFinite(ts) || ts <= 0) continue;
+
+      const prevTs = this.deletedIds.get(id) || 0;
+      if (ts > prevTs) {
+        this.deletedIds.set(id, ts);
+        changed = true;
+      }
+      if (this.conversations.delete(id)) {
+        removed++;
+        changed = true;
+      }
+    }
+
+    if (this.activeId && !this.conversations.has(this.activeId)) {
+      const sorted = this.getAllConversations();
+      this.activeId = sorted.length > 0 ? sorted[0].id : null;
+      changed = true;
+    }
+
+    if (changed) {
+      this.saveToStorage(!silent);
+    }
+    return removed;
   }
 
   public getActiveConversation(): SavedConversation {
@@ -198,33 +269,40 @@ export class ConversationStore {
       return;
     }
 
-    active.messages = deduped;
-    active.updatedAt = Date.now();
+    const updatedConv: SavedConversation = {
+      ...active,
+      messages: deduped,
+      updatedAt: Date.now(),
+    };
 
     // Auto-derive title from first user message if still default title
     if (
-      (active.title === 'New Chat' ||
-        active.title === 'New Conversation' ||
-        active.title === 'Welcome to M2 Intelligence AI') &&
+      (updatedConv.title === 'New Chat' ||
+        updatedConv.title === 'New Conversation' ||
+        updatedConv.title === 'Welcome to M2 Intelligence AI') &&
       deduped.length > 0
     ) {
       const firstUserMsg = deduped.find((m) => m.role === 'user');
       if (firstUserMsg && firstUserMsg.content.trim()) {
         const text = firstUserMsg.content.trim();
-        active.title = text.length > 40 ? text.slice(0, 40) + '...' : text;
+        updatedConv.title = text.length > 40 ? text.slice(0, 40) + '...' : text;
       }
     }
 
-    this.conversations.set(active.id, active);
+    this.conversations.set(updatedConv.id, updatedConv);
     this.saveToStorage();
   }
 
   public renameConversation(id: string, newTitle: string): void {
     const conv = this.conversations.get(id);
     if (conv && newTitle.trim()) {
-      conv.title = newTitle.trim();
-      conv.updatedAt = Date.now();
-      this.conversations.set(id, conv);
+      const now = Date.now();
+      this.conversations.set(id, {
+        ...conv,
+        title: newTitle.trim(),
+        titleUpdatedAt: now,
+        updatedAt: Math.max(conv.updatedAt || 0, now),
+      });
       this.saveToStorage();
     }
   }
@@ -232,9 +310,13 @@ export class ConversationStore {
   public setPinned(id: string, pinned: boolean): void {
     const conv = this.conversations.get(id);
     if (conv) {
-      conv.pinned = pinned;
-      conv.updatedAt = Date.now();
-      this.conversations.set(id, conv);
+      const now = Date.now();
+      this.conversations.set(id, {
+        ...conv,
+        pinned: Boolean(pinned),
+        pinnedUpdatedAt: now,
+        updatedAt: Math.max(conv.updatedAt || 0, now),
+      });
       this.saveToStorage();
     }
   }
@@ -242,20 +324,29 @@ export class ConversationStore {
   public setArchived(id: string, archived: boolean): void {
     const conv = this.conversations.get(id);
     if (conv) {
-      conv.archived = archived;
-      conv.updatedAt = Date.now();
-      this.conversations.set(id, conv);
+      const now = Date.now();
+      this.conversations.set(id, {
+        ...conv,
+        archived: Boolean(archived),
+        archivedUpdatedAt: now,
+        updatedAt: Math.max(conv.updatedAt || 0, now),
+      });
       this.saveToStorage();
     }
   }
 
   public deleteConversation(id: string): void {
-    if (this.conversations.has(id)) {
-      this.conversations.delete(id);
-      if (this.activeId === id) {
-        const remaining = Array.from(this.conversations.keys());
-        this.activeId = remaining.length > 0 ? remaining[0] : null;
-      }
+    if (!id) return;
+    const existed = this.conversations.delete(id);
+    const alreadyTombstoned = this.deletedIds.has(id);
+    this.deletedIds.set(id, Date.now());
+
+    if (this.activeId === id) {
+      const remaining = this.getAllConversations().map((c) => c.id);
+      this.activeId = remaining.length > 0 ? remaining[0] : null;
+    }
+
+    if (existed || !alreadyTombstoned) {
       this.saveToStorage();
     }
   }
@@ -312,6 +403,8 @@ export class ConversationStore {
       const payloadStr = (target.stateData as Record<string, unknown>).exportedPayloadJson as string;
       const parsed = JSON.parse(payloadStr) as SavedConversation[];
       for (const conv of parsed) {
+        if (!conv || !conv.id) continue;
+        this.deletedIds.delete(conv.id);
         this.conversations.set(conv.id, conv);
       }
       this.saveToStorage();
@@ -322,11 +415,45 @@ export class ConversationStore {
     }
   }
 
+  private resolveBooleanField(
+    localVal: boolean | undefined,
+    localFieldTs: number | undefined,
+    localFallbackTs: number | undefined,
+    cloudVal: boolean | undefined,
+    cloudFieldTs: number | undefined,
+    cloudFallbackTs: number | undefined
+  ): { value: boolean; fieldUpdatedAt?: number } {
+    const lBool = Boolean(localVal);
+    const cBool = Boolean(cloudVal);
+    // An implicit default `false` without an explicit field timestamp (0) must never overwrite an explicit/legacy `true`
+    const lTs = Number(localFieldTs ?? (lBool ? (localFallbackTs || 1) : 0));
+    const cTs = Number(cloudFieldTs ?? (cBool ? (cloudFallbackTs || 1) : 0));
+    const maxTs = Math.max(lTs, cTs);
+
+    let value: boolean;
+    if (lTs > cTs) {
+      value = lBool;
+    } else if (cTs > lTs) {
+      value = cBool;
+    } else {
+      value = Boolean(lBool || cBool);
+    }
+
+    return {
+      value,
+      fieldUpdatedAt: maxTs > 0 ? maxTs : undefined,
+    };
+  }
+
   /**
    * Merges incoming cloud conversations into the local store cleanly.
-   * Handles multi-device synchronization without clobbering or duplicating messages.
+   * Handles multi-device synchronization without clobbering, resurrecting deleted chats, or unpinning pinned chats.
    */
-  public mergeCloudConversations(cloudList: SavedConversation[], silent = false): {
+  public mergeCloudConversations(
+    cloudList: SavedConversation[],
+    silent = false,
+    cloudDeletedIds?: Record<string, number>
+  ): {
     added: number;
     updated: number;
     total: number;
@@ -334,16 +461,31 @@ export class ConversationStore {
     let added = 0;
     let updated = 0;
 
+    if (cloudDeletedIds && typeof cloudDeletedIds === 'object') {
+      for (const [id, rawTs] of Object.entries(cloudDeletedIds)) {
+        if (typeof id !== 'string' || !id.trim()) continue;
+        const ts = Number(rawTs);
+        if (!Number.isFinite(ts) || ts <= 0) continue;
+        const existingTs = this.deletedIds.get(id) || 0;
+        if (ts > existingTs) {
+          this.deletedIds.set(id, ts);
+        }
+        this.conversations.delete(id);
+      }
+    }
+
     for (const cloudConv of cloudList) {
       if (!cloudConv || !cloudConv.id) continue;
+      // Never resurrect a conversation that was deleted
+      if (this.deletedIds.has(cloudConv.id)) continue;
 
       const local = this.conversations.get(cloudConv.id);
       if (!local) {
         // Conversation doesn't exist on this device yet - add it!
-        this.conversations.set(cloudConv.id, cloudConv);
+        this.conversations.set(cloudConv.id, { ...cloudConv });
         added++;
       } else {
-        // Conversation exists locally - merge messages deduplicating by ID
+        // Conversation exists locally - merge messages deduplicating by ID without losing local replies
         const msgMap = new Map<string, ChatMessage>();
         for (const m of local.messages || []) {
           if (m && m.id) msgMap.set(m.id, m);
@@ -351,8 +493,22 @@ export class ConversationStore {
         for (const m of cloudConv.messages || []) {
           if (m && m.id) {
             const existing = msgMap.get(m.id);
-            if (!existing || (m.timestamp && m.timestamp >= (existing.timestamp || 0))) {
+            if (!existing) {
               msgMap.set(m.id, m);
+            } else {
+              const localTs = existing.timestamp || 0;
+              const cloudTs = m.timestamp || 0;
+              const localLen = (existing.content || '').trim().length;
+              const cloudLen = (m.content || '').trim().length;
+              const localIncomplete = Boolean(existing.metadata?.streaming);
+              const cloudComplete = !m.metadata?.streaming;
+              const shouldReplace =
+                (localIncomplete && cloudComplete && cloudLen > 0) ||
+                (cloudTs > localTs && cloudLen > 0 && !existing.metadata?.isError) ||
+                (cloudTs === localTs && cloudLen > localLen);
+              if (shouldReplace) {
+                msgMap.set(m.id, m);
+              }
             }
           }
         }
@@ -361,13 +517,41 @@ export class ConversationStore {
           (a, b) => (a.timestamp || 0) - (b.timestamp || 0)
         );
 
+        const resolvedPin = this.resolveBooleanField(
+          local.pinned,
+          local.pinnedUpdatedAt,
+          local.updatedAt,
+          cloudConv.pinned,
+          cloudConv.pinnedUpdatedAt,
+          cloudConv.updatedAt
+        );
+        const resolvedArchive = this.resolveBooleanField(
+          local.archived,
+          local.archivedUpdatedAt,
+          local.updatedAt,
+          cloudConv.archived,
+          cloudConv.archivedUpdatedAt,
+          cloudConv.updatedAt
+        );
+
+        const localTitleTs = local.titleUpdatedAt ?? (local.updatedAt || 0);
+        const cloudTitleTs = cloudConv.titleUpdatedAt ?? (cloudConv.updatedAt || 0);
+        const useLocalTitle =
+          localTitleTs >= cloudTitleTs && Boolean(local.title && local.title !== 'New Chat');
+        const resolvedTitleUpdatedAt =
+          Math.max(local.titleUpdatedAt || 0, cloudConv.titleUpdatedAt || 0) || undefined;
+
         const mergedConv: SavedConversation = {
-          ...local,
           ...cloudConv,
+          ...local,
+          title: useLocalTitle ? local.title : cloudConv.title || local.title,
+          titleUpdatedAt: resolvedTitleUpdatedAt,
           messages: mergedMessages,
           updatedAt: Math.max(local.updatedAt || 0, cloudConv.updatedAt || 0),
-          pinned: cloudConv.pinned !== undefined ? cloudConv.pinned : local.pinned,
-          archived: cloudConv.archived !== undefined ? cloudConv.archived : local.archived,
+          pinned: resolvedPin.value,
+          pinnedUpdatedAt: resolvedPin.fieldUpdatedAt,
+          archived: resolvedArchive.value,
+          archivedUpdatedAt: resolvedArchive.fieldUpdatedAt,
         };
 
         this.conversations.set(cloudConv.id, mergedConv);
@@ -378,15 +562,10 @@ export class ConversationStore {
     // Ensure activeId is valid
     if (!this.activeId || !this.conversations.has(this.activeId)) {
       const sorted = this.getAllConversations();
-      if (sorted.length > 0) {
-        this.activeId = sorted[0].id;
-      }
+      this.activeId = sorted.length > 0 ? sorted[0].id : null;
     }
 
-    this.saveToStorage();
-    if (!silent) {
-      this.notifyListeners();
-    }
+    this.saveToStorage(!silent);
 
     return { added, updated, total: this.conversations.size };
   }

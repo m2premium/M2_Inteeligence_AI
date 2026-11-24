@@ -34,6 +34,8 @@ interface MessageRendererProps {
   isThinking?: boolean;
   isUser: boolean;
   isStreaming?: boolean;
+  isInterrupted?: boolean;
+  errorNotice?: string;
   onExpandVisualization?: (type: 'code' | 'table' | 'json', content: string, title: string) => void;
   onRetry?: () => void;
   onSpeak?: () => void;
@@ -46,14 +48,11 @@ function isCmdInstructionBlock(language: string, body: string): boolean {
   if (lang === 'm2cmd' || lang === 'cmd-instruction') return true;
   if (lang === 'cmd' || lang === 'command') {
     const trimmed = body.trim();
-    return (
-      /\bM2-CMD-/i.test(trimmed) ||
-      /^\*\*[^*\n]+\*\*/.test(trimmed) ||
-      /^#{1,3}\s+/.test(trimmed) ||
+    const hasMeta =
       /^(?:target\s+)?version\s*[:\-]/im.test(trimmed) ||
       /\bread[- ]only verification\b/i.test(trimmed) ||
-      trimmed.split('\n').length >= 4
-    );
+      /\bdo not create duplicate\b/i.test(trimmed);
+    return /\bM2-CMD-/i.test(trimmed) || hasMeta;
   }
   return false;
 }
@@ -113,6 +112,8 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   isThinking,
   isUser,
   isStreaming,
+  isInterrupted,
+  errorNotice,
   onExpandVisualization,
   onRetry,
   onSpeak,
@@ -123,6 +124,11 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   const [copiedResponse, setCopiedResponse] = useState(false);
   const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
   const [isThoughtOpen, setIsThoughtOpen] = useState(true);
+  const [collapsedCmdCards, setCollapsedCmdCards] = useState<Record<number, boolean>>({});
+
+  const toggleCmdCollapse = (idx: number) => {
+    setCollapsedCmdCards((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
 
   const handleCopyCode = (text: string, idx: number) => {
     navigator.clipboard?.writeText(text);
@@ -168,15 +174,21 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
     if (isCmdInstructionBlock(language, codeContent)) {
       const { heading, version, bodyText } = parseCmdInstructionMeta(codeContent);
       const isCopied = copiedCodeIdx === currentIdx;
+      const isCollapsed = Boolean(collapsedCmdCards[currentIdx]);
 
       return (
         <div
           key={`cmd-card-${currentIdx}`}
           className="my-3.5 rounded-2xl overflow-hidden border border-stone-300 dark:border-stone-700/80 bg-stone-100/95 dark:bg-[#171717] shadow-sm max-w-full"
         >
-          {/* Distinct CMD Instruction Top Bar with Circular Indicator & Copy Action */}
+          {/* Distinct CMD Instruction Top Bar with Circular Indicator, Collapse & Copy Action */}
           <div className="px-4 py-3 bg-stone-200/85 dark:bg-[#121212] border-b border-stone-300/90 dark:border-stone-800 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => toggleCmdCollapse(currentIdx)}
+              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
+              title={isCollapsed ? 'Expand CMD instruction' : 'Minimize CMD card'}
+            >
               <span
                 aria-hidden="true"
                 className="w-8 h-8 rounded-full border border-stone-400/70 dark:border-stone-600/80 bg-stone-100 dark:bg-[#222222] text-stone-900 dark:text-stone-100 flex items-center justify-center shrink-0"
@@ -191,9 +203,23 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
                   <span>CMD Instruction</span>
                   <span aria-hidden="true">·</span>
                   <span>{version}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-0.5 group-hover:underline">
+                    {isCollapsed ? (
+                      <>
+                        <ChevronRight className="w-3 h-3" />
+                        <span>Open</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="w-3 h-3" />
+                        <span>Minimize</span>
+                      </>
+                    )}
+                  </span>
                 </div>
               </div>
-            </div>
+            </button>
 
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -230,13 +256,15 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           </div>
 
           {/* Formatted Step-by-Step CMD Instruction Body */}
-          <div className="p-4 sm:p-5 text-sm text-stone-800 dark:text-stone-100">
-            {bodyText ? (
-              <FormattedText text={bodyText} isUser={false} onExpand={onExpandVisualization} />
-            ) : (
-              <p className="text-xs text-stone-500 dark:text-stone-400 italic">Preparing instruction steps...</p>
-            )}
-          </div>
+          {!isCollapsed && (
+            <div className="p-4 sm:p-5 text-sm text-stone-800 dark:text-stone-100">
+              {bodyText ? (
+                <FormattedText text={bodyText} isUser={false} onExpand={onExpandVisualization} />
+              ) : (
+                <p className="text-xs text-stone-500 dark:text-stone-400 italic">Preparing instruction steps...</p>
+              )}
+            </div>
+          )}
         </div>
       );
     }
@@ -433,6 +461,31 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* Interrupted Partial Response Notice Banner */}
+      {!isUser && !isStreaming && isInterrupted && (
+        <div
+          role="status"
+          className="mt-2 p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300/80 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-100"
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span className="leading-snug">
+              {errorNotice || 'Response was interrupted before finishing. Your partial text has been preserved.'}
+            </span>
+          </div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold inline-flex items-center gap-1 transition cursor-pointer shrink-0"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Retry</span>
+            </button>
+          )}
         </div>
       )}
 

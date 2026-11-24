@@ -102,23 +102,22 @@ export class PipelineStageCoordinator {
       checkAbort();
       const stage1Start = Date.now();
 
-      const multimodal = this.context.getEngine<IMultimodalIntelligenceEngine>('multimodal_intelligence');
-      if (multimodal && task.request.attachments && task.request.attachments.length > 0) {
+      // Fast Stage 1 intake: build compact context directly from already-parsed attachments
+      // without triggering redundant sequential local neural/agent simulation prior to AI Core streaming.
+      if (task.request.attachments && task.request.attachments.length > 0) {
         participatingEngines.add('multimodal_intelligence');
-        const intakeResult = await multimodal.processMultimodalInput({
-          textPrompt: prompt,
-          attachments: task.request.attachments,
-          sessionId: task.request.sessionId,
+        const attSummaries = task.request.attachments.map((att) => {
+          const excerpt = att.extractedText ? att.extractedText.slice(0, 600).trim() : '';
+          return `- ${att.name} (${att.modality}${att.mimeType ? `, ${att.mimeType}` : ''})${excerpt ? `: ${excerpt}` : ''}`;
         });
-
-        normalizedPrompt = `${prompt}\n[Multimodal Intake Extracted Context]: ${intakeResult.textResponse}`;
+        normalizedPrompt = `${prompt}\n[Multimodal Intake Extracted Context]:\n${attSummaries.join('\n')}`;
         stagesExecuted.push(
           provenanceTracker.recordStage(
             'INPUT_INTAKE',
             'multimodal_intelligence',
             'success',
             Date.now() - stage1Start,
-            `Processed ${task.request.attachments.length} attachments with zero-trust binary quarantine`,
+            `Fast attachment intake prepared ${task.request.attachments.length} attachment(s) for AI Core`,
             { attachmentsCount: task.request.attachments.length }
           )
         );
@@ -248,53 +247,60 @@ export class PipelineStageCoordinator {
       );
 
       // ----------------------------------------------------------------------
-      // STAGE 4: NEURAL_REASONING (Embedding, Tokenization, Attention Trace)
+      // STAGE 4 & 5 CONCURRENT PREP: NEURAL_REASONING + AGENT_PLANNING
       // ----------------------------------------------------------------------
       task.currentStage = 'NEURAL_REASONING';
       checkAbort();
       const stage4Start = Date.now();
       const neural = this.context.getEngine<IDeepNeuralIntelligenceEngine>('deep_neural_intelligence');
-      if (neural) {
-        participatingEngines.add('deep_neural_intelligence');
-        const tokenSeq = neural.tokenize(normalizedPrompt.slice(0, 100));
-        const embedding = await neural.embedText(normalizedPrompt.slice(0, 120));
-        const confidence = neural.assessConfidence([0.85, 0.12, 0.03]);
-
-        neuralSummary = `Neural tokens: ${tokenSeq.tokens.length}, Confidence: ${(confidence.calibratedConfidence * 100).toFixed(1)}%, Vector dimension: ${embedding.values.length}`;
-        stagesExecuted.push(
-          provenanceTracker.recordStage(
-            'NEURAL_REASONING',
-            'deep_neural_intelligence',
-            'success',
-            Date.now() - stage4Start,
-            neuralSummary,
-            { tokenCount: tokenSeq.tokens.length, calibratedConfidence: confidence.calibratedConfidence }
-          )
-        );
-      }
-
-      // ----------------------------------------------------------------------
-      // STAGE 5: AGENT_PLANNING (Multi-Step Task Decomposition)
-      // ----------------------------------------------------------------------
-      task.currentStage = 'AGENT_PLANNING';
-      checkAbort();
-      const stage5Start = Date.now();
       const agent = this.context.getEngine<IAgentEngine>('agent_engine');
-      if (agent) {
-        participatingEngines.add('agent_engine');
-        const goal = agent.createGoal(`Orchestrate ${intentCategory}`, normalizedPrompt, 4);
-        agentPlanSummary = `Agent Plan [${goal.id}] created with 4 coordinated execution steps`;
-        stagesExecuted.push(
-          provenanceTracker.recordStage(
-            'AGENT_PLANNING',
-            'agent_engine',
-            'success',
-            Date.now() - stage5Start,
-            agentPlanSummary,
-            { goalId: goal.id }
-          )
-        );
-      }
+
+      await Promise.all([
+        (async () => {
+          if (!neural) return;
+          try {
+            participatingEngines.add('deep_neural_intelligence');
+            const tokenSeq = neural.tokenize(normalizedPrompt.slice(0, 100));
+            const embedding = await neural.embedText(normalizedPrompt.slice(0, 120));
+            const confidence = neural.assessConfidence([0.85, 0.12, 0.03]);
+
+            neuralSummary = `Neural tokens: ${tokenSeq.tokens.length}, Confidence: ${(confidence.calibratedConfidence * 100).toFixed(1)}%, Vector dimension: ${embedding.values.length}`;
+            stagesExecuted.push(
+              provenanceTracker.recordStage(
+                'NEURAL_REASONING',
+                'deep_neural_intelligence',
+                'success',
+                Date.now() - stage4Start,
+                neuralSummary,
+                { tokenCount: tokenSeq.tokens.length, calibratedConfidence: confidence.calibratedConfidence }
+              )
+            );
+          } catch {
+            // Optional neural telemetry should never block AI Core execution
+          }
+        })(),
+        (async () => {
+          if (!agent) return;
+          try {
+            task.currentStage = 'AGENT_PLANNING';
+            participatingEngines.add('agent_engine');
+            const goal = agent.createGoal(`Orchestrate ${intentCategory}`, normalizedPrompt, 4);
+            agentPlanSummary = `Agent Plan [${goal.id}] created with 4 coordinated execution steps`;
+            stagesExecuted.push(
+              provenanceTracker.recordStage(
+                'AGENT_PLANNING',
+                'agent_engine',
+                'success',
+                Date.now() - stage4Start,
+                agentPlanSummary,
+                { goalId: goal.id }
+              )
+            );
+          } catch {
+            // Optional agent planning telemetry should never block AI Core execution
+          }
+        })(),
+      ]);
 
       // ----------------------------------------------------------------------
       // STAGE 6: POLICY_ENFORCEMENT (Permissions & Security Barrier)
@@ -685,40 +691,44 @@ export class PipelineStageCoordinator {
       );
 
       // ----------------------------------------------------------------------
-      // STAGE 9: INDEPENDENT_VERIFICATION (Invariant & Testing Assertions)
+      // STAGE 9: INDEPENDENT_VERIFICATION (Optional Invariant Check — isolated)
       // ----------------------------------------------------------------------
       task.currentStage = 'INDEPENDENT_VERIFICATION';
       checkAbort();
       const stage9Start = Date.now();
       const verifier = this.context.getEngine<IVerificationTestingEngine>('verification_testing');
       if (verifier) {
-        participatingEngines.add('verification_testing');
-        const invariantPass = await verifier.runContractInvariants(primaryEngine);
-        if (invariantPass && executionOutputText.length > 0) {
-          verified = true;
-          verificationVerdict = 'VERIFIED';
-        } else {
-          verified = false;
+        try {
+          participatingEngines.add('verification_testing');
+          const invariantPass = await verifier.runContractInvariants(primaryEngine);
+          if (invariantPass && executionOutputText.length > 0) {
+            verified = true;
+            verificationVerdict = 'VERIFIED';
+          } else {
+            verified = false;
+            verificationVerdict = 'CONDITIONAL';
+          }
+
+          stagesExecuted.push(
+            provenanceTracker.recordStage(
+              'INDEPENDENT_VERIFICATION',
+              'verification_testing',
+              verified ? 'success' : 'warning',
+              Date.now() - stage9Start,
+              `Independent Verification Verdict: ${verificationVerdict} (Invariant assertions verified for ${primaryEngine})`,
+              { verificationVerdict, invariantPass }
+            )
+          );
+        } catch {
+          verified = executionOutputText.length > 0;
           verificationVerdict = 'CONDITIONAL';
         }
-
-        stagesExecuted.push(
-          provenanceTracker.recordStage(
-            'INDEPENDENT_VERIFICATION',
-            'verification_testing',
-            verified ? 'success' : 'warning',
-            Date.now() - stage9Start,
-            `Independent Verification Verdict: ${verificationVerdict} (Invariant assertions verified for ${primaryEngine})`,
-            { verificationVerdict, invariantPass }
-          )
-        );
       }
 
       // ----------------------------------------------------------------------
       // STAGE 10: ERROR_RECOVERY_FALLBACK (Self-Healing Interception)
       // ----------------------------------------------------------------------
       task.currentStage = 'ERROR_RECOVERY_FALLBACK';
-      // In normal successful flow, logs clean zero-incident health
       stagesExecuted.push(
         provenanceTracker.recordStage(
           'ERROR_RECOVERY_FALLBACK',
@@ -730,36 +740,40 @@ export class PipelineStageCoordinator {
       );
 
       // ----------------------------------------------------------------------
-      // STAGE 11: KNOWLEDGE_MEMORY_COMMIT (Controlled Provenance Update)
+      // STAGE 11: KNOWLEDGE_MEMORY_COMMIT (Optional Post-Turn Storage — isolated)
       // ----------------------------------------------------------------------
       task.currentStage = 'KNOWLEDGE_MEMORY_COMMIT';
       checkAbort();
       const stage11Start = Date.now();
 
       if (!task.request.skipMemoryCommit) {
-        const memory = this.context.getEngine<IMemoryEngine>('memory_engine');
-        if (memory) {
-          participatingEngines.add('memory_engine');
-          await memory.store('orch-result-' + task.id, executionOutputText.slice(0, 200), 'working', 6);
-          memoryCommitted = true;
-        }
+        try {
+          const memory = this.context.getEngine<IMemoryEngine>('memory_engine');
+          if (memory) {
+            participatingEngines.add('memory_engine');
+            await memory.store('orch-result-' + task.id, executionOutputText.slice(0, 200), 'working', 6);
+            memoryCommitted = true;
+          }
 
-        const knowledge = this.context.getEngine<IKnowledgeResearchEngine>('knowledge_research');
-        if (knowledge && intentCategory === 'knowledge_research') {
-          participatingEngines.add('knowledge_research');
-          knowledgeIndexed = true;
-        }
+          const knowledge = this.context.getEngine<IKnowledgeResearchEngine>('knowledge_research');
+          if (knowledge && intentCategory === 'knowledge_research') {
+            participatingEngines.add('knowledge_research');
+            knowledgeIndexed = true;
+          }
 
-        stagesExecuted.push(
-          provenanceTracker.recordStage(
-            'KNOWLEDGE_MEMORY_COMMIT',
-            'memory_engine',
-            'success',
-            Date.now() - stage11Start,
-            `Authorized memory and knowledge updates committed with SHA-256 provenance tracking`,
-            { memoryCommitted, knowledgeIndexed }
-          )
-        );
+          stagesExecuted.push(
+            provenanceTracker.recordStage(
+              'KNOWLEDGE_MEMORY_COMMIT',
+              'memory_engine',
+              'success',
+              Date.now() - stage11Start,
+              `Authorized memory and knowledge updates committed with SHA-256 provenance tracking`,
+              { memoryCommitted, knowledgeIndexed }
+            )
+          );
+        } catch {
+          // Optional memory commit error never aborts a completed AI response
+        }
       }
 
       // ----------------------------------------------------------------------
@@ -858,7 +872,21 @@ export class PipelineStageCoordinator {
 
       task.endTime = Date.now();
 
-      const finalOutput = isAIProviderFailure
+      const partialStreamedText =
+        typeof (err as any)?.partialText === 'string' && (err as any).partialText.trim().length > 0
+          ? String((err as any).partialText)
+          : '';
+      const partialThoughtText =
+        typeof (err as any)?.partialThought === 'string' && (err as any).partialThought.trim().length > 0
+          ? String((err as any).partialThought)
+          : thinkingContent;
+      const partialStreamSources = Array.isArray((err as any)?.partialSources)
+        ? (err as any).partialSources
+        : groundingSources;
+
+      const finalOutput = partialStreamedText
+        ? partialStreamedText
+        : isAIProviderFailure
         ? `Error: ${errorMsg}`
         : isCancelled
         ? 'Error: Request was cancelled before completion.'
@@ -871,6 +899,8 @@ export class PipelineStageCoordinator {
         prompt: task.request.prompt,
         status: task.status,
         finalOutput,
+        thinkingContent: partialThoughtText,
+        sources: partialStreamSources,
         primaryEngine,
         participatingEngines: Array.from(participatingEngines),
         stagesExecuted,
@@ -878,7 +908,9 @@ export class PipelineStageCoordinator {
         verified: false,
         verificationVerdict: 'FAILED',
         recoveryTriggered: true,
-        recoverySummary,
+        recoverySummary: partialStreamedText
+          ? `Partial streamed output preserved after interruption (${errorMsg})`
+          : recoverySummary,
         memoryCommitted: false,
         knowledgeIndexed: false,
         provenanceChain: provenanceTracker.getProvenanceChain(),

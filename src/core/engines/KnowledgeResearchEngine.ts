@@ -69,6 +69,14 @@ import {
   ToolEngineBridge,
 } from '../knowledge/FutureEngineBridges.js';
 import { KnowledgeResearchLifecycle } from '../knowledge/KnowledgeResearchLifecycle.js';
+import { GlobalDomainRegistry } from '../knowledge/GlobalDomainRegistry.js';
+import { MultilingualIntelligenceRegistry } from '../knowledge/MultilingualIntelligence.js';
+import {
+  PartitionedKnowledgeMemory,
+  UniversalResearchOrchestrator,
+  type UniversalResearchReport,
+} from '../knowledge/UniversalResearchOrchestrator.js';
+import type { ExplanationLevel, ResearchMode } from '../contracts/knowledge.js';
 
 export class KnowledgeResearchEngine implements IKnowledgeResearchEngine {
   public readonly metadata: EngineMetadata = {
@@ -127,6 +135,7 @@ export class KnowledgeResearchEngine implements IKnowledgeResearchEngine {
 
   // Lifecycle Coordinator
   private readonly lifecycleCoordinator: KnowledgeResearchLifecycle;
+  private readonly globalOrchestrator: UniversalResearchOrchestrator;
 
   constructor(neuralEngine?: IDeepNeuralIntelligenceEngine) {
     this.searchRegistry = new SearchProviderRegistry();
@@ -151,6 +160,7 @@ export class KnowledgeResearchEngine implements IKnowledgeResearchEngine {
     this.deploymentBridge = new DeploymentEngineBridge();
     this.permissionsBridge = new PermissionsEngineBridge();
 
+    this.globalOrchestrator = new UniversalResearchOrchestrator();
     this.lifecycleCoordinator = new KnowledgeResearchLifecycle({
       searchRegistry: this.searchRegistry,
       connector: this.connector,
@@ -417,6 +427,44 @@ export class KnowledgeResearchEngine implements IKnowledgeResearchEngine {
     }
   ): Promise<ResearchSessionState> {
     return this.lifecycleCoordinator.executeDirective(userQuery, options);
+  }
+
+  public getGlobalDomainRegistry(): GlobalDomainRegistry {
+    return GlobalDomainRegistry.getInstance();
+  }
+
+  public getMultilingualRegistry(): MultilingualIntelligenceRegistry {
+    return MultilingualIntelligenceRegistry.getInstance();
+  }
+
+  public getPartitionedMemory(): PartitionedKnowledgeMemory {
+    return PartitionedKnowledgeMemory.getInstance();
+  }
+
+  public getUniversalOrchestrator(): UniversalResearchOrchestrator {
+    return this.globalOrchestrator;
+  }
+
+  public async executeGlobalResearch(
+    query: string,
+    options?: { readonly mode?: ResearchMode; readonly explanationLevel?: ExplanationLevel }
+  ): Promise<UniversalResearchReport> {
+    return this.globalOrchestrator.execute15StepResearch({
+      query,
+      mode: options?.mode,
+      explanationLevel: options?.explanationLevel,
+      externalFetcher: async ({ query: q, maxPerConnector }) => {
+        const res = await this.searchRegistry.executeMultiSourceSearch({
+          text: q,
+          maxResults: maxPerConnector,
+        });
+        return {
+          results: res.aggregatedResults,
+          consultedConnectors: res.providerResponses.filter((r) => !r.error).map((r) => r.providerId),
+          unavailableConnectors: res.providerResponses.filter((r) => Boolean(r.error)).map((r) => r.providerId),
+        };
+      },
+    });
   }
 
   // ==========================================================================

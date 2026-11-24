@@ -28,7 +28,7 @@ import type { ConfidenceAssessment } from './neural.js';
 // 1. Modalities & Pipeline Stages
 // ============================================================================
 
-export type ModalityType = 'text' | 'voice_audio' | 'image' | 'document' | 'package_archive';
+export type ModalityType = 'text' | 'voice_audio' | 'image' | 'video' | 'document' | 'package_archive';
 
 export type MultimodalPipelineStage =
   | 'INPUT'
@@ -98,7 +98,7 @@ export interface DocumentMetadata {
   readonly pageCount: number;
   readonly estimatedWordCount: number;
   readonly estimatedTokenCount: number;
-  readonly documentFormat: 'pdf' | 'markdown' | 'text' | 'json' | 'csv' | 'code' | 'other';
+  readonly documentFormat: 'pdf' | 'markdown' | 'text' | 'json' | 'csv' | 'code' | 'excel' | 'word' | 'presentation' | 'other';
   readonly tableOfContents?: readonly string[];
   readonly characterCount: number;
 }

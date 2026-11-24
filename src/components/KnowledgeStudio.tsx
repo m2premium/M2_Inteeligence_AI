@@ -42,7 +42,14 @@ import {
   Sparkles,
   Loader2,
   FileCheck,
+  GraduationCap,
+  ShieldCheck,
+  Server,
 } from 'lucide-react';
+import { UniversalAcademyPanel } from './UniversalAcademyPanel.js';
+import { HumanityAutonomyPanel } from './HumanityAutonomyPanel.js';
+import { HybridProvidersPanel } from './HybridProvidersPanel.js';
+import { GlobalKnowledgePanel } from './GlobalKnowledgePanel.js';
 import type {
   IKnowledgeResearchEngine,
   InformationVerificationStatus,
@@ -72,8 +79,18 @@ const LIFECYCLE_STAGES: { id: ResearchLifecycleStage; label: string; short: stri
 
 export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngine }) => {
   const [activeSubTab, setActiveSubTab] = useState<
-    'lifecycle' | 'providers' | 'ingestion' | 'search' | 'facts_conflicts' | 'graph' | 'cache_sync'
-  >('lifecycle');
+    | 'global_knowledge'
+    | 'lifecycle'
+    | 'academy'
+    | 'humanity_autonomy'
+    | 'providers_updates'
+    | 'providers'
+    | 'ingestion'
+    | 'search'
+    | 'facts_conflicts'
+    | 'graph'
+    | 'cache_sync'
+  >('global_knowledge');
 
   // --- Research Lifecycle State ---
   const [queryInput, setQueryInput] = useState('Quantum Fault-Tolerant Surface Codes & Operating Temperature');
@@ -278,6 +295,18 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
         {/* Sub-Navigation Tabs */}
         <div className="flex overflow-x-auto no-scrollbar space-x-1 border-b border-stone-400/50 dark:border-stone-800 mt-6 pt-2 text-xs font-medium">
           <button
+            onClick={() => setActiveSubTab('global_knowledge')}
+            className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
+              activeSubTab === 'global_knowledge'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Global Knowledge (40+)</span>
+          </button>
+
+          <button
             onClick={() => setActiveSubTab('lifecycle')}
             className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
               activeSubTab === 'lifecycle'
@@ -360,8 +389,47 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Cache & Versioning</span>
           </button>
+
+          <button
+            onClick={() => setActiveSubTab('academy')}
+            className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
+              activeSubTab === 'academy'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+            }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>Universal Academy</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('humanity_autonomy')}
+            className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
+              activeSubTab === 'humanity_autonomy'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Humanity Shield & Autonomy</span>
+          </button>
+
+          <button
+            onClick={() => setActiveSubTab('providers_updates')}
+            className={`pb-2.5 px-3 border-b-2 flex items-center space-x-1.5 whitespace-nowrap transition-colors ${
+              activeSubTab === 'providers_updates'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+            }`}
+          >
+            <Server className="w-3.5 h-3.5" />
+            <span>Hybrid Providers & Safe Updates</span>
+          </button>
         </div>
       </div>
+
+      {/* TAB 0: GLOBAL KNOWLEDGE & INTELLIGENCE SYSTEM v1.0.0 */}
+      {activeSubTab === 'global_knowledge' && <GlobalKnowledgePanel />}
 
       {/* TAB 1: 11-Stage Research Lifecycle Runner */}
       {activeSubTab === 'lifecycle' && (
@@ -1061,6 +1129,15 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
           </div>
         </div>
       )}
+
+      {/* TAB 8: UNIVERSAL KNOWLEDGE ACADEMY */}
+      {activeSubTab === 'academy' && <UniversalAcademyPanel />}
+
+      {/* TAB 9: HUMANITY SHIELD & SUPERVISED AUTONOMY */}
+      {activeSubTab === 'humanity_autonomy' && <HumanityAutonomyPanel />}
+
+      {/* TAB 10: HYBRID PROVIDERS & SAFE KNOWLEDGE UPDATES */}
+      {activeSubTab === 'providers_updates' && <HybridProvidersPanel />}
     </div>
   );
 };

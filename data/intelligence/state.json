@@ -1,15 +1,15 @@
 {
   "runtimeVersion": "2.4.0",
-  "knowledgePackVersion": "2026.11.20-r2",
+  "knowledgePackVersion": "2026.11.24-r1",
   "autoUpdateEnabled": true,
   "autoApplyUpdates": true,
   "backgroundResearchEnabled": true,
   "adaptiveLearningEnabled": true,
   "researchIntervalMinutes": 15,
   "updateIntervalMinutes": 30,
-  "lastResearchAt": 1795208468251,
-  "lastUpdateCheckAt": 1795208447989,
-  "lastUpdateAppliedAt": 1795205197700,
+  "lastResearchAt": 1795460883896,
+  "lastUpdateCheckAt": 1795542263311,
+  "lastUpdateAppliedAt": 1795540196074,
   "researchTopics": [
     "Latest artificial intelligence and LLM advancements and developer tools",
     "Modern TypeScript, React, and full-stack web engineering best practices",
@@ -20,10 +20,33 @@
     "2026 advancements in autonomous agent frameworks",
     "Kotlin Clean Architecture for business apps",
     "Advanced TypeScript 5 features and patterns",
-    "Vite 6 and Rolldown bundler integration"
+    "Vite 6 and Rolldown bundler integration",
+    "Transactional deployment strategies for complex pipelines"
   ],
-  "nextTopicIndex": 5,
+  "nextTopicIndex": 6,
   "updateHistory": [
+    {
+      "id": "upd-1795540196074",
+      "version": "2.4.0",
+      "previousVersion": "2.4.0",
+      "knowledgePackVersion": "2026.11.24-r1",
+      "title": "Knowledge & Intelligence Pack 2026.11.24-r1",
+      "summary": "Verified temporal grounding (2026.11.24), active frontier model routing, and adaptive memory calibration.",
+      "appliedAt": 1795540196074,
+      "mode": "automatic",
+      "status": "applied"
+    },
+    {
+      "id": "upd-1795460705613",
+      "version": "2.4.0",
+      "previousVersion": "2.4.0",
+      "knowledgePackVersion": "2026.11.23-r1",
+      "title": "Knowledge & Intelligence Pack 2026.11.23-r1",
+      "summary": "Verified temporal grounding (2026.11.23), active frontier model routing, and adaptive memory calibration.",
+      "appliedAt": 1795460705613,
+      "mode": "automatic",
+      "status": "applied"
+    },
     {
       "id": "upd-1795205197700",
       "version": "2.4.0",
@@ -49,7 +72,7 @@
   ],
   "researchStatus": {
     "running": true,
-    "currentTopic": "React Server Components architecture and patterns"
+    "currentTopic": "2026 advancements in autonomous agent frameworks"
   },
   "updateStatus": {
     "checking": false

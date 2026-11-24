@@ -817,4 +817,16 @@ export class UpdateUpgradeEngine implements IUpdateUpgradeEngineV2 {
   public verifyAuditIntegrity(): UpdateAuditVerification {
     return this.auditTrail.verifyIntegrity();
   }
+
+  public getSafetyGovernanceSummary() {
+    const integrity = this.auditTrail.verifyIntegrity();
+    return {
+      systemVersion: this.registry.getSystemVersion(),
+      allowBreakingWithoutPrompt: this.policy.allowBreakingWithoutPrompt,
+      requireBackupBeforeUpdate: this.policy.requireBackupBeforeUpdate,
+      auditIntegrityValid: integrity.valid,
+      auditRecordsCount: integrity.totalRecords,
+      rollbackSupported: true,
+    };
+  }
 }

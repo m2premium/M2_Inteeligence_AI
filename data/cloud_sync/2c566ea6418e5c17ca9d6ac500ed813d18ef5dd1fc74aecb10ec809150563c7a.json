@@ -1,0 +1,35 @@
+{
+  "email": "verify-pin-delete-test@example.com",
+  "lastSyncedAt": 1795460204665,
+  "conversations": [
+    {
+      "id": "conv-1795460204497-ngczk",
+      "title": "Chat To Pin",
+      "createdAt": 1795460204497,
+      "updatedAt": 1795460209604,
+      "messages": [
+        {
+          "id": "m2",
+          "role": "user",
+          "content": "Pin me",
+          "timestamp": 2000
+        }
+      ],
+      "pinned": true,
+      "archived": false,
+      "pinnedUpdatedAt": 1795460204653
+    },
+    {
+      "id": "conv-1795460204497-g5xu0",
+      "title": "New Chat",
+      "createdAt": 1795460204497,
+      "updatedAt": 1795460204497,
+      "messages": [],
+      "pinned": false,
+      "archived": false
+    }
+  ],
+  "deletedIds": {
+    "conv-1795460204497-g6r9k": 1795460204654
+  }
+}

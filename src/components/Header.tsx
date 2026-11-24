@@ -105,9 +105,16 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           <div className="flex items-center shrink-0">
-            <h1 className="text-[14px] sm:text-base font-extrabold text-stone-950 dark:text-white tracking-tight whitespace-nowrap shrink-0">
+            <button
+              type="button"
+              onClick={() => activeTab !== 'chat' && onSelectTab('chat')}
+              className={`text-[14px] sm:text-base font-extrabold text-stone-950 dark:text-white tracking-tight whitespace-nowrap shrink-0 ${
+                activeTab !== 'chat' ? 'hover:opacity-80 cursor-pointer' : 'cursor-default'
+              }`}
+              title={activeTab !== 'chat' ? 'Return to Normal Chat' : undefined}
+            >
               M2 Intelligence AI
-            </h1>
+            </button>
           </div>
         </div>
 

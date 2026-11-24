@@ -276,9 +276,16 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
         </div>
 
         {error && (
-          <div className="p-2.5 rounded-xl bg-rose-500/15 dark:bg-rose-950/50 border border-rose-500/40 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+          <div className="p-2.5 rounded-xl bg-rose-500/15 dark:bg-rose-950/50 border border-rose-500/40 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs space-y-1">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+            {authState.source === 'env' && (
+              <p className="text-[11px] text-rose-700 dark:text-rose-300/90 pl-6">
+                PIN ɗin Settings yana amfani da saitin <code className="font-mono">M2_SETTINGS_PIN</code> a cikin server Secrets. Idan bai buɗe ba, tabbatar an saita lambobin da kake so a Secrets sannan a sake tada app.
+              </p>
+            )}
           </div>
         )}
 

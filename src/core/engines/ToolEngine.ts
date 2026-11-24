@@ -46,6 +46,8 @@ import { BatchOperationExecutorAdapter, SafeCalculatorAdapter } from '../tools/a
 // Engine types for bridges
 import type { IDeepNeuralIntelligenceEngine, IPermissionsPolicyEngine } from '../contracts/layers.js';
 import type { IMemoryEngine } from '../contracts/memory.js';
+import { HumanityConstitutionEngine } from '../security/HumanityConstitutionEngine.js';
+import { SupervisedAutonomyEngine } from '../security/SupervisedAutonomyEngine.js';
 
 export class ToolEngine implements IToolEngine {
   public readonly metadata: EngineMetadata = {
@@ -235,6 +237,25 @@ export class ToolEngine implements IToolEngine {
     error?: string;
   }> {
     const start = Date.now();
+    const safety = HumanityConstitutionEngine.getInstance().evaluateToolExecution(name, args, 'user');
+    if (!safety.allowed) {
+      return {
+        toolName: name,
+        success: false,
+        output: null,
+        durationMs: Date.now() - start,
+        error: safety.refusalMessage || `Tool '${name}' blocked by Humanity Constitution.`,
+      };
+    }
+
+    SupervisedAutonomyEngine.getInstance().proposeAction({
+      actionType: name === 'system_clock' || name === 'calculate' ? 'read_tool' : `tool_execute:${name}`,
+      targetResource: name,
+      requestedBy: 'tool_invoker',
+      callerRole: 'user',
+      previewSummary: `Invoke tool '${name}'`,
+      autoExecuteLevel1: true,
+    });
 
     // Check adapter registry first
     const adapter = this.registry.getAdapter(name);
@@ -309,6 +330,10 @@ export class ToolEngine implements IToolEngine {
     params: Record<string, unknown>,
     callerId = 'direct_operator'
   ): Promise<ToolExecutionRecord> {
+    const safety = HumanityConstitutionEngine.getInstance().evaluateToolExecution(toolId, params, 'operator');
+    if (!safety.allowed) {
+      throw new Error(safety.refusalMessage || `Adapter '${toolId}' blocked by Humanity Constitution.`);
+    }
     const adapter = this.registry.getAdapter(toolId);
     if (!adapter) {
       throw new Error(`Tool adapter '${toolId}' is not registered in Universal Tool Registry.`);

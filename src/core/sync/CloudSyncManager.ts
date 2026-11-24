@@ -35,6 +35,8 @@ export class CloudSyncManager {
   private pushDebounceTimer: any = null;
   private periodicInterval: any = null;
   private isSyncing = false;
+  private hasPendingLocalChanges = false;
+  private isApplyingCloudMerge = false;
   private initialized = false;
 
   private listeners: Set<(state: SyncStateInfo) => void> = new Set();
@@ -71,8 +73,11 @@ export class CloudSyncManager {
 
     // 2. Listen for conversation updates (new messages, new chats, edits)
     convStore.subscribe(() => {
-      if (this.activeEmail && !this.isSyncing) {
-        this.schedulePush();
+      if (this.activeEmail && !this.isApplyingCloudMerge) {
+        this.hasPendingLocalChanges = true;
+        if (!this.isSyncing) {
+          this.schedulePush();
+        }
       }
     });
 
@@ -101,6 +106,29 @@ export class CloudSyncManager {
           this.checkCloudStatusAndMerge();
         }
       }, 30000);
+
+      // 5. Ensure pending deletions / pins / messages flush if the tab closes or refreshes immediately
+      const flushWithKeepalive = () => {
+        if (!this.activeEmail || !this.hasPendingLocalChanges) return;
+        try {
+          const allConvs = convStore.getAllConversations();
+          const deletedIds = convStore.getDeletedIds();
+          fetch('/api/sync/push', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: this.activeEmail,
+              conversations: allConvs,
+              deletedIds,
+            }),
+            keepalive: true,
+          }).catch(() => {});
+        } catch {
+          // Ignore best-effort unload flush errors
+        }
+      };
+      window.addEventListener('pagehide', flushWithKeepalive);
+      window.addEventListener('beforeunload', flushWithKeepalive);
     }
   }
 
@@ -112,6 +140,7 @@ export class CloudSyncManager {
 
     if (profile.provider === 'guest' || !rawEmail || !rawEmail.includes('@')) {
       this.activeEmail = null;
+      this.hasPendingLocalChanges = false;
       this.setSyncState('idle');
       return;
     }
@@ -141,6 +170,11 @@ export class CloudSyncManager {
       return { success: false, count: 0, error: 'Network offline.' };
     }
 
+    // Flush any pending local edits/replies BEFORE pulling so fresh local answers are never overwritten
+    if (this.hasPendingLocalChanges && targetEmail === this.activeEmail) {
+      await this.flushPendingPush();
+    }
+
     this.isSyncing = true;
     this.setSyncState('syncing');
 
@@ -153,7 +187,13 @@ export class CloudSyncManager {
       const data = await res.json();
       if (data.success && Array.isArray(data.conversations)) {
         const convStore = ConversationStore.getInstance();
-        const mergeResult = convStore.mergeCloudConversations(data.conversations);
+        this.isApplyingCloudMerge = true;
+        let mergeResult = { added: 0, updated: 0, total: 0 };
+        try {
+          mergeResult = convStore.mergeCloudConversations(data.conversations, false, data.deletedIds);
+        } finally {
+          this.isApplyingCloudMerge = false;
+        }
 
         this.lastSyncedAt = data.lastSyncedAt || Date.now();
         this.lastPulledAt = Date.now();
@@ -176,6 +216,9 @@ export class CloudSyncManager {
       return { success: false, count: 0, error: msg };
     } finally {
       this.isSyncing = false;
+      if (this.hasPendingLocalChanges) {
+        this.schedulePush();
+      }
     }
   }
 
@@ -188,10 +231,23 @@ export class CloudSyncManager {
     }
 
     this.pushDebounceTimer = setTimeout(() => {
+      this.pushDebounceTimer = null;
       this.pushToCloud().catch((err) => {
         console.warn('[CloudSync] Debounced push warning:', err);
       });
-    }, 1200);
+    }, 350);
+  }
+
+  /**
+   * Immediately flushes any pending debounced push to cloud
+   */
+  public async flushPendingPush(): Promise<boolean> {
+    if (this.pushDebounceTimer) {
+      clearTimeout(this.pushDebounceTimer);
+      this.pushDebounceTimer = null;
+    }
+    if (!this.activeEmail || this.isSyncing) return false;
+    return this.pushToCloud();
   }
 
   /**
@@ -204,12 +260,19 @@ export class CloudSyncManager {
       return false;
     }
 
+    if (this.pushDebounceTimer) {
+      clearTimeout(this.pushDebounceTimer);
+      this.pushDebounceTimer = null;
+    }
+
     this.isSyncing = true;
+    this.hasPendingLocalChanges = false;
     this.setSyncState('syncing');
 
     try {
       const convStore = ConversationStore.getInstance();
       const allConvs = convStore.getAllConversations();
+      const deletedIds = convStore.getDeletedIds();
 
       const res = await fetch('/api/sync/push', {
         method: 'POST',
@@ -217,6 +280,7 @@ export class CloudSyncManager {
         body: JSON.stringify({
           email: this.activeEmail,
           conversations: allConvs,
+          deletedIds,
         }),
       });
 
@@ -226,7 +290,20 @@ export class CloudSyncManager {
 
       const data = await res.json();
       if (data.success) {
+        if (data.deletedIds && typeof data.deletedIds === 'object') {
+          this.isApplyingCloudMerge = true;
+          try {
+            const removedLocally = convStore.mergeDeletedIds(data.deletedIds, true);
+            if (removedLocally > 0) {
+              // Trigger a clean store listener update for UI when server tombstones removed a stale local chat
+              convStore.mergeCloudConversations([], false, data.deletedIds);
+            }
+          } finally {
+            this.isApplyingCloudMerge = false;
+          }
+        }
         this.lastSyncedAt = data.lastSyncedAt || Date.now();
+        this.lastPulledAt = Math.max(this.lastPulledAt, this.lastSyncedAt || 0);
         this.lastError = null;
         this.setSyncState('synced');
         return true;
@@ -234,6 +311,7 @@ export class CloudSyncManager {
         throw new Error(data.error || 'Failed to push conversations.');
       }
     } catch (err) {
+      this.hasPendingLocalChanges = true;
       const msg = err instanceof Error ? err.message : String(err);
       this.lastError = msg;
       this.setSyncState('error');
@@ -241,15 +319,22 @@ export class CloudSyncManager {
       return false;
     } finally {
       this.isSyncing = false;
+      if (this.hasPendingLocalChanges && this.activeEmail) {
+        this.schedulePush();
+      }
     }
   }
 
   /**
-   * Checks server sync status; if remote has newer edits, pulls and merges them.
+   * Checks server sync status; if remote has newer edits, pushes pending local edits first then pulls & merges.
    */
   public async checkCloudStatusAndMerge(): Promise<void> {
     if (!this.activeEmail || this.isSyncing) return;
     if (typeof window !== 'undefined' && !navigator.onLine) return;
+
+    if (this.hasPendingLocalChanges || this.pushDebounceTimer) {
+      await this.flushPendingPush();
+    }
 
     try {
       const res = await fetch(`/api/sync/status?email=${encodeURIComponent(this.activeEmail)}`);
@@ -257,7 +342,7 @@ export class CloudSyncManager {
 
       const data = await res.json();
       if (data.exists && data.lastSyncedAt) {
-        // If remote has newer data than our last pull, pull and merge
+        // If remote has newer data than our last pull/push, pull and merge
         if (data.lastSyncedAt > this.lastPulledAt) {
           console.log('[CloudSync] Server has newer multi-device conversation updates. Syncing now...');
           await this.pullAndMerge(this.activeEmail);
