@@ -276,13 +276,16 @@ export class GeminiModelAdapter implements IModelAdapter {
             att.modality === 'voice_audio' ||
             att.modality === 'video' ||
             (att.modality === 'document' && att.mimeType === 'application/pdf');
+          const hasBinary = shouldSendBinary && typeof att.rawBase64 === 'string' && att.rawBase64.length > 0;
           return {
             id: att.id,
             name: att.name,
             modality: att.modality,
             mimeType: att.mimeType,
-            rawBase64: shouldSendBinary ? att.rawBase64 : undefined,
-            extractedText: att.extractedText,
+            rawBase64: hasBinary ? att.rawBase64 : undefined,
+            extractedText: hasBinary && att.extractedText
+              ? att.extractedText.slice(0, 1500)
+              : att.extractedText,
           };
         })
       : undefined;
@@ -350,28 +353,7 @@ export class GeminiModelAdapter implements IModelAdapter {
           signal: controller.signal,
         });
 
-        const emitSmoothly = async (
-          delta: string,
-          onStep: (piece: string) => void
-        ) => {
-          // In browser UI, break large multi-word chunks into small bit-by-bit pieces without lagging behind SSE
-          if (typeof window !== 'undefined' && delta.length > 18) {
-            const tokens = delta.match(/\S+\s*/g) || [delta];
-            const groupSize = Math.max(1, Math.ceil(tokens.length / 6));
-            for (let i = 0; i < tokens.length; i += groupSize) {
-              if (controller.signal.aborted) break;
-              const piece = tokens.slice(i, i + groupSize).join('');
-              onStep(piece);
-              if (i + groupSize < tokens.length) {
-                await new Promise((r) => setTimeout(r, 12));
-              }
-            }
-            return;
-          }
-          onStep(delta);
-        };
-
-        const processSseEventLine = async (line: string) => {
+        const processSseEventLine = (line: string) => {
           const trimmed = line.trim();
           if (!trimmed.startsWith('data:')) return;
           const jsonStr = trimmed.slice(5).trim();
@@ -412,29 +394,28 @@ export class GeminiModelAdapter implements IModelAdapter {
 
           if (typeof evt.thoughtChunk === 'string' && evt.thoughtChunk.length > 0) {
             if (evt.modelId) modelUsed = evt.modelId;
-            await emitSmoothly(evt.thoughtChunk, (piece) => {
-              fullThought += piece;
-              request.onStreamChunk?.({
-                thought: fullThought,
-                text: fullText,
-                isThinking: true,
-                modelId: modelUsed,
-              });
+            fullThought += evt.thoughtChunk;
+            request.onStreamChunk?.({
+              thought: fullThought,
+              text: fullText,
+              isThinking: true,
+              modelId: modelUsed,
             });
           }
 
           if (typeof evt.chunk === 'string' && evt.chunk.length > 0) {
             if (evt.modelId) modelUsed = evt.modelId;
-            await emitSmoothly(evt.chunk, (piece) => {
-              fullText += piece;
-              request.onStreamChunk?.({
+            fullText += evt.chunk;
+            if (request.onStreamChunk) {
+              request.onStreamChunk({
                 thought: fullThought || undefined,
                 text: fullText,
                 isThinking: false,
                 modelId: modelUsed,
               });
+            } else {
               request.onToken?.(fullText);
-            });
+            }
           }
 
           if (Array.isArray(evt.sources) && evt.sources.length > 0) {
@@ -473,12 +454,12 @@ export class GeminiModelAdapter implements IModelAdapter {
             buffer = lines.pop() || '';
 
             for (const line of lines) {
-              await processSseEventLine(line);
+              processSseEventLine(line);
             }
           }
 
           if (buffer.trim()) {
-            await processSseEventLine(buffer);
+            processSseEventLine(buffer);
           }
 
           if (fullText.trim().length > 0) {

@@ -24,14 +24,13 @@ import {
   ShieldCheck,
   ArrowRight,
   KeyRound,
+  Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js';
+import { AuthClient } from '../core/auth/AuthClient.js';
 import { CloudSyncManager, type SyncStateInfo } from '../core/sync/CloudSyncManager.js';
-import {
-  GlobalThemeManager,
-  type GlobalThemeId,
-} from '../core/theme/GlobalThemeManager.js';
-import { ThemeSelector } from './auth/ThemeSelector.js';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -45,11 +44,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   initialMode = 'overview',
 }) => {
   const accountManager = AccountManager.getInstance();
-  const themeManager = GlobalThemeManager.getInstance();
   const cloudSync = CloudSyncManager.getInstance();
 
   const [profile, setProfile] = useState<UserProfile>(accountManager.getProfile());
-  const [currentTheme, setCurrentTheme] = useState<GlobalThemeId>(themeManager.getTheme());
   const [syncState, setSyncState] = useState<SyncStateInfo>(() => cloudSync.getSyncState());
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [activeTab, setActiveTab] = useState<'guest' | 'email'>(
@@ -61,17 +58,21 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showChangePasswordBox, setShowChangePasswordBox] = useState(false);
+  const [currentPwdInput, setCurrentPwdInput] = useState('');
+  const [newPwdInput, setNewPwdInput] = useState('');
+  const [confirmPwdInput, setConfirmPwdInput] = useState('');
+  const [showPwdFields, setShowPwdFields] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
   useEffect(() => {
     const unsub = accountManager.subscribe(setProfile);
-    const unsubTheme = themeManager.subscribe(setCurrentTheme);
     const unsubSync = cloudSync.subscribe(setSyncState);
     return () => {
       unsub();
-      unsubTheme();
       unsubSync();
     };
-  }, [accountManager, themeManager, cloudSync]);
+  }, [accountManager, cloudSync]);
 
   useEffect(() => {
     if (initialMode === 'email') {
@@ -158,9 +159,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   };
 
   const handleLogoutToGuest = () => {
-    accountManager.logout();
-    setStatusMessage('Switched back to Public Guest mode.');
-    setTimeout(() => setStatusMessage(null), 1500);
+    onClose();
+    void AuthClient.getInstance().logout();
   };
 
   const handleForceSync = async () => {
@@ -177,6 +177,45 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       setErrorMessage(e instanceof Error ? e.message : 'Sync failed');
     } finally {
       setIsSyncingNow(false);
+    }
+  };
+
+  const handleOptionalPasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    if (!currentPwdInput) {
+      setErrorMessage('Please enter your current password.');
+      return;
+    }
+    if (newPwdInput.length < 4) {
+      setErrorMessage('New password must be at least 4 characters.');
+      return;
+    }
+    if (newPwdInput !== confirmPwdInput) {
+      setErrorMessage('New password and confirmation do not match.');
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      const res = await AuthClient.getInstance().changePassword(
+        newPwdInput,
+        confirmPwdInput,
+        currentPwdInput
+      );
+      if (!res.success) {
+        setErrorMessage(res.error || 'Could not update password.');
+        return;
+      }
+      setCurrentPwdInput('');
+      setNewPwdInput('');
+      setConfirmPwdInput('');
+      setShowChangePasswordBox(false);
+      setStatusMessage('Password updated successfully.');
+    } finally {
+      setIsUpdatingPassword(false);
     }
   };
 
@@ -230,19 +269,15 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </span>
             </div>
           </div>
-          {profile.provider !== 'guest' ? (
-            <button
-              onClick={handleLogoutToGuest}
-              className="px-2.5 py-1 rounded-lg bg-stone-300 dark:bg-[#222222] hover:bg-stone-400/60 dark:hover:bg-[#2c2c2c] text-stone-900 dark:text-stone-200 border border-stone-400/60 dark:border-stone-700 text-[11px] font-medium transition cursor-pointer"
-              title="Switch back to Public Guest"
-            >
-              Reset to Guest
-            </button>
-          ) : (
-            <span className="px-2 py-0.5 rounded bg-cyan-500/15 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 font-mono text-[10px] font-semibold">
-              Guest Active
-            </span>
-          )}
+          <button
+            type="button"
+            onClick={handleLogoutToGuest}
+            className="px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+            title="Sign out of M2 Intelligence AI"
+          >
+            <LogOut className="w-3 h-3" />
+            <span>Sign Out</span>
+          </button>
         </div>
 
         {/* Multi-Device Cloud Sync Card */}
@@ -449,6 +484,77 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               </div>
             </div>
           )}
+
+          {/* Optional Password Change (Account Settings) */}
+          <div className="pt-3 border-t border-stone-300 dark:border-stone-800 space-y-2.5">
+            <button
+              type="button"
+              id="account-toggle-password-change-btn"
+              onClick={() => {
+                setShowChangePasswordBox((prev) => !prev);
+                setErrorMessage(null);
+              }}
+              className="w-full py-2 px-3 rounded-xl bg-stone-300/65 hover:bg-stone-300 dark:bg-[#181818] dark:hover:bg-[#222222] border border-stone-400/60 dark:border-stone-700 text-xs font-semibold text-stone-800 dark:text-stone-200 flex items-center justify-between transition cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Change Password (Optional)</span>
+              </span>
+              <span className="text-[11px] text-stone-500">
+                {showChangePasswordBox ? 'Hide' : 'Update'}
+              </span>
+            </button>
+
+            {showChangePasswordBox && (
+              <form onSubmit={handleOptionalPasswordChange} className="space-y-2.5 p-3 rounded-xl bg-stone-300/45 dark:bg-[#181818] border border-stone-400/50 dark:border-stone-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-stone-700 dark:text-stone-300">
+                    Minimum 4 characters
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPwdFields((v) => !v)}
+                    className="text-[11px] text-stone-600 dark:text-stone-400 hover:text-stone-900 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {showPwdFields ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    <span>{showPwdFields ? 'Hide' : 'Show'}</span>
+                  </button>
+                </div>
+                <input
+                  id="account-current-password-input"
+                  type={showPwdFields ? 'text' : 'password'}
+                  value={currentPwdInput}
+                  onChange={(e) => setCurrentPwdInput(e.target.value)}
+                  placeholder="Current password"
+                  className="w-full px-3 py-2 rounded-lg bg-white/85 dark:bg-[#121212] border border-stone-400/60 dark:border-stone-700 text-xs text-stone-900 dark:text-stone-100"
+                />
+                <input
+                  id="account-new-password-input"
+                  type={showPwdFields ? 'text' : 'password'}
+                  value={newPwdInput}
+                  onChange={(e) => setNewPwdInput(e.target.value)}
+                  placeholder="New password (min 4 chars)"
+                  className="w-full px-3 py-2 rounded-lg bg-white/85 dark:bg-[#121212] border border-stone-400/60 dark:border-stone-700 text-xs text-stone-900 dark:text-stone-100"
+                />
+                <input
+                  id="account-confirm-password-input"
+                  type={showPwdFields ? 'text' : 'password'}
+                  value={confirmPwdInput}
+                  onChange={(e) => setConfirmPwdInput(e.target.value)}
+                  placeholder="Confirm new password"
+                  className="w-full px-3 py-2 rounded-lg bg-white/85 dark:bg-[#121212] border border-stone-400/60 dark:border-stone-700 text-xs text-stone-900 dark:text-stone-100"
+                />
+                <button
+                  id="account-save-password-btn"
+                  type="submit"
+                  disabled={isUpdatingPassword}
+                  className="w-full py-2 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                >
+                  {isUpdatingPassword ? 'Saving...' : 'Update Password'}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </div>

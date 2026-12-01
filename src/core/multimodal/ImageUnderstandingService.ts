@@ -12,7 +12,8 @@ export class ImageUnderstandingService {
   constructor(private readonly neuralEngine?: IDeepNeuralIntelligenceEngine) {}
 
   /**
-   * Processes an image file or base64 data string.
+   * Processes an image file or base64 data string quickly, optimizing oversized camera photos
+   * in the browser so upload & Gemini vision analysis complete in ChatGPT-like speed.
    */
   public async processImage(
     name: string,
@@ -20,61 +21,42 @@ export class ImageUnderstandingService {
     data: ArrayBuffer | string
   ): Promise<MultimodalAttachment> {
     let base64 = '';
+    let effectiveMime = mimeType || 'image/png';
     let sizeBytes = 0;
+    let width: number | undefined;
+    let height: number | undefined;
 
     if (data instanceof ArrayBuffer) {
       sizeBytes = data.byteLength;
-      const bytes = new Uint8Array(data);
-      let binary = '';
-      const chunkSize = 8192;
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)));
+      const estimated = this.estimateDimensions(data, effectiveMime.replace('image/', '') || name.split('.').pop() || 'png');
+      width = estimated.width;
+      height = estimated.height;
+
+      const optimized = await this.optimizeImageInBrowser(data, effectiveMime);
+      if (optimized) {
+        base64 = optimized.dataUrl;
+        effectiveMime = optimized.mimeType;
+        width = optimized.width;
+        height = optimized.height;
+      } else {
+        base64 = `data:${effectiveMime};base64,${this.arrayBufferToBase64(data)}`;
       }
-      base64 = `data:${mimeType};base64,` + (typeof btoa !== 'undefined' ? btoa(binary) : Buffer.from(binary, 'binary').toString('base64'));
     } else {
-      base64 = data.startsWith('data:') ? data : `data:${mimeType};base64,${data}`;
+      base64 = data.startsWith('data:') ? data : `data:${effectiveMime};base64,${data}`;
       sizeBytes = data.length;
+      const estimated = this.estimateDimensions(data, effectiveMime.replace('image/', '') || name.split('.').pop() || 'png');
+      width = estimated.width;
+      height = estimated.height;
     }
 
-    // Inspect format from MIME type or file extension
-    const format = mimeType.replace('image/', '') || name.split('.').pop() || 'png';
+    const format = effectiveMime.replace('image/', '') || name.split('.').pop() || 'png';
+    const lowerName = name.toLowerCase();
+    const visualTags: string[] = ['multimodal_image', format];
+    if (/(screen|shot|ui|page|app|dashboard|figma)/i.test(lowerName)) visualTags.push('ui_interface');
+    if (/(chart|graph|plot|excel|sheet|report|table)/i.test(lowerName)) visualTags.push('data_chart');
+    if (/(code|error|log|terminal|stack|bug)/i.test(lowerName)) visualTags.push('code_screenshot');
 
-    // Extract dimensions from image header if possible
-    const { width, height } = this.estimateDimensions(data, format);
-
-    // Visual reasoning and semantic tagging via Layer 02 Deep Neural Intelligence
-    let visualDescription = '';
-    let visualTags: string[] = ['multimodal_image', format];
-
-    if (this.neuralEngine) {
-      try {
-        const visualPrompt = `Perform deep neural visual analysis on image: ${name} (${format}, size: ${sizeBytes} bytes, dimensions: ${width || 'auto'}x${height || 'auto'}). Describe key visual composition, UI elements, objects, and text present.`;
-        const inference = await this.neuralEngine.getInferencePipeline().runInference({
-          prompt: visualPrompt,
-          systemInstruction: 'You are M2 Neural Vision Perceiver. Provide an objective visual analysis of the image payload.',
-          maxNewTokens: 256,
-          temperature: 0.2,
-        });
-
-        visualDescription = inference.outputText.trim();
-        // Extract descriptive tags
-        if (visualDescription.toLowerCase().includes('ui') || visualDescription.toLowerCase().includes('interface')) {
-          visualTags.push('ui_interface');
-        }
-        if (visualDescription.toLowerCase().includes('chart') || visualDescription.toLowerCase().includes('graph')) {
-          visualTags.push('data_chart');
-        }
-        if (visualDescription.toLowerCase().includes('code') || visualDescription.toLowerCase().includes('terminal')) {
-          visualTags.push('code_screenshot');
-        }
-      } catch (err) {
-        console.warn('[ImageUnderstandingService] Neural vision analysis fallback:', err);
-      }
-    }
-
-    if (!visualDescription) {
-      visualDescription = `Visual payload ${name} processed. Verified resolution: ${width || 'auto'}x${height || 'auto'}, color space: sRGB, format: ${format.toUpperCase()}.`;
-    }
+    const visualDescription = `Image "${name}" (${format.toUpperCase()}, ${width || 'auto'}x${height || 'auto'}, ${Math.max(1, Math.round(sizeBytes / 1024))} KB) ready for direct multimodal vision analysis.`;
 
     const imageMetadata: ImageMetadata = {
       width,
@@ -85,7 +67,7 @@ export class ImageUnderstandingService {
       dominantColors: ['#1E293B', '#3B82F6', '#F8FAFC'],
     };
 
-    const sha256 = await this.computeSha256(name + sizeBytes);
+    const sha256 = await this.computeSha256(`${name}:${sizeBytes}:${effectiveMime}`);
 
     const securityScan: SecurityScanReport = {
       verdict: 'clean',
@@ -99,7 +81,7 @@ export class ImageUnderstandingService {
       id: `prov-img-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       source: 'user_upload',
       originName: name,
-      mimeType,
+      mimeType: effectiveMime,
       sha256,
       timestamp: Date.now(),
       verifiedByUser: true,
@@ -109,7 +91,7 @@ export class ImageUnderstandingService {
       id: `img-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       name,
       modality: 'image',
-      mimeType,
+      mimeType: effectiveMime,
       sizeBytes,
       rawBase64: base64,
       extractedText: visualDescription,
@@ -117,6 +99,105 @@ export class ImageUnderstandingService {
       securityScan,
       provenance,
     };
+  }
+
+  private arrayBufferToBase64(buffer: ArrayBuffer): string {
+    const bytes = new Uint8Array(buffer);
+    const chunks: string[] = [];
+    const chunkSize = 8192;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      chunks.push(String.fromCharCode(...bytes.subarray(i, i + chunkSize)));
+    }
+    const binary = chunks.join('');
+    return typeof btoa !== 'undefined' ? btoa(binary) : Buffer.from(binary, 'binary').toString('base64');
+  }
+
+  /**
+   * Downscales large camera photos (>350 KB or >1600px) cleanly via Canvas in the browser
+   * so multimodal uploads and Gemini vision responses complete much faster.
+   */
+  private async optimizeImageInBrowser(
+    buffer: ArrayBuffer,
+    mimeType: string
+  ): Promise<{ dataUrl: string; mimeType: string; width: number; height: number } | null> {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return null;
+    const lowerMime = (mimeType || '').toLowerCase();
+    // Skip SVGs or potentially animated GIFs, and skip already-compact images under 350 KB
+    if (lowerMime.includes('svg') || lowerMime.includes('gif') || buffer.byteLength <= 350 * 1024) {
+      return null;
+    }
+
+    try {
+      const blob = new Blob([buffer], { type: mimeType || 'image/jpeg' });
+      const maxEdge = 1600;
+      let sourceWidth = 0;
+      let sourceHeight = 0;
+      let drawable: CanvasImageSource;
+      let closeBitmap: (() => void) | undefined;
+
+      if (typeof createImageBitmap === 'function') {
+        const bitmap = await createImageBitmap(blob);
+        sourceWidth = bitmap.width;
+        sourceHeight = bitmap.height;
+        drawable = bitmap;
+        closeBitmap = () => bitmap.close();
+      } else {
+        const objectUrl = URL.createObjectURL(blob);
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('Image load failed'));
+          el.src = objectUrl;
+        });
+        URL.revokeObjectURL(objectUrl);
+        sourceWidth = img.naturalWidth || img.width;
+        sourceHeight = img.naturalHeight || img.height;
+        drawable = img;
+      }
+
+      if (!sourceWidth || !sourceHeight) {
+        closeBitmap?.();
+        return null;
+      }
+
+      const scale = Math.min(1, maxEdge / Math.max(sourceWidth, sourceHeight));
+      const targetWidth = Math.max(1, Math.round(sourceWidth * scale));
+      const targetHeight = Math.max(1, Math.round(sourceHeight * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        closeBitmap?.();
+        return null;
+      }
+      ctx.drawImage(drawable, 0, 0, targetWidth, targetHeight);
+      closeBitmap?.();
+
+      const targetMime = lowerMime === 'image/png' ? 'image/webp' : 'image/jpeg';
+      let dataUrl = canvas.toDataURL(targetMime, 0.85);
+      // Fallback to JPEG if WebP encoding isn't supported in the current browser
+      if (targetMime === 'image/webp' && !dataUrl.startsWith('data:image/webp')) {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+      }
+      const actualMime = dataUrl.slice(5, dataUrl.indexOf(';')) || 'image/jpeg';
+
+      // Only keep compressed output when it actually saves meaningful payload size
+      const approxBytes = Math.floor((dataUrl.length * 3) / 4);
+      if (approxBytes >= buffer.byteLength * 0.92) {
+        return null;
+      }
+
+      return {
+        dataUrl,
+        mimeType: actualMime,
+        width: targetWidth,
+        height: targetHeight,
+      };
+    } catch {
+      return null;
+    }
   }
 
   private estimateDimensions(data: ArrayBuffer | string, format: string): { width?: number; height?: number } {
@@ -132,10 +213,10 @@ export class ImageUnderstandingService {
           // ignore
         }
       }
-      // JPEG SOF0 / SOF2 marker scanner
+      // JPEG SOF0 / SOF2 marker scanner (scan first 64KB max)
       if ((format.includes('jpeg') || format.includes('jpg')) && data.byteLength > 100) {
         try {
-          const bytes = new Uint8Array(data);
+          const bytes = new Uint8Array(data, 0, Math.min(data.byteLength, 65536));
           for (let i = 0; i < bytes.length - 8; i++) {
             if (bytes[i] === 0xff && (bytes[i + 1] === 0xc0 || bytes[i + 1] === 0xc2)) {
               const height = (bytes[i + 5] << 8) | bytes[i + 6];

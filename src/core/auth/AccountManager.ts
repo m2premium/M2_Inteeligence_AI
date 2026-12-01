@@ -335,6 +335,30 @@ export class AccountManager {
     return true;
   }
 
+  public bindAuthenticatedAccount(account: {
+    id: string;
+    username: string;
+    displayName: string;
+    email?: string;
+    role: UserRole;
+  }): UserProfile {
+    this.currentProfile = {
+      id: account.id,
+      name: account.displayName || account.username,
+      email: account.email,
+      role: account.role,
+      provider: 'email',
+      createdAt: this.currentProfile.createdAt || Date.now(),
+      lastLoginAt: Date.now(),
+      syncStatus: account.email ? 'synced' : 'local_only',
+      cloudBackupEnabled: Boolean(account.email),
+      tier: 'Free',
+    };
+    this.saveProfile();
+    this.syncWithIdentityManager(this.currentProfile);
+    return this.getProfile();
+  }
+
   public logout(): UserProfile {
     this.currentProfile = {
       id: `usr-guest-${Math.random().toString(36).slice(2, 8)}`,

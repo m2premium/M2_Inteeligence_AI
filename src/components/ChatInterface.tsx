@@ -35,8 +35,11 @@ import {
   StickyNote,
   Search,
   AlertTriangle,
+  MessageSquare,
+  Hammer,
 } from 'lucide-react';
-import { GeminiSparkleIcon } from './GeminiSparkleIcon.js';
+import { M2BrandEmblem } from './M2BrandEmblem.js';
+import { InChatAppBuilder } from './InChatAppBuilder.js';
 import type { ChatMessage, IChatUIEngine } from '../core/contracts/layers.js';
 import type {
   MultimodalAttachment,
@@ -51,7 +54,17 @@ import {
 import { DocumentProcessor } from '../core/multimodal/DocumentProcessor.js';
 import { ImageUnderstandingService } from '../core/multimodal/ImageUnderstandingService.js';
 import { PackageArchiveInspector } from '../core/multimodal/PackageArchiveInspector.js';
-import { ConversationStore, type SavedConversation } from '../core/chat/ConversationStore.js';
+import {
+  ConversationStore,
+  DEV_ENVIRONMENT_CONV_ID,
+  type SavedConversation,
+} from '../core/chat/ConversationStore.js';
+import { DevEnvironmentBus } from '../core/builder/DevEnvironmentBus.js';
+import {
+  M2ChatTaskExtractionEngine,
+  type StructuredTaskPackage,
+} from '../core/builder/M2ChatTaskExtractionEngine.js';
+import { UnifiedStudioEngine } from '../core/builder/UnifiedStudioEngine.js';
 import { CloudSyncManager } from '../core/sync/CloudSyncManager.js';
 import { NavigationDrawer } from './NavigationDrawer.js';
 import { VisualizationViewerModal } from './VisualizationViewerModal.js';
@@ -62,6 +75,7 @@ import { NotesSearchDrawer } from './NotesSearchDrawer.js';
 import { NotesSearchStore, MAX_NOTE_CHARS } from '../core/knowledge/NotesSearchStore.js';
 import { AccountManager } from '../core/auth/AccountManager.js';
 import { SettingsManager } from '../core/settings/SettingsManager.js';
+import { isDownloadIntent } from '../utils/chatFileExporter.js';
 import type { ActiveTab } from './Header.js';
 
 interface ChatInterfaceProps {
@@ -159,6 +173,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     exceedsLimit: boolean;
   } | null>(null);
   const [pastedNoteFeedback, setPastedNoteFeedback] = useState<string | null>(null);
+
+  // Embedded In-Chat Full App Development Environment state
+  const [isAppBuilderOpen, setIsAppBuilderOpen] = useState(false);
+  const [pendingCodeImport, setPendingCodeImport] = useState<{ code: string; language: string } | null>(null);
+  const [pendingTaskPackage, setPendingTaskPackage] = useState<StructuredTaskPackage | null>(null);
+  const [routerNotice, setRouterNotice] = useState<string | null>(null);
 
   // Edit user message state
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
@@ -387,7 +407,14 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     const unsub = convStore.subscribe(() => {
       const active = convStore.getActiveConversation();
       const switchedConversation = active.id !== activeConvIdRef.current;
-      setActiveConv(active);
+      setActiveConv((prev) =>
+        prev.id === active.id &&
+        prev.updatedAt === active.updatedAt &&
+        prev.title === active.title &&
+        prev.messages.length === active.messages.length
+          ? prev
+          : active
+      );
 
       const engineHistory = chatEngine.getConversationHistory();
       const engineStreaming = engineHistory.some((m) => m.metadata?.streaming === true);
@@ -449,7 +476,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     const hasLongChat = el.scrollHeight > el.clientHeight + 120;
     isNearBottomRef.current = distanceFromBottom <= 80;
-    setShowScrollToBottom(hasLongChat && distanceFromBottom > 120);
+    const nextShow = hasLongChat && distanceFromBottom > 120;
+    setShowScrollToBottom((prev) => (prev === nextShow ? prev : nextShow));
   };
 
   const scrollToBottom = () => {
@@ -510,67 +538,77 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    setIsStagingFile(true);
-    setUploadProgress(20);
-    const newAttachments: MultimodalAttachment[] = [];
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const name = file.name;
-      const type = file.type || 'application/octet-stream';
-      const lower = name.toLowerCase();
-
-      try {
-        setUploadProgress(40 + Math.round((i / files.length) * 40));
-        const buffer = await file.arrayBuffer();
-
-        if (lower.endsWith('.zip') || lower.endsWith('.m2pkg') || lower.endsWith('.tar') || lower.endsWith('.gz')) {
-          const inspection = await packageInspector.current.inspectAndHandoffPackage(name, buffer);
-          const richDigest = packageInspector.current.buildRichArchitectureDigest(inspection);
-          newAttachments.push({
-            id: `pkg-${Date.now()}-${i}`,
-            name,
-            modality: 'package_archive',
-            mimeType: type || 'application/zip',
-            sizeBytes: file.size,
-            extractedText: richDigest,
-            packageInspection: inspection,
-            securityScan: inspection.securityVerdict,
-            provenance: {
-              id: `prov-pkg-${Date.now()}`,
-              source: 'user_upload',
-              originName: name,
-              mimeType: type,
-              sha256: `sha256-${buffer.byteLength}`,
-              timestamp: Date.now(),
-              verifiedByUser: true,
-            },
-          });
-        } else if (type.startsWith('image/') || lower.match(/\.(png|jpe?g|webp|gif|svg|bmp)$/)) {
-          const img = await imageService.current.processImage(name, type || 'image/png', buffer);
-          newAttachments.push(img);
-        } else if (type.startsWith('video/') || lower.match(/\.(mp4|webm|mov|m4v|mkv|avi)$/)) {
-          const vid = await docProcessor.current.processMediaFile(name, type || 'video/mp4', buffer, 'video');
-          newAttachments.push(vid);
-        } else if (type.startsWith('audio/') || lower.match(/\.(mp3|wav|m4a|ogg|flac|aac|opus)$/)) {
-          const aud = await docProcessor.current.processMediaFile(name, type || 'audio/mpeg', buffer, 'audio');
-          newAttachments.push(aud);
-        } else {
-          const doc = await docProcessor.current.processDocument(name, type || 'text/plain', buffer);
-          newAttachments.push(doc);
-        }
-      } catch (err) {
-        console.error('Error processing attachment:', err);
-      }
-    }
-
-    setUploadProgress(100);
-    setTimeout(() => setUploadProgress(null), 500);
-    setStagedAttachments((prev) => [...prev, ...newAttachments]);
-    setIsStagingFile(false);
+    const fileList: File[] = Array.from(files);
     if (cameraInputRef.current) cameraInputRef.current.value = '';
     if (photoInputRef.current) photoInputRef.current.value = '';
     if (fileInputRef.current) fileInputRef.current.value = '';
+
+    setIsStagingFile(true);
+    setUploadProgress(25);
+    let completed = 0;
+
+    const processed = await Promise.all(
+      fileList.map(async (file: File, i: number): Promise<MultimodalAttachment | null> => {
+        const name = file.name;
+        const type = file.type || 'application/octet-stream';
+        const lower = name.toLowerCase();
+
+        try {
+          const buffer = await file.arrayBuffer();
+          let attachment: MultimodalAttachment;
+
+          if (lower.endsWith('.zip') || lower.endsWith('.m2pkg') || lower.endsWith('.tar') || lower.endsWith('.gz')) {
+            const inspection = await packageInspector.current.inspectAndHandoffPackage(name, buffer);
+            const richDigest = packageInspector.current.buildRichArchitectureDigest(inspection);
+            attachment = {
+              id: `pkg-${Date.now()}-${i}`,
+              name,
+              modality: 'package_archive',
+              mimeType: type || 'application/zip',
+              sizeBytes: file.size,
+              extractedText: richDigest,
+              packageInspection: inspection,
+              securityScan: inspection.securityVerdict,
+              provenance: {
+                id: `prov-pkg-${Date.now()}-${i}`,
+                source: 'user_upload',
+                originName: name,
+                mimeType: type,
+                sha256: `sha256-${buffer.byteLength}`,
+                timestamp: Date.now(),
+                verifiedByUser: true,
+              },
+            };
+          } else if (type.startsWith('image/') || lower.match(/\.(png|jpe?g|webp|gif|svg|bmp)$/)) {
+            attachment = await imageService.current.processImage(name, type || 'image/png', buffer);
+          } else if (type.startsWith('video/') || lower.match(/\.(mp4|webm|mov|m4v|mkv|avi)$/)) {
+            attachment = await docProcessor.current.processMediaFile(name, type || 'video/mp4', buffer, 'video');
+          } else if (type.startsWith('audio/') || lower.match(/\.(mp3|wav|m4a|ogg|flac|aac|opus)$/)) {
+            attachment = await docProcessor.current.processMediaFile(name, type || 'audio/mpeg', buffer, 'audio');
+          } else {
+            attachment = await docProcessor.current.processDocument(name, type || 'text/plain', buffer);
+          }
+
+          completed += 1;
+          setUploadProgress(30 + Math.round((completed / fileList.length) * 65));
+          return attachment;
+        } catch (err) {
+          console.error('Error processing attachment:', err);
+          completed += 1;
+          setUploadProgress(30 + Math.round((completed / fileList.length) * 65));
+          return null;
+        }
+      })
+    );
+
+    const newAttachments = processed.filter((item): item is MultimodalAttachment => item !== null);
+    setUploadProgress(100);
+    setTimeout(() => setUploadProgress(null), 220);
+    if (newAttachments.length > 0) {
+      setStagedAttachments((prev) => [...prev, ...newAttachments]);
+    }
+    setIsStagingFile(false);
+    textareaRef.current?.focus();
   };
 
   const handleTogglePlugin = (pluginId: string) => {
@@ -699,14 +737,146 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setActiveSpeechMsgId(null);
     setPastedNoteInfo(null);
     setPastedNoteFeedback(null);
+    setRouterNotice(null);
     isNearBottomRef.current = true;
     setShowScrollToBottom(false);
 
     const textToSend =
       promptText.trim() ||
       (attachmentsToSend.length > 0
-        ? 'Analyze these attached files thoroughly, explain what they contain (including modules, architecture, rules, data, audio/video/image details), and remember them in permanent knowledge.'
+        ? 'Analyze the attached file(s) clearly and concisely: summarize what they contain, highlight key data, code, text, or visual details, and point out anything important.'
         : '');
+
+    const projects = UnifiedStudioEngine.getProjects();
+    const activeProject = UnifiedStudioEngine.getActiveProject();
+    const intentResult =
+      attachmentsToSend.length === 0
+        ? M2ChatTaskExtractionEngine.classifyConversationIntent(textToSend, {
+            projects,
+            activeProject,
+            hasStagedTask: Boolean(pendingTaskPackage),
+          })
+        : null;
+
+    // J. PAUSE_OR_RESUME: Pause saves verified checkpoint without executing; Resume restores project checkpoint
+    if (intentResult?.intent === 'PAUSE_OR_RESUME' && intentResult.pauseOrResumeAction === 'pause') {
+      const targetProjId = intentResult.matchedProjectId || activeProject?.id;
+      if (targetProjId) {
+        const paused = UnifiedStudioEngine.savePauseCheckpoint(
+          targetProjId,
+          `Paused via Chat: ${textToSend.slice(0, 80)}`,
+          pendingTaskPackage?.taskTitle
+        );
+        if (paused) {
+          setRouterNotice(`Checkpoint saved for ${paused.name} (v${paused.version}).`);
+        }
+      } else {
+        setRouterNotice('Progress context preserved in Chat.');
+      }
+    } else if (intentResult?.intent === 'PAUSE_OR_RESUME' && intentResult.pauseOrResumeAction === 'resume') {
+      const targetProjId = intentResult.matchedProjectId || activeProject?.id || projects[0]?.id;
+      if (targetProjId) {
+        const resumed = UnifiedStudioEngine.resumeProjectCheckpoint(targetProjId);
+        if (resumed.project) {
+          setInput('');
+          setStagedAttachments([]);
+          convStore.setReturnChatId(activeConv.id);
+          convStore.selectConversation(DEV_ENVIRONMENT_CONV_ID);
+          return;
+        }
+      }
+    }
+
+    // D / E. Record REQUIREMENT or USER_DECISION provenance cleanly without auto-executing
+    if (
+      intentResult &&
+      (intentResult.intent === 'DECISION' || intentResult.intent === 'REQUIREMENT') &&
+      intentResult.provenanceToRecord
+    ) {
+      const targetProjId = intentResult.matchedProjectId || activeProject?.id;
+      if (targetProjId) {
+        const updatedProj = UnifiedStudioEngine.recordTrackedItem(targetProjId, {
+          text: textToSend,
+          provenance: intentResult.provenanceToRecord,
+          sourceChatId: activeConv.id,
+        });
+        if (updatedProj) {
+          setRouterNotice(
+            intentResult.intent === 'DECISION'
+              ? `Approved decision recorded in ${updatedProj.name}.`
+              : `Requirement saved to ${updatedProj.name}.`
+          );
+        }
+      }
+    }
+
+    // K. Direct Project Selection switch
+    if (intentResult?.intent === 'PROJECT_SELECTION') {
+      setInput('');
+      setStagedAttachments([]);
+      if (intentResult.matchedProjectId) {
+        UnifiedStudioEngine.setActiveProjectId(intentResult.matchedProjectId);
+      } else {
+        UnifiedStudioEngine.setActiveProjectId(null);
+      }
+      convStore.setReturnChatId(activeConv.id);
+      convStore.selectConversation(DEV_ENVIRONMENT_CONV_ID);
+      return;
+    }
+
+    // I / L / M. Explicit Send-to-Dev / Execute / Deploy / Finalize Routing -> Structured TaskPackage Transfer
+    if (
+      intentResult &&
+      (intentResult.intent === 'EXECUTION_REQUEST' ||
+        intentResult.intent === 'DEPLOYMENT_REQUEST' ||
+        intentResult.intent === 'FINALIZATION_REQUEST')
+    ) {
+      const extracted =
+        pendingTaskPackage && intentResult.intent === 'EXECUTION_REQUEST'
+          ? pendingTaskPackage
+          : M2ChatTaskExtractionEngine.extractTaskPackage({
+              messages,
+              focusedContent:
+                intentResult.intent === 'EXECUTION_REQUEST' &&
+                /^(?:execute|run\s+it|send\s+(?:this\s+)?to\s+dev)/i.test(textToSend)
+                  ? undefined
+                  : textToSend,
+              activeProject,
+              projects,
+            });
+      setInput('');
+      setStagedAttachments([]);
+      setPendingTaskPackage(null);
+      routeTaskPackageToDevEnv(extracted);
+      return;
+    }
+
+    // Track actionable feature/bug/dev tasks quietly as an optional Task Package card (never raw transcript)
+    if (
+      intentResult &&
+      (intentResult.intent === 'FEATURE_REQUEST' ||
+        intentResult.intent === 'BUG_FIX' ||
+        intentResult.intent === 'DEVELOPMENT_TASK')
+    ) {
+      const nextPkg = M2ChatTaskExtractionEngine.extractTaskPackage({
+        messages: [
+          ...messages,
+          { id: `tmp-${Date.now()}`, role: 'user', content: textToSend, timestamp: Date.now() },
+        ],
+        focusedContent: textToSend,
+        activeProject,
+        projects,
+      });
+      setPendingTaskPackage(nextPkg);
+    } else if (
+      intentResult?.intent === 'CASUAL_CONVERSATION' ||
+      intentResult?.intent === 'DISCUSSION' ||
+      intentResult?.intent === 'PLANNING'
+    ) {
+      // Never convert casual chat, discussions, or exploratory planning into a task card or CMD
+      setPendingTaskPackage(null);
+    }
+
     setInput('');
     setStagedAttachments([]);
     isProcessingRef.current = true;
@@ -715,8 +885,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       attachmentsToSend.length > 0
         ? {
             stage: 'INPUT',
-            stageDescription: 'Analyzing attachments...',
-            progressPercent: 20,
+            stageDescription: `Analyzing ${attachmentsToSend.length === 1 ? attachmentsToSend[0].name : `${attachmentsToSend.length} attachments`}...`,
+            progressPercent: 40,
             activeComponent: 'MultimodalInterface',
             timestamp: Date.now(),
           }
@@ -856,8 +1026,122 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     }
   };
 
+  const isDevEnvWorkspace = convStore.isDevelopmentEnvironment(activeConv.id);
+
+  const handleOpenDevEnvironment = () => {
+    setIsAttachMenuOpen(false);
+    if (!convStore.isDevelopmentEnvironment(activeConv.id)) {
+      convStore.setReturnChatId(activeConv.id);
+    }
+    convStore.selectConversation(DEV_ENVIRONMENT_CONV_ID);
+  };
+
+  const routeTaskPackageToDevEnv = (taskPackage: StructuredTaskPackage) => {
+    setIsAttachMenuOpen(false);
+    const sourceId = convStore.isDevelopmentEnvironment(activeConv.id)
+      ? convStore.getReturnChatId()
+      : activeConv.id;
+    const sourceConv = convStore.getAllConversations().find((c) => c.id === sourceId);
+    const sourceTitle = sourceConv?.title || convStore.getReturnChatTitle();
+    convStore.setReturnChatId(sourceId);
+
+    // Ensure target project routing respects project isolation & ambiguity rules
+    if (taskPackage.projectResolution === 'resolved' && taskPackage.projectId) {
+      UnifiedStudioEngine.setActiveProjectId(taskPackage.projectId);
+      UnifiedStudioEngine.updateProject(taskPackage.projectId, (cur) => ({
+        ...cur,
+        currentTask: {
+          taskId: taskPackage.taskId,
+          title: taskPackage.taskTitle,
+          executionMode: taskPackage.executionMode,
+          objective: taskPackage.objective,
+          status: 'staged',
+          updatedAt: Date.now(),
+        },
+        pendingWork: Array.from(new Set([taskPackage.taskTitle, ...(cur.pendingWork || [])])).slice(0, 15),
+      }));
+    } else {
+      UnifiedStudioEngine.setActiveProjectId(null);
+    }
+
+    DevEnvironmentBus.pushTaskPackage({
+      sourceChatId: sourceId,
+      sourceChatTitle: sourceTitle,
+      taskPackage,
+    });
+    convStore.selectConversation(DEV_ENVIRONMENT_CONV_ID);
+  };
+
+  const pushToDevelopmentEnvironment = (payload: {
+    title: string;
+    content: string;
+    language?: string;
+  }) => {
+    const taskPackage = M2ChatTaskExtractionEngine.extractTaskPackage({
+      messages,
+      focusedContent: payload.content,
+      titleHint: payload.title,
+      explicitLanguage: payload.language,
+      activeProject: UnifiedStudioEngine.getActiveProject(),
+      projects: UnifiedStudioEngine.getProjects(),
+    });
+    routeTaskPackageToDevEnv(taskPackage);
+  };
+
+  const handleGoBackFromDevEnvironment = () => {
+    const retId = convStore.getReturnChatId();
+    const retConv = convStore.selectConversation(retId);
+    if (retConv) {
+      activeConvIdRef.current = retConv.id;
+      setActiveConv(retConv);
+      if (typeof (chatEngine as any).loadConversation === 'function') {
+        (chatEngine as any).loadConversation(retConv.messages);
+      }
+      setMessages(retConv.messages);
+    }
+  };
+
+  if (isDevEnvWorkspace) {
+    const returnChat = convStore
+      .getAllConversations()
+      .find((c) => c.id === convStore.getReturnChatId());
+    return (
+      <div className="m2-chat-root flex flex-col flex-1 h-full min-h-0 w-full bg-[#e9edf3] dark:bg-[#141923] overflow-hidden transition-colors relative">
+        <InChatAppBuilder
+          isOpen
+          embeddedAsWorkspace
+          returnChatTitle={convStore.getReturnChatTitle()}
+          onGoBackToChat={handleGoBackFromDevEnvironment}
+          onClose={handleGoBackFromDevEnvironment}
+          chatMessages={returnChat?.messages || []}
+          pendingCodeImport={pendingCodeImport}
+          onConsumePendingCodeImport={() => setPendingCodeImport(null)}
+          onPostSummaryToChat={(summaryText) => {
+            handleGoBackFromDevEnvironment();
+            setTimeout(() => {
+              void sendPrompt(summaryText);
+            }, 60);
+          }}
+        />
+
+        {!onOpenNav && (
+          <NavigationDrawer
+            isOpen={isDrawerOpen}
+            onClose={() => setIsDrawerOpen(false)}
+            onSelectConversation={handleSelectConversation}
+            onNewChat={handleNewChat}
+            onOpenNotes={() => openNotesWorkspace(input.trim() ? input : undefined)}
+            currentConversationId={activeConv.id}
+            activeTab={activeTab}
+            onTabChange={onTabChange}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 w-full bg-white dark:bg-[#212121] overflow-hidden transition-colors relative">
+    <div className="m2-chat-root flex flex-col flex-1 h-full min-h-0 w-full bg-white dark:bg-[#212121] overflow-hidden transition-colors relative">
       {/* Message Stream Wrapper (anchors bottom-right scroll-to-bottom button cleanly above composer) */}
       <div className="relative flex-1 min-h-0 flex flex-col">
         <div
@@ -868,8 +1152,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center px-4 py-8 space-y-7 max-w-2xl mx-auto">
             <div className="space-y-2.5">
-              <div className="w-11 h-11 mx-auto rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200/80 dark:border-stone-700 flex items-center justify-center">
-                <GeminiSparkleIcon className="w-6 h-6" />
+              <div className="mx-auto flex items-center justify-center">
+                <M2BrandEmblem size="lg" />
               </div>
               <h2 className="text-2xl sm:text-3xl font-semibold text-stone-900 dark:text-stone-100 tracking-tight">
                 What can I help with?
@@ -919,6 +1203,25 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               ))}
             </div>
 
+            <button
+              type="button"
+              id="btn-empty-open-app-builder"
+              onClick={handleOpenDevEnvironment}
+              className="w-full p-3.5 text-left rounded-2xl border border-[#bfd0e6] dark:border-[#2a384d] bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] hover:opacity-95 transition cursor-pointer flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <span className="font-bold block text-stone-950 dark:text-white text-sm">
+                  Open Development Environment (CMD · JSON · Code → Preview &amp; ZIP)
+                </span>
+                <span className="text-xs text-stone-700 dark:text-stone-300 block truncate mt-0.5">
+                  Push any chat, CMD, JSON, or code to build, preview &amp; return to chat anytime
+                </span>
+              </div>
+              <span className="w-9 h-9 rounded-xl bg-stone-950 dark:bg-white text-white dark:text-stone-950 flex items-center justify-center shrink-0">
+                <Hammer className="w-4 h-4" />
+              </span>
+            </button>
+
             {/* Subtle Account / Guest Session Link Bar */}
             <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-stone-700 dark:text-stone-300 bg-stone-200/90 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 px-3.5 py-1.5 rounded-full mx-auto">
               <span className="inline-flex items-center gap-1.5">
@@ -941,10 +1244,15 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           </div>
         )}
 
-        {messages.map((msg) => {
+        {messages.map((msg, msgIdx) => {
           const isUser = msg.role === 'user';
           const isStreaming = Boolean(msg.metadata?.streaming);
           const isEditing = editingMsgId === msg.id;
+          const prevUserMsg =
+            !isUser && msgIdx > 0 && messages[msgIdx - 1]?.role === 'user'
+              ? messages[msgIdx - 1]
+              : undefined;
+          const userAskedDownload = Boolean(prevUserMsg && isDownloadIntent(prevUserMsg.content));
 
           return (
             <div
@@ -954,8 +1262,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               }`}
             >
               {!isUser && (
-                <div className="w-7 h-7 rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 flex items-center justify-center shrink-0 mt-1">
-                  <GeminiSparkleIcon className="w-4 h-4 shrink-0" />
+                <div className="shrink-0 mt-1">
+                  <M2BrandEmblem size="sm" />
                 </div>
               )}
 
@@ -963,9 +1271,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 className={`min-w-0 ${
                   isUser
                     ? isEditing
-                      ? 'w-full max-w-2xl bg-stone-300/75 dark:bg-[#141414] rounded-2xl p-3.5 border border-stone-400/70 dark:border-stone-700/80'
-                      : 'max-w-[85%] sm:max-w-[75%] bg-stone-300/75 dark:bg-[#141414] border border-stone-400/50 dark:border-stone-700/60 rounded-3xl px-4 py-3 text-stone-900 dark:text-stone-100'
-                    : 'flex-1 max-w-full pt-0.5'
+                      ? 'm2-user-bubble w-full max-w-2xl bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] rounded-2xl p-3.5 border border-[#bfd0e6] dark:border-[#2a384d] text-stone-900 dark:text-stone-100'
+                      : 'm2-user-bubble max-w-[85%] sm:max-w-[75%] break-words [overflow-wrap:anywhere] overflow-x-hidden bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] border border-[#bfd0e6] dark:border-[#2a384d] rounded-3xl px-4 py-3 text-stone-900 dark:text-stone-100 shadow-xs'
+                    : 'flex-1 min-w-0 max-w-full overflow-x-hidden pt-0.5'
                 }`}
               >
                 {msg.attachments && msg.attachments.length > 0 && (
@@ -1060,7 +1368,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                       value={editingContent}
                       onChange={(e) => setEditingContent(e.target.value)}
                       rows={3}
-                      className="w-full bg-stone-200 dark:bg-[#1a1a1a] border border-stone-400/70 dark:border-stone-700 rounded-xl p-2.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-500 resize-none"
+                      className="w-full bg-[#eef2f8] dark:bg-[#111722] border border-[#bfd0e6] dark:border-[#2a384d] rounded-xl p-2.5 text-sm font-semibold text-stone-950 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-[#7ca2d6] resize-none"
                     />
                     <div className="flex justify-end gap-2">
                       <button
@@ -1092,9 +1400,29 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     isStreaming={isStreaming}
                     isInterrupted={Boolean(msg.metadata?.interrupted)}
                     errorNotice={msg.metadata?.errorNotice}
+                    showDownloadLinks={userAskedDownload}
+                    downloadTitleHint={prevUserMsg?.content || activeConv.title}
                     onExpandVisualization={(type, content, title) =>
                       setZoomModal({ isOpen: true, type, content, title })
                     }
+                    onOpenInAppBuilder={
+                      !isUser
+                        ? (code, language) => {
+                            pushToDevelopmentEnvironment({
+                              title: `${language.toUpperCase()} Module`,
+                              content: code,
+                              language,
+                            });
+                          }
+                        : undefined
+                    }
+                    onSendToDevEnv={(content, language, titleHint) => {
+                      pushToDevelopmentEnvironment({
+                        title: titleHint || activeConv.title,
+                        content,
+                        language,
+                      });
+                    }}
                     onRetry={() => handleRegenerateMessage(msg)}
                     onSpeak={!isUser ? () => handleToggleSpeak(msg.id, msg.content) : undefined}
                     isSpeaking={activeSpeechMsgId === msg.id}
@@ -1116,8 +1444,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         {/* Waiting / Thinking Indicator before first streamed token arrives */}
         {isProcessing && !messages.some((m) => m.metadata?.streaming === true) && (
           <div className="flex items-center gap-3 max-w-3xl mx-auto w-full">
-            <div className="w-7 h-7 rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 flex items-center justify-center shrink-0">
-              <GeminiSparkleIcon className="w-4 h-4 animate-pulse" />
+            <div className="shrink-0">
+              <M2BrandEmblem size="sm" animate />
             </div>
             <div className="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
               <span className="w-2.5 h-2.5 rounded-full bg-stone-400 dark:bg-stone-500 animate-pulse" />
@@ -1146,7 +1474,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
       {/* Upload Progress Bar */}
       {uploadProgress !== null && (
-        <div className="w-full max-w-3xl mx-auto px-4">
+        <div className="w-full px-2 sm:px-4 md:px-5">
           <div className="w-full bg-stone-200 dark:bg-stone-800 h-1 rounded-full overflow-hidden">
             <div
               className="bg-stone-800 dark:bg-stone-200 h-1 transition-all duration-200"
@@ -1156,9 +1484,59 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         </div>
       )}
 
-      {/* Centered ChatGPT-Style Floating Composer */}
-      <div className="px-3 sm:px-6 pb-3 sm:pb-5 pt-1 bg-white dark:bg-[#212121] shrink-0">
-        <div className="max-w-3xl mx-auto space-y-2">
+      {/* Full-Width Edge-to-Edge Composer Matching Header Width */}
+      <div className="m2-composer-wrap w-full border-t-[2.5px] border-black px-1.5 sm:px-3 md:px-4 pb-2.5 sm:pb-4 pt-1.5 bg-white dark:bg-[#212121] shrink-0">
+        <div className="w-full space-y-2">
+          {routerNotice && (
+            <div className="flex items-center justify-between gap-2 text-xs bg-[#e8eff8] dark:bg-[#192334] border border-[#bfd0e6] dark:border-[#2e3e57] rounded-xl px-3 py-2 text-stone-900 dark:text-stone-100 font-medium">
+              <span className="truncate">{routerNotice}</span>
+              <button
+                type="button"
+                onClick={() => setRouterNotice(null)}
+                className="p-0.5 hover:opacity-75 cursor-pointer shrink-0"
+                aria-label="Dismiss notice"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {pendingTaskPackage && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#dfe6f2] dark:bg-[#1a2333] border border-[#7ca2d6] dark:border-[#3c5980] rounded-xl px-3.5 py-2.5 text-stone-950 dark:text-stone-100">
+              <div className="min-w-0 flex-1">
+                <div className="font-bold truncate">
+                  {pendingTaskPackage.taskTitle}
+                </div>
+                <div className="text-[11px] text-stone-600 dark:text-stone-300 truncate">
+                  {pendingTaskPackage.projectName} · {pendingTaskPackage.executionMode.replace(/_/g, ' ')}
+                  {pendingTaskPackage.existingImplementation.reuseExisting ? ' · Reuse existing' : ''}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  id="btn-send-extracted-task"
+                  onClick={() => {
+                    const pkg = pendingTaskPackage;
+                    setPendingTaskPackage(null);
+                    routeTaskPackageToDevEnv(pkg);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-stone-950 dark:bg-white text-white dark:text-stone-950 font-semibold hover:opacity-90 cursor-pointer"
+                >
+                  Send to Dev Env
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingTaskPackage(null)}
+                  className="p-1 rounded-lg hover:bg-stone-300/60 dark:hover:bg-stone-700/60 cursor-pointer"
+                  aria-label="Dismiss task card"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {voiceError && (
             <div className="flex items-center justify-between text-xs text-rose-600 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-xl px-3 py-2">
               <span>{voiceError}</span>
@@ -1278,7 +1656,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
           <form
             onSubmit={handleSend}
-            className="rounded-3xl border border-stone-400/70 dark:border-stone-700/80 bg-stone-300/75 dark:bg-[#141414] px-3 py-2 shadow-sm focus-within:border-stone-500 dark:focus-within:border-stone-500 transition-colors relative"
+            className="m2-composer-surface w-full rounded-2xl sm:rounded-3xl border border-[#bfd0e6] dark:border-[#2a384d] bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] px-3 py-2 shadow-sm focus-within:border-[#7ca2d6] dark:focus-within:border-[#4b6b94] transition-colors relative"
           >
             {/* Camera, Photos, and Broad File + Multi-Language Source Code Inputs */}
             <input
@@ -1309,6 +1687,18 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               accept="image/*,audio/*,video/*,application/pdf,.doc,.docx,.odt,.xls,.xlsx,.xlsm,.ods,.csv,.tsv,.ppt,.pptx,.md,.txt,.json,.zip,.m2pkg,.tar,.gz,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.java,.kt,.kts,.swift,.c,.cpp,.cc,.h,.hpp,.cs,.go,.rs,.rb,.php,.html,.htm,.css,.scss,.sql,.sh,.bash,.dart,.sol,.yaml,.yml,.toml,.xml"
             />
 
+            {/* Active Chat Name inside Typing Box */}
+            <div
+              onClick={() => textareaRef.current?.focus()}
+              className="flex items-center gap-1.5 px-2 pt-0.5 pb-1 mb-0.5 border-b border-[#c2d1e5]/80 dark:border-[#2a384d]/80 min-w-0 select-none cursor-text text-xs font-extrabold tracking-tight text-stone-950 dark:text-white leading-tight"
+              title={`Active chat: ${activeConv.title}`}
+            >
+              <MessageSquare className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
+              <span id="composer-active-chat-title" className="truncate">
+                {activeConv.title}
+              </span>
+            </div>
+
             <textarea
               ref={textareaRef}
               id="input-chat-prompt"
@@ -1337,7 +1727,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   : 'Message M2 Intelligence AI...'
               }
               disabled={isTranscribing}
-              className="w-full bg-transparent px-2 py-1.5 text-[15px] text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden resize-none max-h-[180px] leading-relaxed select-text"
+              className="w-full bg-transparent px-2 py-1.5 text-[15px] font-semibold text-stone-950 dark:text-white placeholder:font-extrabold placeholder:tracking-tight placeholder:text-stone-950/85 dark:placeholder:text-white/85 focus:outline-hidden resize-none max-h-[180px] leading-relaxed select-text"
             />
 
             <div className="flex items-center justify-between pt-1">
@@ -1357,7 +1747,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   className={`w-9 h-9 rounded-full transition cursor-pointer inline-flex items-center justify-center shrink-0 border ${
                     isAttachMenuOpen
                       ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-200 dark:text-stone-950 dark:border-stone-200'
-                      : 'bg-stone-200/90 dark:bg-[#222222] text-stone-800 dark:text-stone-200 border-stone-400/60 dark:border-stone-700/80 hover:bg-stone-300 dark:hover:bg-[#2c2c2c]'
+                      : 'bg-[#e8edf5]/90 dark:bg-[#1e2634] text-stone-800 dark:text-stone-200 border-[#bac9de] dark:border-[#2f3d52] hover:bg-[#dce5f2] dark:hover:bg-[#263142]'
                   } disabled:opacity-50`}
                   title="Attach files, plugins, or reasoning mode"
                   aria-label="Open attachment and tools menu"
@@ -1368,6 +1758,18 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                       isAttachMenuOpen ? 'rotate-45' : ''
                     }`}
                   />
+                </button>
+
+                {/* Embedded Development Environment Trigger */}
+                <button
+                  type="button"
+                  id="btn-composer-app-builder"
+                  onClick={handleOpenDevEnvironment}
+                  className="h-9 px-2.5 rounded-full bg-[#e8edf5]/90 dark:bg-[#1e2634] text-stone-900 dark:text-stone-100 border border-[#bac9de] dark:border-[#2f3d52] hover:bg-[#dce5f2] dark:hover:bg-[#263142] transition cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold shrink-0 whitespace-nowrap"
+                  title="Open Development Environment (Push chat, CMD, JSON, Code & Preview)"
+                >
+                  <Hammer className="w-3.5 h-3.5 shrink-0" />
+                  <span>Dev Env</span>
                 </button>
 
                 {/* Active Think Harder Pill */}
@@ -1515,6 +1917,50 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                             </span>
                           </div>
                         </button>
+
+                        <button
+                          type="button"
+                          role="menuitem"
+                          id="btn-menu-app-builder"
+                          onClick={handleOpenDevEnvironment}
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                        >
+                          <span className="w-8 h-8 rounded-full bg-stone-900 dark:bg-stone-100 flex items-center justify-center shrink-0">
+                            <Hammer className="w-4 h-4 text-white dark:text-stone-900" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="text-[14px] font-medium block">Development Environment</span>
+                            <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
+                              CMD, JSON, Code Execution &amp; Preview
+                            </span>
+                          </div>
+                        </button>
+
+                        {messages.length > 0 && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            id="btn-menu-push-chat-dev-env"
+                            onClick={() => {
+                              pushToDevelopmentEnvironment({
+                                title: activeConv.title,
+                                content: '',
+                                language: 'markdown',
+                              });
+                            }}
+                            className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                          >
+                            <span className="w-8 h-8 rounded-full bg-sky-700 text-white flex items-center justify-center shrink-0">
+                              <Hammer className="w-4 h-4" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[14px] font-medium block">Push Chat to Dev Env</span>
+                              <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
+                                Send this conversation to develop &amp; preview
+                              </span>
+                            </div>
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <div className="space-y-1">
@@ -1779,6 +2225,21 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         onInsertToComposer={(text) => {
           setInput((prev) => (prev.trim() ? `${prev}\n\n${text}` : text));
           setTimeout(() => textareaRef.current?.focus(), 40);
+        }}
+      />
+
+      {/* Full-Spectrum In-Chat App Development Environment (Never Leaves Chat Area) */}
+      <InChatAppBuilder
+        isOpen={isAppBuilderOpen}
+        returnChatTitle={activeConv.title}
+        onGoBackToChat={() => setIsAppBuilderOpen(false)}
+        onClose={() => setIsAppBuilderOpen(false)}
+        chatMessages={messages}
+        pendingCodeImport={pendingCodeImport}
+        onConsumePendingCodeImport={() => setPendingCodeImport(null)}
+        onPostSummaryToChat={(summaryText) => {
+          setIsAppBuilderOpen(false);
+          void sendPrompt(summaryText);
         }}
       />
     </div>

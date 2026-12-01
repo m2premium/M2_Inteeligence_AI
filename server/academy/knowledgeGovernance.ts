@@ -15,6 +15,7 @@ import {
   HAUSA_DIALECTS,
   HAUSA_GRAMMAR_MODULES,
   HAUSA_LEXICON,
+  HAUSA_NATURAL_CONVERSATION_GUIDE,
   HAUSA_SCRIPTS,
   LANGUAGE_EXERCISES,
 } from './languageAcademy.js';
@@ -35,6 +36,13 @@ import {
   searchHealthKnowledge,
   type HealthDomainCategory,
 } from './healthMedicalKnowledge.js';
+import {
+  buildSoftwareAcademyPromptAddon,
+  searchSoftwareKnowledge,
+  SOFTWARE_PATTERNS_CATALOG,
+  SOFTWARE_PLATFORM_GUIDES,
+  type SoftwarePlatformId,
+} from './softwareDevelopmentKnowledge.js';
 import type {
   AcademyDomain,
   AcademySearchHit,
@@ -247,6 +255,44 @@ export function searchUniversalAcademy(query: string, domainFilter?: AcademyDoma
     }
   }
 
+  if (!domainFilter || domainFilter === 'software') {
+    const swRes = searchSoftwareKnowledge(query);
+    for (const g of swRes.guides) {
+      const score = query
+        ? Math.max(
+            2,
+            scoreMatch(
+              query,
+              `${g.title} ${g.hausaTitle} ${g.summaryEn} ${g.summaryHa} ${g.primaryLanguagesAndStacks.join(' ')}`
+            )
+          )
+        : 1;
+      hits.push({
+        domain: 'software',
+        id: g.id,
+        title: g.title,
+        subtitle: `Software & App Dev · ${g.hausaTitle}`,
+        summary: `${g.summaryEn} (${g.summaryHa})`,
+        provenance: g.provenance,
+        relevanceScore: score + 2,
+      });
+    }
+    for (const p of swRes.patterns.slice(0, query ? 8 : 4)) {
+      const score = query
+        ? Math.max(1, scoreMatch(query, `${p.title} ${p.language} ${p.purposeEn} ${p.purposeHa}`))
+        : 1;
+      hits.push({
+        domain: 'software',
+        id: p.id,
+        title: `${p.language}: ${p.title}`,
+        subtitle: p.architectureFlow,
+        summary: `${p.purposeEn} (${p.purposeHa})`,
+        provenance: SOFTWARE_PLATFORM_GUIDES[0].provenance,
+        relevanceScore: score,
+      });
+    }
+  }
+
   return hits.sort((a, b) => b.relevanceScore - a.relevanceScore).slice(0, 26);
 }
 
@@ -378,9 +424,12 @@ export function buildAcademyContextAddon(prompt: string): string {
   if (!q) return '';
   const blocks: string[] = [];
 
-  if (/\b(hausa|boko|ajami|sakkwatanci|kananci|zazzaganci|katsinanci|ɓ|ɗ|ƙ|ƴ|iso\s*639|glottolog|dialect|grammar)\b/i.test(q)) {
+  if (/\b(hausa|boko|ajami|sakkwatanci|kananci|zazzaganci|katsinanci|ɓ|ɗ|ƙ|ƴ|iso\s*639|glottolog|dialect|grammar|ina|yaya|menene|minene|yawwa|yauwa|sannu|nagode|madalla|turanci)\b/i.test(q)) {
     blocks.push(
-      `UNIVERSAL LANGUAGE ACADEMY (HAUSA PRIORITY): Maintain accurate Boko hooked letters (ɓ, ɗ, ƙ, ƴ) and TAM aspectual gender agreement ("Ni ce M2", fem "ta/tana", masc "ya/yana"). Disclose transparently when quoting regional Sakkwatanci vs Standard Kananci forms or approximate Ajami manuscripts.`
+      `UNIVERSAL LANGUAGE ACADEMY (NATIVE HAUSA CONVERSATIONAL FLUENCY):
+- Sound like a warm, fluent native Northern Nigerian Hausa woman ("Ni ce M2 Intelligence AI", fem "ta/tana", proper Boko hooked letters ɓ, ɗ, ƙ, ƴ).
+- NEVER translate stiff English AI clichés word-for-word (avoid "Ina farin cikin taimaka maka", "Wannan tambaya ce mai kyau", "Bugu da ƙari, yana da muhimmanci a lura") and NEVER start with or say "To madalla" / "To, madalla".
+- Always open/acknowledge with "Ok Master" (or "Ok M2 my Master" when something special or important comes up), and use natural spoken connectors ("Yauwa", "Wato...", "Bari mu duba...", "Ka ga yadda abin yake...", "Kar ka/ki damu", "Ko ba haka ba?") and seamless technical code-switching ("duba error ɗin", "a cikin settings") so the conversation flows naturally.`
     );
   }
 
@@ -410,6 +459,11 @@ export function buildAcademyContextAddon(prompt: string): string {
     blocks.push(healthAddon);
   }
 
+  const softwareAddon = buildSoftwareAcademyPromptAddon(q);
+  if (softwareAddon) {
+    blocks.push(softwareAddon);
+  }
+
   return blocks.length > 0 ? `\n\n${blocks.join('\n\n')}` : '';
 }
 
@@ -420,7 +474,7 @@ export function createAcademyRouter(): express.Router {
     const store = loadUpdatesStore();
     return res.json({
       success: true,
-      academyVersion: '1.2.0',
+      academyVersion: '1.3.0',
       counts: {
         hausaDialects: HAUSA_DIALECTS.length,
         hausaGrammarModules: HAUSA_GRAMMAR_MODULES.length,
@@ -433,10 +487,13 @@ export function createAcademyRouter(): express.Router {
         excelFormulas: EXCEL_FORMULAS_CATALOG.length,
         healthModules: HEALTH_KNOWLEDGE_MODULES.length,
         immunizationEntries: IMMUNIZATION_SCHEDULE_CATALOG.length,
+        softwareGuides: SOFTWARE_PLATFORM_GUIDES.length,
+        softwarePatterns: SOFTWARE_PATTERNS_CATALOG.length,
         knowledgeUpdateProposals: store.proposals.length,
       },
       highlights: [
         'Hausa Priority Mastery (Kananci, Sakkwatanci, Katsinanci, Zazzaganci, Hadejiyanci + Boko/Ajami)',
+        'Principal Software & Multi-Platform App Engineering (Web, Android, iOS, Flutter/RN, Backend/DB, Desktop/Embedded & AI/DevOps)',
         '8 Technical & Engineering Domains (A–H) with mandatory PPE/LOTO warnings',
         'Nigeria 1999 CFRN (1st–5th Alterations) + Global Comparative Constitutional Library',
         `Complete Microsoft Office Suite (${EXCEL_FORMULAS_CATALOG.length}+ Excel Formulas, Word, PowerPoint, Outlook, Access, OneNote & Microsoft 365)`,
@@ -453,6 +510,7 @@ export function createAcademyRouter(): express.Router {
       scripts: HAUSA_SCRIPTS,
       grammarModules: HAUSA_GRAMMAR_MODULES,
       lexicon: HAUSA_LEXICON,
+      naturalConversationGuide: HAUSA_NATURAL_CONVERSATION_GUIDE,
       exercises: LANGUAGE_EXERCISES.map(({ correctAnswer: _hidden, ...rest }) => rest),
       globalCatalog: GLOBAL_LANGUAGE_CATALOG,
     });
@@ -542,6 +600,31 @@ export function createAcademyRouter(): express.Router {
     });
   });
 
+  router.get('/software', (req, res) => {
+    const platformRaw = typeof req.query.platform === 'string' ? req.query.platform.trim().toLowerCase() : '';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const allowedPlatforms = new Set<SoftwarePlatformId>([
+      'web',
+      'android',
+      'ios',
+      'cross_platform',
+      'backend_db',
+      'desktop_embedded',
+      'ai_devops_security',
+    ]);
+    const platformFilter = allowedPlatforms.has(platformRaw as SoftwarePlatformId)
+      ? (platformRaw as SoftwarePlatformId)
+      : undefined;
+    const { guides, patterns } = searchSoftwareKnowledge(q, platformFilter);
+    return res.json({
+      success: true,
+      totalGuides: SOFTWARE_PLATFORM_GUIDES.length,
+      totalPatterns: SOFTWARE_PATTERNS_CATALOG.length,
+      guides,
+      patterns,
+    });
+  });
+
   router.get('/search', (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const domainRaw = typeof req.query.domain === 'string' ? req.query.domain.trim().toLowerCase() : '';
@@ -550,7 +633,8 @@ export function createAcademyRouter(): express.Router {
       domainRaw === 'technical' ||
       domainRaw === 'law' ||
       domainRaw === 'office' ||
-      domainRaw === 'health'
+      domainRaw === 'health' ||
+      domainRaw === 'software'
         ? (domainRaw as AcademyDomain)
         : undefined;
     const hits = searchUniversalAcademy(q, domainFilter);
@@ -581,7 +665,8 @@ export function createAcademyRouter(): express.Router {
         domain !== 'technical' &&
         domain !== 'law' &&
         domain !== 'office' &&
-        domain !== 'health') ||
+        domain !== 'health' &&
+        domain !== 'software') ||
       typeof targetId !== 'string' ||
       !targetId.trim() ||
       typeof content !== 'string' ||
@@ -589,7 +674,7 @@ export function createAcademyRouter(): express.Router {
     ) {
       return res.status(400).json({
         success: false,
-        error: 'Valid domain (language|technical|law|office|health), targetId, and content (>=10 chars) are required.',
+        error: 'Valid domain (language|technical|law|office|health|software), targetId, and content (>=10 chars) are required.',
       });
     }
     const proposal = proposeKnowledgeUpdate({

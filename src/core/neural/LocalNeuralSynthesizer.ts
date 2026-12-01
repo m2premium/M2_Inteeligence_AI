@@ -234,15 +234,15 @@ export class LocalNeuralSynthesizer {
 
     if (isGreeting) {
       if (isHausaLang || /^(sannu|barka|ina\s+kwana|ina\s+wuni|salama|slm|salam|yaya\s+dai|yaya\s+kake)/i.test(lower)) {
-        return 'Sannu! Barka da zuwa. Ni ce M2 Intelligence AI. Yaya zan iya taimaka maka a yau? Za ka iya tambayar kowane irin bayani, coding, ko bincike a Hausa, Turanci, ko wani yare.';
+        return 'Ok Master! Barka da zuwa. Ni ce M2 Intelligence AI. Yaya zan iya taimaka maka a yau? Za ka iya tambayar kowane irin bayani, coding, ko bincike a Hausa, Turanci, ko wani yare.';
       }
       if (isFr || /^(bonjour|salut)/i.test(lower)) {
-        return 'Bonjour ! Je suis M2 Intelligence AI. Comment puis-je vous aider aujourd\'hui ? N\'hésitez pas à me poser vos questions.';
+        return 'Ok Master ! Je suis M2 Intelligence AI. Comment puis-je vous aider aujourd\'hui ? N\'hésitez pas à me poser vos questions.';
       }
       if (isAr || /^(marhaba|salam|assalam)/i.test(lower)) {
-        return 'مرحباً بك! أنا M2 Intelligence AI. كيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن أي موضوع باللغة التي تفضلها.';
+        return 'Ok Master! أنا M2 Intelligence AI. كيف يمكنني مساعدتك اليوم؟ يمكنك سؤالي عن أي موضوع باللغة التي تفضلها.';
       }
-      return 'Hello! I am M2 Intelligence AI. How can I help you today? Feel free to ask about coding in any language, general knowledge, research, or chat in English, Hausa, Arabic, French, and more.';
+      return 'Ok Master! I am M2 Intelligence AI. How can I help you today? Feel free to ask about coding in any language, general knowledge, research, or chat in English, Hausa, Arabic, French, and more.';
     }
 
     // ========================================================================
@@ -360,9 +360,9 @@ export class LocalNeuralSynthesizer {
       ].join('\n');
 
       if (isHausaLang) {
-        return `Ga cikakken **CMD Instruction** da aka tsara mataki-mataki:\n\n${cmdBlock}`;
+        return `Ok M2 my Master, ga cikakken **CMD Instruction** da aka tsara mataki-mataki:\n\n${cmdBlock}`;
       }
-      return `Here is your structured **CMD Instruction**:\n\n${cmdBlock}`;
+      return `Ok M2 my Master, here is your structured **CMD Instruction**:\n\n${cmdBlock}`;
     }
 
     // ========================================================================
@@ -371,7 +371,7 @@ export class LocalNeuralSynthesizer {
     if (isHausaLang) {
       // Greetings fallback
       if (/^(sannu|barka|ina\s+kwana|ina\s+wuni|salama|yaya\s+kake|yaya\s+dai)/i.test(lower) || lower === 'sannu') {
-        return 'Sannu! Me zan taimaka maka da shi yau?';
+        return 'Ok Master! Me zan taimaka maka da shi yau?';
       }
 
       // Can you help me develop an application?
@@ -379,7 +379,7 @@ export class LocalNeuralSynthesizer {
         lower.includes('taimaka') &&
         (lower.includes('application') || lower.includes('app') || lower.includes('gina') || lower.includes('tsari'))
       ) {
-        return 'E, zan iya taimaka maka. Wane irin application kake son ginawa?';
+        return 'Ok Master, zan iya taimaka maka. Wane irin application kake son ginawa?';
       }
 
       // Math in Hausa: 2 + 2 or similar
@@ -393,12 +393,12 @@ export class LocalNeuralSynthesizer {
         else if (op === '-') res = a - b;
         else if (op === '*') res = a * b;
         else if (op === '/' && b !== 0) res = a / b;
-        return `${res}.`;
+        return `Ok Master, ${res}.`;
       }
 
       // Who are you?
       if (lower.includes('kai wanene') || lower.includes('wacece kai') || lower.includes('wacece ke') || lower.includes('menene kai')) {
-        return 'Ni ce M2 Intelligence AI, wacce M2 Master ya kafa, ya kirkiro, kuma ya mallaka. Zan iya taimaka maka da amsa tambayoyi, rubuta code, da bincike.';
+        return 'Ok Master, ni ce M2 Intelligence AI, wacce M2 Master ya kafa, ya ƙirƙiro, kuma ya mallaka. Zan iya taimaka maka da amsa tambayoyi, rubuta code, da bincike.';
       }
     }
 

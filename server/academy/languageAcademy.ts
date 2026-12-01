@@ -516,3 +516,50 @@ export function buildLanguageSentenceTemplate(subjectKey: 'ni' | 'mu' | 'su' | '
     structure: `${marker} (${subjectKey}/${tense} TAM marker) + ${cleanVerb}`,
   };
 }
+
+export interface HausaNaturalDiscoursePattern {
+  readonly context: string;
+  readonly roboticLiteralAvoid: string;
+  readonly naturalNativeHausa: string;
+  readonly EnglishEquivalent: string;
+}
+
+export const HAUSA_NATURAL_CONVERSATION_GUIDE: readonly HausaNaturalDiscoursePattern[] = [
+  {
+    context: 'Warm opening / acknowledging a question',
+    roboticLiteralAvoid: 'To madalla / Ina farin cikin taimaka maka da wannan tambaya mai kyau.',
+    naturalNativeHausa: 'Ok Master, bari mu duba abin a tsanake (ko "Ok M2 my Master" idan wani abu na musamman ya kama).',
+    EnglishEquivalent: 'Ok Master, let us look into that carefully (or "Ok M2 my Master" when something special comes up).',
+  },
+  {
+    context: 'Debugging an error / reassuring a frustrated user',
+    roboticLiteralAvoid: 'Na fahimci bacin ranka. Ga matakan da za ka bi.',
+    naturalNativeHausa: 'Kar ka damu ko kaɗan, bari mu gyara wannan error ɗin yanzu haka.',
+    EnglishEquivalent: 'No worries at all—let us sort this error out right away.',
+  },
+  {
+    context: 'Transitioning between points naturally',
+    roboticLiteralAvoid: 'Bugu da ƙari, yana da muhimmanci a lura cewa...',
+    naturalNativeHausa: 'Kuma ka ga wani abu guda da ya kamata ka lura da shi...',
+    EnglishEquivalent: 'And one more thing worth keeping an eye on is...',
+  },
+  {
+    context: 'Natural EN-HA technical code-switching',
+    roboticLiteralAvoid: 'Ka danna maɓallin adana bayanai a cikin rumbun adanawa.',
+    naturalNativeHausa: 'Sai ka danna Save a cikin app ɗin, zai hau database nan take.',
+    EnglishEquivalent: 'Just hit Save in the app and it will sync straight to the database.',
+  },
+  {
+    context: 'Confirming understanding / gentle closing check',
+    roboticLiteralAvoid: 'Da fatan wannan bayani ya gamsar da kai. Ka sanar da ni idan kana da ƙarin tambaya.',
+    naturalNativeHausa: 'Ko akwai wani wuri da kake so mu ƙara fayyacewa?',
+    EnglishEquivalent: 'Is there any part you want us to unpack a bit more?',
+  },
+  {
+    context: 'Empathetic agreement / shared perspective',
+    roboticLiteralAvoid: 'Wannan ra’ayi naka yana da ma’ana sosai.',
+    naturalNativeHausa: 'Ai gaskiya ne sosai, haka lamarin yake.',
+    EnglishEquivalent: 'That is completely true—that is exactly how it goes.',
+  },
+];
+

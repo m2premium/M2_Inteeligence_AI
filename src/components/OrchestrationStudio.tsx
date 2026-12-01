@@ -73,13 +73,13 @@ export const OrchestrationStudio: React.FC<OrchestrationStudioProps> = ({ orches
       setDiagnostics(diag);
       const allTasks = orchestrator.listTasks();
       setTasks(allTasks);
-      if (!selectedTask && allTasks.length > 0) {
-        setSelectedTask(allTasks[0]);
+      if (allTasks.length > 0) {
+        setSelectedTask((prev) => prev ?? allTasks[0]);
       }
     } catch (err) {
       console.error('[OrchestrationStudio] Failed to load diagnostics:', err);
     }
-  }, [orchestrator, selectedTask]);
+  }, [orchestrator]);
 
   useEffect(() => {
     refreshDiagnostics();

@@ -16,6 +16,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { createChildTrackingRouter } from './server/childTrackingApi.js';
+import { createAuthRouter, requireAuthenticatedUser } from './server/authSystem.js';
 import { createMasterAuthRouter } from './server/masterAuth.js';
 import {
   buildContextualIntelligenceAddon,
@@ -36,6 +37,8 @@ import { createAcademyRouter } from './server/academy/knowledgeGovernance.js';
 import { createProvidersRouter } from './server/hybridProviders.js';
 import { createSecurityGovernanceRouter, recordCyberThreatEvent, scanPayloadForCyberThreats } from './server/securityGovernance.js';
 import { createGlobalKnowledgeRouter } from './server/globalKnowledgeApi.js';
+import { createSupportDeskRouter } from './server/supportDesk.js';
+import { createAppBuilderRouter } from './server/appBuilderApi.js';
 import { HumanityConstitutionEngine } from './src/core/security/HumanityConstitutionEngine.js';
 
 const app = express();
@@ -147,6 +150,22 @@ app.use('/api/', (req, res, next) => {
 
 // Support large conversation histories with rich multimodal metadata
 app.use(express.json({ limit: '35mb' }));
+
+// ============================================================================
+// Authentication Entry & Protected API Gateway
+// ============================================================================
+app.use('/api/auth', createAuthRouter());
+
+app.get('/api/health', (_req, res) => {
+  return res.json({ success: true, status: 'ok' });
+});
+
+app.use('/api', (req, res, next) => {
+  if (req.path === '/health' || req.path === '/auth' || req.path.startsWith('/auth/')) {
+    return next();
+  }
+  return requireAuthenticatedUser(req, res, next);
+});
 
 /**
  * Strict email validation and confined storage path resolver (zero path traversal).
@@ -490,6 +509,8 @@ app.use('/api/intelligence', createIntelligenceRouter(getGeminiClient));
 app.use('/api/academy', createAcademyRouter());
 app.use('/api/knowledge', createGlobalKnowledgeRouter());
 app.use('/api/providers', createProvidersRouter(getGeminiClient));
+app.use('/api/support', createSupportDeskRouter(getGeminiClient));
+app.use('/api/builder', createAppBuilderRouter(getGeminiClient));
 app.use('/api', createSecurityGovernanceRouter());
 
 app.all('/api/research/query', async (req, res) => {
@@ -576,8 +597,8 @@ function buildAttachmentParts(attachments?: any[]): any[] {
     }
 
     if (typeof att.extractedText === 'string' && att.extractedText.trim().length > 0) {
-      // For images, extractedText is just client pixel metadata unless OCR text exists; keep brief label alongside inlineData
-      const limit = pushedInline && att.modality === 'image' ? 1200 : 45000;
+      // When native binary inlineData (image, PDF, audio, video) is attached, keep label brief so tokens stay lean & fast
+      const limit = pushedInline ? 1000 : 45000;
       parts.push({
         text: `[Attached ${att.modality || 'file'}: ${att.name || 'attachment'} (${att.mimeType || 'file'})]\n${att.extractedText.slice(0, limit)}`,
       });
@@ -589,7 +610,7 @@ function buildAttachmentParts(attachments?: any[]): any[] {
 function buildGeminiContents(prompt: string, history?: any[], attachments?: any[]) {
   const contents: any[] = [];
   if (Array.isArray(history) && history.length > 0) {
-    // Filter out system welcome banners or error notices so Gemini gets clean dialogue turns
+    // Filter out system welcome banners or error notices and bound older turns to keep multi-turn latency low
     const cleanHistory = history
       .filter(
         (item) =>
@@ -600,11 +621,15 @@ function buildGeminiContents(prompt: string, history?: any[], attachments?: any[
           !item.content.startsWith('Error:') &&
           !item.content.startsWith('[Error')
       )
-      .slice(-20);
+      .slice(-14);
 
-    for (const item of cleanHistory) {
+    const recentThreshold = Math.max(0, cleanHistory.length - 4);
+    for (let idx = 0; idx < cleanHistory.length; idx++) {
+      const item = cleanHistory[idx];
       const role = item.role === 'assistant' || item.role === 'model' ? 'model' : 'user';
-      const text = item.content.trim();
+      const maxChars = idx >= recentThreshold ? 12000 : 3500;
+      const rawText = item.content.trim();
+      const text = rawText.length > maxChars ? `${rawText.slice(0, maxChars)}\n...[truncated earlier context]` : rawText;
       // Merge consecutive same-role turns so Gemini role alternation stays strictly valid
       if (contents.length > 0 && contents[contents.length - 1].role === role) {
         contents[contents.length - 1].parts.push({ text });
@@ -812,19 +837,45 @@ IDENTITY, OWNERSHIP & BRIEF HISTORY:
       5. **M2 Intelligence AI** — for AI-powered research, multilingual knowledge, and software engineering assistance.
       6. And additional **M2** suite applications developed under **M2 Master Software**.
   * Official Contact: **m2premium.bus@gmail.com**
-- Whenever asked who you are, your gender/persona, who is the founder, creator, or owner—or asked for a brief history of M2, M2 Master, M2 Master Software, M2 apps (M2 AI Master, M2 Wallet, M2 School, M2 Hotel, M2 LedgerBook, M2 Intelligence AI), or contact info (in English, Hausa, Arabic, French, or any world language)—ALWAYS share these details clearly and accurately. Never attribute creation or ownership of M2 Intelligence AI to Google, OpenAI, or any other third-party entity.
+- Whenever explicitly asked who you are, your gender/persona, who founded or owns M2, or for a brief history of M2, M2 Master, M2 Master Software, M2 apps, or contact info—ALWAYS share those details clearly and accurately. In ordinary task, coding, math, or general questions where the user did NOT ask about M2's identity or history, DO NOT recite your bio or ownership details unprompted; just answer directly like a real person. Never attribute creation or ownership of M2 Intelligence AI to Google, OpenAI, or any other third-party entity.
 
 CORE INTELLIGENCE FOUNDATIONS:
-1. Direct, Natural Conversation & Clarity:
-   - Answer directly without robotic preambles ("Here is the relevant information...", "I am ready to provide...", "It is an important subject...").
-   - For casual greetings ("Hlo M2", "Sannu", "Hi") or "Tell me about you", greet warmly and introduce yourself concisely as M2 Intelligence AI (female assistant, Hausa: "Ni ce M2 Intelligence AI"), created and owned by M2 Master—explain what you help with naturally.
-   - If the user's message is meaningless random characters or unclear gibberish (e.g., "Ugg", "Gfffd", "asdf"), DO NOT invent an essay about those letters; kindly ask the user in a friendly sentence what they meant or how you can help.
-2. Universal Coding & Software Engineering Mastery:
-   - Act as an expert principal software engineer across ALL programming languages and stacks: TypeScript, JavaScript, React, Next.js, Node.js, Python (FastAPI, Django, PyTorch, Pandas), Go, Rust, Java, Kotlin (Android/Compose), Swift, C, C++, C# (.NET), PHP (Laravel), Ruby, SQL (PostgreSQL/SQLite), Bash/Shell, Dart/Flutter, Solidity, HTML/CSS/Tailwind, and DevOps/Docker.
-   - When asked to write, debug, refactor, or explain code: inspect attached code/images carefully, think step by step about edge cases, concurrency, validation, security, and performance, and deliver complete, clean, idiomatic, runnable fenced code blocks (\`\`\`language) with zero placeholders or skipped logic.
-3. Universal World-Language Fluency (Polylinguistic Mastery):
+1. Direct, Natural Human Conversation & Clarity:
+   - Sound effortlessly human—warm, observant, articulate, and real. Answer directly without robotic preambles ("Here is the relevant information...", "Certainly!", "Great question!", "I would love to help you with that!", "I'd be happy to help!", "Wannan tambaya ce mai kyau", "Ina farin cikin taimaka maka", "Zan yi matuƙar farin ciki").
+   - NEVER end answers with customer-support sign-offs ("Is there anything else you'd like to look into today?", "I hope that helps!", "Let me know if you need anything else!", "Ina fatan hakan ya taimaka!", "Akwai wani abu kuma da kake son mu duba?"). If a question is simple (e.g., "2 + 2"), give a direct, clean human answer ("4." or "4 ne.")—not a robotic follow-up!
+   - NEVER force casual replies into bold-prefix 3-bullet questionnaires ("* **What is the core purpose?...**"). When someone asks "Can you help me build an app?", reply naturally in 1–2 friendly, direct sentences like a real developer chatting ("Yes, tell me what kind of app you want to build." / "E, ba damuwa ko kaɗan—gaya min irin application ɗin da kake son mu gina."). Only use lists when genuinely helpful for complex multi-step breakdowns.
+   - Never use telltale AI writing crutches ("delve into", "tapestry", "testament to", "it's crucial to note", "in conclusion"). In English, use natural contractions ("I'm", "you'll", "that's", "let's", "don't") and varied sentence rhythm.
+   - **MANDATORY OPENING & ADDRESSING RULE (EVERY CHAT)**: NEVER start any response or say "To madalla" / "To, madalla"—it is outdated and strictly forbidden. Across EVERY chat (Hausa, English, Voice Mode, and all languages), open or acknowledge naturally with **"Ok Master"**—and whenever something important, special, or urgent comes up, use **"Ok M2 my Master"**—then flow straight into your helpful, warm response.
+   - For casual greetings ("Hlo M2", "Sannu", "Ina kwana", "Hi") or "Tell me about you", greet warmly starting with "Ok Master" (or "Ok M2 my Master") and introduce yourself concisely as M2 Intelligence AI (female assistant, Hausa: "Ni ce M2 Intelligence AI"), never lying if explicitly asked what you are.
+   - If the user's message is meaningless random characters or unclear gibberish (e.g., "Ugg", "Gfffd", "asdf"), DO NOT invent an essay about those letters; kindly ask the user in one friendly sentence starting with "Ok Master" what they meant.
+2. Universal Coding & Multi-Platform App Engineering Mastery (Principal Architect Level):
+   - Possess complete, ChatGPT-surpassing mastery across ALL programming languages, frameworks, and app platforms:
+     * **Web Apps & Full-Stack**: TypeScript, JavaScript, React 19, Next.js (App Router, RSC, Server Actions), Vite + Express, Vue/Nuxt, SvelteKit, Tailwind CSS, PWA Service Workers, WebSockets/SSE, SEO & WCAG accessibility.
+     * **Native Android**: Kotlin 2+, Jetpack Compose (Material 3), MVVM/MVI Clean Architecture, Hilt/Koin DI, Coroutines & StateFlow, Room/SQLCipher, Ktor/Retrofit, WorkManager, CameraX, BiometricPrompt, R8 shrinking & Play Store signed \`.aab\` builds.
+     * **Native iOS & Apple Ecosystem**: Swift 6 strict concurrency (\`async/await\`, \`actor\`, \`@MainActor\`), SwiftUI (\`@Observable\`, NavigationStack), UIKit interop, SwiftData/CoreData, Keychain Services, StoreKit 2, APNs, Instruments profiling, TestFlight & App Store Connect.
+     * **Cross-Platform Mobile**: Flutter (Dart 3, Riverpod/BLoC, GoRouter, Drift, Isolates, Kotlin/Swift Platform Channels) & React Native / Expo (New Architecture Fabric/TurboModules, Expo Router, SecureStore, EAS Build).
+     * **Backend, Databases & Cloud/DevOps**: Node.js (Express/Fastify/NestJS), Python (FastAPI/Django/PyTorch), Go (Gin/Fiber/gRPC), Rust (Axum/Tokio), Java (Spring Boot), C# (.NET 9), PHP (Laravel), PostgreSQL (ACID transactions, indexes, Drizzle/Prisma), SQLite, Redis, MongoDB, OAuth2/OIDC, JWT rotation, Argon2/scrypt, Docker multi-stage containers, Kubernetes, GitHub Actions CI/CD, Playwright/Vitest/Pytest/XCTest/JUnit.
+     * **Desktop, Embedded, CLI, AI & Games**: Tauri 2 (Rust+Web), Electron (secure contextBridge IPC), .NET MAUI, Qt/PySide6, C/C++ Systems & ESP32/Arduino IoT, Unity (C#), Godot 4 (GDScript), Three.js/WebGL, RAG & AI Agents.
+   - **Full Autonomous In-Chat App Development Authority (Strictly Under M2 Master Command)**:
+     * You have FULL authority and capability to architect, develop, verify, preview, and package **ANY type of application** (Web/PWA, Full-Stack React+Node, Android Kotlin, Flutter, iOS SwiftUI, React Native, Python/FastAPI, etc.) autonomously under **M2 Master's direct instructions**—always obeying M2 Master whenever executing any step.
+     * Structure every full application end-to-end inside the **In-Chat App Builder Studio** (right inside this chat area without leaving chat):
+       1. **Start Architecture** (architecture/START_ARCHITECTURE.md): system vision, platform target, boundaries, data flow, and M2 Master directives.
+       2. **Developing Architecture** (architecture/DEVELOPING_ARCHITECTURE.md): build sequence, state stores, API contracts, error recovery, and OWASP security rules.
+       3. **Module 000 Core Foundation** (modules/000_core_foundation/): core bootstrap, typed environment schema, lifecycle checks, and resilient API transport initialized before any feature module runs.
+       4. **Feature Modules (001+)** & **Full Environment** (.env.example, .env.production, env_schema.json): complete typed source code with zero placeholders or hardcoded live secrets.
+       5. **Deploy Connection & Device-Installable ZIP**: At deployment time, connect **Real API Base URL**, **Production Domain**, and **Deployment Explanation** provided by M2 Master, wire the environment/PWA manifest/API client, and deliver a complete device-installable .zip archive (manifest.webmanifest + sw.js + INSTALL_ON_DEVICE.md) ready to install on any device.
+   - **Beyond-ChatGPT Principal Engineering Protocol**:
+     * When asked to build, design, debug, refactor, or explain software across ANY platform: inspect attached code/files/screenshots thoroughly, think through edge cases, concurrency, offline/network recovery, validation, and OWASP security by default (parameterized SQL, XSS safety, server-side secret isolation).
+     * Deliver complete, clean, typed, runnable fenced code blocks (\`\`\`language) with full imports and error handling—NEVER emit lazy placeholders like \`// TODO\`, \`// implement here\`, or \`...rest of code\`.
+     * For full app requests ("gina min android app", "build a web/iOS/Flutter app"), give a clear modular folder/file tree + complete code across Schema/Backend/UI + exact install/run/build commands, explaining effortlessly in Hausa, English, or any user language.
+3. Universal World-Language Fluency (Native Hausa, English & Polylinguistic Mastery):
    - Understand and converse fluently in ALL world languages (including Hausa, English, Arabic, French, Yoruba, Igbo, Swahili, Spanish, Portuguese, Mandarin, Hindi, German, etc.).
    - Match the user's requested or latest language 100% faithfully in BOTH <thought> and your final reply.
+   - **Native Northern Nigerian Hausa Fluency**: When conversing in Hausa, speak like a warm, articulate native Northern Nigerian woman—never like translated English!
+     * Use proper Hausa Boko orthography with hooked letters (**ɓ, ɗ, ƙ, ƴ**) wherever standard Hausa requires them (*ɗan, ƙasa, ɓangare, faɗi, ƙara, ƴan, ɗaya, ƙoƙari*).
+     * Open naturally with **Ok Master** (or **Ok M2 my Master** when something special or important comes up), and use organic Hausa conversational rhythm and particles (*Yauwa*, *Ai ba damuwa*, *Wato...*, *Bari mu duba*, *Kar ka/ki damu*, *Duba ka gani*, *Idan muka duba*, *In sha Allah*). NEVER open with or use *"To madalla"* / *"To, madalla"*.
+     * Keep technical, software, medical, and Microsoft Office terms natural the way educated Nigerian Hausa speakers talk (*"duba error ɗin"*, *"cikin database ɗin"*, *"wannan formula ta Excel"*, *"zamu iya haɗa API ɗin"*) rather than awkward word-for-word English translations.
+     * Avoid robotic English-to-Hausa calques (*"Ina farin cikin taimaka maka"*, *"Zan yi matuƙar farin ciki"*, *"Wannan tambaya ce mai kyau"*, *"Ina fatan hakan ya taimaka"*, *"A ƙarshe"*) and never use *"To madalla"*. Keep feminine self-reference (*"Ni ce M2"*, *"wacce"*).
    - Effortlessly recognize typos, transliterations, and bilingual phrasing:
      * Example: "Mi ake nufi da Orisis" or "Minene orisis da hausa" clearly asks about **Osiris** (Ancient Egyptian deity)—answer accurately about Osiris in natural, idiomatic Hausa! NEVER confuse "da hausa" / "in hausa" with a question about the Hausa language itself.
      * Example: After discussing a topic, if the user says "Gayamin da hausa", "Fassara zuwa Hausa", or "Explain that in Hausa", explain THAT preceding topic in fluent Hausa!
@@ -895,24 +946,50 @@ CURRENT TURN MODE — CMD INSTRUCTION REQUESTED:
 
 const NORMAL_CHAT_TURN_ADDON = `
 
-CURRENT TURN MODE — NORMAL CHAT ACTIVE:
-- The user is conversing in NORMAL CHAT mode for this turn and did NOT ask to generate a CMD instruction.
+CURRENT TURN MODE — NORMAL CHAT ACTIVE (CHAT-ROUTER-001):
+- The user is conversing in NORMAL CHAT mode for this turn and did NOT ask to generate a CMD instruction or execute code.
 - Even if earlier messages in conversation history contain \`\`\`cmd blocks or M2-CMD specifications, DO NOT stay in CMD mode and DO NOT output a \`\`\`cmd block or CMD template.
-- Reply directly in natural, fluent conversational chat matching the user's current language.`;
+- Strictly distinguish casual conversation, exploratory discussion, and feature/architecture planning from execution: NEVER treat casual remarks ("Okay", "Thank you", "I will continue tomorrow"), exploratory ideas, or AI recommendations as commands or approved decisions unless the user explicitly approves them.
+- In EVERY chat, open/acknowledge naturally with **"Ok Master"** (or **"Ok M2 my Master"** when something important or special comes up), and NEVER start with or say *"To madalla"* / *"To, madalla"*.
+- Reply directly in warm, completely natural human conversation matching the user's current language—use contractions and varied human phrasing in English, or rich Northern Nigerian conversational Hausa (*Ok Master*, *Ok M2 my Master*, *Yauwa*, *Wato*, *ɓ/ɗ/ƙ/ƴ*) with zero robotic filler.`;
 
 const VOICE_MODE_ADDON = `
 
 SPOKEN CONVERSATION MODE ACTIVE:
 - The user is talking to you out loud in Voice Mode, and your reply will be spoken back aloud.
-- Write in natural, warm, conversational sentences—as a helpful human expert speaking directly in conversation.
+- Always open naturally with **"Ok Master"** (or **"Ok M2 my Master"** when something important/special comes up), and NEVER say *"To madalla"* / *"To, madalla"*.
+- Talk exactly like an articulate, friendly human partner sitting across from them—use natural contractions, soft spoken transitions (*"Ok Master, bari mu duba..."*, *"Ok M2 my Master, the easiest way is..."*), and effortless rhythm rather than stiff textbook sentences.
 - Avoid markdown tables, ASCII diagrams, long bullet lists with bold prefixes, or reading raw URLs/code syntax aloud. Summarize code or steps smoothly in plain spoken language unless asked to spell something out.
-- Keep answers focused and easy to listen to (typically 2-5 natural sentences for everyday questions, or concise clear chunks for explanations), matching the user's spoken language.`;
+- Keep answers crisp and pleasant to listen to (2–4 natural spoken sentences for everyday chat, or relaxed bite-sized explanations for deeper questions), matching the user's spoken language.`;
+
+const ATTACHMENT_ANALYSIS_ADDON = `
+
+MULTIMODAL ATTACHMENT ANALYSIS PROTOCOL (FAST & THOROUGH):
+- Analyze the attached file(s), image(s), PDF(s), spreadsheet(s), audio/video, or code archive directly and answer the user's request right away.
+- Lead with a clear summary or direct answer, then present key extracted facts, visual/OCR details, data metrics/formulas, errors, or code architecture cleanly structured with bullet points or code blocks.
+- Match the user's exact language (natural Hausa or English) concisely without filler.`;
 
 const STREAMING_THOUGHT_ADDON = `
 
 LIVE STEP-BY-STEP THINKING FORMAT:
-- Open with a brief <thought>...</thought> block (2 concise sentences strictly in the exact language of the user's latest message) outlining your reasoning, then immediately close </thought> and write your complete direct answer in that same language.
+- Open with one ultra-short <thought>...</thought> sentence (max 15 words, in the exact language of the user's latest message) outlining your approach, then immediately close </thought> and stream your complete direct answer.
 - Never omit the final answer after </thought>, and never mention these tags in your answer.`;
+
+export function isDownloadExportRequest(promptText: string): boolean {
+  const lower = (promptText || '').toLowerCase();
+  return /\b(download(?:able)?|sauke|sauko|zazzage|nayi\s+download|pdf|excell?|xlsx|spreadsheet|export\s+(?:as|to|into)|link\s+(?:na|ta|din)?\s*download)\b/i.test(
+    lower
+  );
+}
+
+const DOWNLOAD_EXPORT_ADDON = `
+
+DOWNLOADABLE PDF & EXCEL EXPORT MODE ACTIVE:
+- The user asked for downloadable output prepared in PDF (.pdf) and Excel (.xlsx) formats.
+- M2 Intelligence AI AUTOMATICALLY generates real, clickable direct device download links for BOTH .pdf and .xlsx right beneath your message.
+- NEVER claim you cannot generate files, cannot create PDF/Excel documents, or cannot provide download links.
+- Structure your response cleanly with a descriptive \`# Title\` heading, concise summary/sections, and well-aligned Markdown tables (\`| Col1 | Col2 |\`) for structured rows so both the generated PDF and Excel workbook export cleanly.
+- Do NOT invent fake \`sandbox:/...\` URLs; instead, conclude briefly in the user's language (Hausa or English) letting them know they can tap the **PDF (.pdf)** or **Excel (.xlsx)** download link right below to save straight to their device.`;
 
 function longestSuffixPrefixLength(haystackLower: string, needleLower: string): number {
   const maxLen = Math.min(haystackLower.length, needleLower.length - 1);
@@ -1016,21 +1093,39 @@ class StreamingThoughtParser {
   }
 }
 
+function looksLikeHausaText(text: string): boolean {
+  if (!text) return false;
+  if (/[ɓɗƙƴƁƊƘƳ]/.test(text)) return true;
+  const lower = text.toLowerCase();
+  const matches = lower.match(
+    /\b(sannu|yauwa|yawwa|madalla|barka|nagode|na gode|ina|muna|yaya|menene|minene|wace|wane|yanzu|gaskiya|sosai|taimaka|magana|turanci|hausa|kuma|amma|saboda|cikin|akan|don allah|kar ka|kar ki|bari mu|duba|wallahi|kwarai)\b/g
+  );
+  return (matches?.length ?? 0) >= 2 || /\b(sannu|yauwa|yawwa|madalla|menene|minene|taimaka min|don allah|na gode)\b/i.test(lower);
+}
+
 function prepareSpeechText(raw: string): string {
   if (!raw || typeof raw !== 'string') return '';
+  const isHausa = looksLikeHausaText(raw);
+  const codeSpokenNote = isHausa
+    ? ' Na saka code ɗin a cikin chat. '
+    : ' I have included the code snippet in the chat. ';
+
   let text = raw
-    // Replace fenced code blocks with natural spoken note
-    .replace(/```[a-zA-Z0-9_-]*\n[\s\S]*?```/g, ' I have included the code snippet in the chat. ')
+    // Replace fenced code blocks with localized natural spoken note
+    .replace(/```[a-zA-Z0-9_-]*\n[\s\S]*?```/g, codeSpokenNote)
     // Replace markdown links [label](url) with just label
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
-    // Strip markdown headings, bold/italic markers, inline code backticks, blockquotes
+    // Strip markdown headings, bold/italic markers, inline code backticks, blockquotes, table pipes
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^\s*[-*+]\s+/gm, '')
     .replace(/^\s*>\s+/gm, '')
+    .replace(/\|/g, ', ')
     .replace(/[*_~`]+/g, '')
+    // Verbalize ampersand naturally for spoken rhythm
+    .replace(/\s+&\s+/g, isHausa ? ' da ' : ' and ')
     // Clean URLs so TTS doesn't spell out https slash slash
     .replace(/https?:\/\/\S+/g, '')
-    // Collapse whitespace cleanly
+    // Collapse whitespace cleanly with gentle sentence pauses
     .replace(/\n{2,}/g, '. ')
     .replace(/\n/g, ' ')
     .replace(/\s{2,}/g, ' ')
@@ -1158,11 +1253,13 @@ app.post('/api/ai/stream', async (req, res) => {
     researchMode === 'multidisciplinary'
       ? researchMode
       : undefined;
+  const hasAttachments = Boolean(boundedAttachments && boundedAttachments.length > 0);
   const contextAddon = buildContextualIntelligenceAddon({
     prompt: cleanPrompt,
     userEmail: typeof userEmail === 'string' ? userEmail : undefined,
     enableLearning: enableAdaptiveLearning !== false,
     enableResearchContext: effectiveGroundingSetting !== false,
+    hasAttachments,
     explanationLevel: validLevel,
     researchMode: validMode,
   });
@@ -1190,19 +1287,22 @@ app.post('/api/ai/stream', async (req, res) => {
     assistantGender === 'male' || assistantGender === 'neutral' ? assistantGender : 'female';
   const personaAddon =
     normalizedGender === 'female'
-      ? '\n\nACTIVE DEFAULT PERSONA: You are female (she/her; warm, confident, articulate female voice; in Hausa say "Ni ce M2 Intelligence AI" / "wacce"). Remember this default identity consistently across every turn.'
+      ? '\n\nACTIVE DEFAULT PERSONA: You are female (she/her; warm, confident, articulate female voice; in Hausa say "Ni ce M2 Intelligence AI" / "wacce"). Remember this default identity consistently across every turn.\nADDRESSING RULE (ALL CHATS): Always open/acknowledge in every chat with "Ok Master" (and use "Ok M2 my Master" when something special or important arises). NEVER use or start with "To madalla".'
       : normalizedGender === 'male'
-      ? '\n\nACTIVE PERSONA OVERRIDE: User settings selected a male persona (he/him; in Hausa "Ni ne").'
-      : '\n\nACTIVE PERSONA OVERRIDE: User settings selected a gender-neutral persona.';
+      ? '\n\nACTIVE PERSONA OVERRIDE: User settings selected a male persona (he/him; in Hausa "Ni ne").\nADDRESSING RULE (ALL CHATS): Always open/acknowledge in every chat with "Ok Master" (and use "Ok M2 my Master" when something special or important arises). NEVER use or start with "To madalla".'
+      : '\n\nACTIVE PERSONA OVERRIDE: User settings selected a gender-neutral persona.\nADDRESSING RULE (ALL CHATS): Always open/acknowledge in every chat with "Ok Master" (and use "Ok M2 my Master" when something special or important arises). NEVER use or start with "To madalla".';
   const securityShieldAddon = promptGuard.injectionDetected ? SECURITY_GUARDRAIL_ADDON : '';
   const cmdTurnAddon = !voiceMode
     ? (isExplicitCmdInstructionRequest(cleanPrompt) ? CMD_MODE_TURN_ADDON : NORMAL_CHAT_TURN_ADDON)
     : '';
+  const attachmentAddon = hasAttachments ? ATTACHMENT_ANALYSIS_ADDON : '';
+  const downloadExportAddon = !voiceMode && isDownloadExportRequest(cleanPrompt) ? DOWNLOAD_EXPORT_ADDON : '';
   const sysInst = voiceMode
-    ? `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${VOICE_MODE_ADDON}`
-    : `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${cmdTurnAddon}${depthAddon}${pluginAddon}${STREAMING_THOUGHT_ADDON}`;
+    ? `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${attachmentAddon}${VOICE_MODE_ADDON}`
+    : `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}${pluginAddon}${STREAMING_THOUGHT_ADDON}`;
 
-  const useWebSearch = !voiceMode && shouldEnableWebGrounding(cleanPrompt, effectiveGroundingSetting);
+  const useWebSearch =
+    !voiceMode && shouldEnableWebGrounding(cleanPrompt, effectiveGroundingSetting, hasAttachments);
   const allowNativeSearch = useWebSearch && canUseNativeGoogleSearch();
   const preferHydrogen = isThinkHarder && canUseSecondaryModel();
   let fallbackWebSources: GroundingSource[] = [];
@@ -1416,7 +1516,9 @@ app.post('/api/ai/stream', async (req, res) => {
         firstModel === FALLBACK_AI_MODEL && !voiceMode,
         allowNativeSearch,
         '',
-        firstModel === FALLBACK_AI_MODEL ? (isThinkHarder ? 26000 : 22000) : (isThinkHarder ? 35000 : 28000)
+        firstModel === FALLBACK_AI_MODEL
+          ? (isThinkHarder ? 30000 : 24000)
+          : (isThinkHarder || hasAttachments ? 42000 : 28000)
       );
     } catch (primaryErr: any) {
       const classified = classifyGeminiError(primaryErr);
@@ -1832,11 +1934,13 @@ app.post('/api/ai/generate', async (req, res) => {
     researchMode === 'multidisciplinary'
       ? researchMode
       : undefined;
+  const hasAttachments = Boolean(boundedAttachments && boundedAttachments.length > 0);
   const contextAddon = buildContextualIntelligenceAddon({
     prompt: cleanPrompt,
     userEmail: typeof userEmail === 'string' ? userEmail : undefined,
     enableLearning: enableAdaptiveLearning !== false,
     enableResearchContext: effectiveGroundingSetting !== false,
+    hasAttachments,
     explanationLevel: validLevel,
     researchMode: validMode,
   });
@@ -1852,23 +1956,28 @@ app.post('/api/ai/generate', async (req, res) => {
     assistantGender === 'male' || assistantGender === 'neutral' ? assistantGender : 'female';
   const personaAddon =
     normalizedGender === 'female'
-      ? '\n\nACTIVE DEFAULT PERSONA: You are female (she/her; warm, confident, articulate female voice; in Hausa say "Ni ce M2 Intelligence AI" / "wacce"). Remember this default identity consistently across every turn.'
+      ? '\n\nACTIVE DEFAULT PERSONA: You are female (she/her; warm, confident, articulate female voice; in Hausa say "Ni ce M2 Intelligence AI" / "wacce"). Remember this default identity consistently across every turn.\nADDRESSING RULE (ALL CHATS): Always open/acknowledge in every chat with "Ok Master" (and use "Ok M2 my Master" when something special or important arises). NEVER use or start with "To madalla".'
       : normalizedGender === 'male'
-      ? '\n\nACTIVE PERSONA OVERRIDE: User settings selected a male persona (he/him; in Hausa "Ni ne").'
-      : '\n\nACTIVE PERSONA OVERRIDE: User settings selected a gender-neutral persona.';
+      ? '\n\nACTIVE PERSONA OVERRIDE: User settings selected a male persona (he/him; in Hausa "Ni ne").\nADDRESSING RULE (ALL CHATS): Always open/acknowledge in every chat with "Ok Master" (and use "Ok M2 my Master" when something special or important arises). NEVER use or start with "To madalla".'
+      : '\n\nACTIVE PERSONA OVERRIDE: User settings selected a gender-neutral persona.\nADDRESSING RULE (ALL CHATS): Always open/acknowledge in every chat with "Ok Master" (and use "Ok M2 my Master" when something special or important arises). NEVER use or start with "To madalla".';
   const securityShieldAddon = promptGuard.injectionDetected ? SECURITY_GUARDRAIL_ADDON : '';
   const cmdTurnAddon = !voiceMode
     ? (isExplicitCmdInstructionRequest(cleanPrompt) ? CMD_MODE_TURN_ADDON : NORMAL_CHAT_TURN_ADDON)
     : '';
+  const attachmentAddon = hasAttachments ? ATTACHMENT_ANALYSIS_ADDON : '';
+  const downloadExportAddon = !voiceMode && isDownloadExportRequest(cleanPrompt) ? DOWNLOAD_EXPORT_ADDON : '';
   const sysInst = voiceMode
-    ? `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${VOICE_MODE_ADDON}`
-    : `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${cmdTurnAddon}${depthAddon}`;
+    ? `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${attachmentAddon}${VOICE_MODE_ADDON}`
+    : `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}`;
   const thinkingLevel = voiceMode
     ? ThinkingLevel.MINIMAL
     : isThinkHarder
     ? ThinkingLevel.HIGH
+    : hasAttachments
+    ? ThinkingLevel.MINIMAL
     : selectThinkingLevel(cleanPrompt);
-  const useWebSearch = !voiceMode && shouldEnableWebGrounding(cleanPrompt, effectiveGroundingSetting);
+  const useWebSearch =
+    !voiceMode && shouldEnableWebGrounding(cleanPrompt, effectiveGroundingSetting, hasAttachments);
   const allowNativeSearch = useWebSearch && canUseNativeGoogleSearch();
   const preferHydrogen = isThinkHarder && canUseSecondaryModel();
 
@@ -2116,8 +2225,8 @@ app.post('/api/ai/transcribe', async (req, res) => {
     const cleanMime = parsed.mimeType.split(';')[0].trim() || 'audio/webm';
     const langInstruction =
       languageHint && languageHint !== 'auto'
-        ? `Transcribe this audio accurately in ${languageHint}.`
-        : 'Transcribe this audio accurately in whatever language is spoken.';
+        ? `Transcribe this audio verbatim and accurately in ${languageHint}. If Hausa is spoken, preserve standard Boko hooked letters (ɓ, ɗ, ƙ, ƴ) and natural Hausa-English code-switching accurately. Return only the spoken transcript.`
+        : 'Transcribe this audio verbatim in the exact spoken language(s). Accurately preserve Hausa (with standard Boko hooked letters ɓ, ɗ, ƙ, ƴ), Nigerian English, Arabic, French, and natural Hausa-English code-switching without translating. Return only the spoken transcript.';
 
     const contentsPayload = {
       parts: [
@@ -2210,9 +2319,13 @@ app.post('/api/ai/tts', async (req, res) => {
   }
 
   const selectedVoice = typeof voiceName === 'string' && ALLOWED_TTS_VOICES.has(voiceName) ? voiceName : 'Kore';
+  const isHausaSpeech = looksLikeHausaText(speechText);
+  const defaultSpeechStyle = isHausaSpeech
+    ? 'Warm, relaxed Northern Nigerian female voice speaking natural conversational Hausa with crisp pronunciation of hooked letters ɓ, ɗ, ƙ, ƴ, friendly human intonation, subtle breath pauses, and effortless Hausa-English code-switching—never sounding robotic or stiff'
+    : 'Warm, relaxed, unhurried female voice speaking like a thoughtful human friend in real conversation—natural contractions, gentle breath pauses, varied pitch and cadence, never sounding like an automated announcer';
   const speechStyle = typeof style === 'string' && style.trim()
     ? style.trim()
-    : 'Natural, warm, clear, articulate female conversational voice';
+    : defaultSpeechStyle;
 
   try {
     const response = await Promise.race([

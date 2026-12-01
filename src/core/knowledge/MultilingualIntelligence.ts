@@ -281,7 +281,7 @@ export class MultilingualIntelligenceRegistry {
       detectedCode = 'ar';
     } else if (
       /[ɓɗƙƴƁƊƘƳ]/.test(q) ||
-      /\b(ina|yadda|yaya|menene|minene|don\s+allah|sannu|nagode|ilimi|tsaro|lafiya|haihuwa|rigakafi|shayarwa|kasuwanci|gwamnati|najeriya|tarihi|hausa|gayamin|rubuta|kawo)\b/i.test(
+      /\b(ina|yadda|yaya|menene|minene|don\s+allah|sannu|nagode|na\s+gode|yawwa|yauwa|madalla|barka|gaskiya|kwarai|sosai|magana|turanci|taimaka|gyara|duba|wallahi|saboda|amma|kuma|zan|muna|suna|kana|kina|yanzu|akwai|babu|ilimi|tsaro|lafiya|haihuwa|rigakafi|shayarwa|kasuwanci|gwamnati|najeriya|tarihi|hausa|gayamin|rubuta|kawo)\b/i.test(
         lower
       )
     ) {

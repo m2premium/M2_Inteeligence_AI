@@ -46,11 +46,13 @@ import { ErrorRecoveryStudio } from './components/ErrorRecoveryStudio.js';
 import { BackupRestoreStudio } from './components/BackupRestoreStudio.js';
 import { ApiStudio } from './components/ApiStudio.js';
 import { NavigationDrawer } from './components/NavigationDrawer.js';
-import { AccountModal } from './components/AccountModal.js';
 import { ConversationStore } from './core/chat/ConversationStore.js';
 import { CloudSyncManager } from './core/sync/CloudSyncManager.js';
 import { MasterAuthClient, type MasterAuthState } from './core/security/MasterAuthClient.js';
+import { AuthClient, type AuthClientState } from './core/auth/AuthClient.js';
+import { AuthGateScreen } from './components/auth/AuthGateScreen.js';
 import { M2MasterGate } from './components/security/M2MasterGate.js';
+import { SupportCenterPanel } from './components/SupportCenterPanel.js';
 import { Loader2, AlertCircle } from 'lucide-react';
 
 export default function App() {
@@ -59,7 +61,6 @@ export default function App() {
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [engines, setEngines] = useState<readonly IEngine[]>([]);
   const [isNavDrawerOpen, setIsNavDrawerOpen] = useState(false);
-  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [isVoiceModeOpen, setIsVoiceModeOpen] = useState(false);
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
@@ -69,26 +70,52 @@ export default function App() {
   const [masterAuth, setMasterAuth] = useState<MasterAuthState>(() =>
     MasterAuthClient.getInstance().getState()
   );
+  const [authState, setAuthState] = useState<AuthClientState>(() =>
+    AuthClient.getInstance().getState()
+  );
 
-  // Initialize multi-device cloud chat synchronization & M2 Master Brain Gate status
+  // Verify entry authentication session immediately on startup before exposing app UI
   useEffect(() => {
+    const authClient = AuthClient.getInstance();
+    const unsubAuth = authClient.subscribe(setAuthState);
+    void authClient.initialize();
+    return () => unsubAuth();
+  }, []);
+
+  const isGateCleared = authState.authenticated;
+  const [gateVisible, setGateVisible] = useState(false);
+
+  useEffect(() => {
+    if (!authState.loading && !isGateCleared) {
+      setGateVisible(true);
+    }
+  }, [authState.loading, isGateCleared]);
+
+  // Initialize multi-device cloud chat synchronization & M2 Master Brain Gate status ONLY after authentication
+  useEffect(() => {
+    if (!isGateCleared) return;
     CloudSyncManager.getInstance().initialize();
     const client = MasterAuthClient.getInstance();
     client.refreshStatus();
     return client.subscribe(setMasterAuth);
-  }, []);
+  }, [isGateCleared]);
 
   // Keep current conversation id in sync
   useEffect(() => {
+    if (!isGateCleared) return;
     const convStore = ConversationStore.getInstance();
-    const unsub = convStore.subscribe(() => {
-      setCurrentConvId(convStore.getActiveConversation().id);
-    });
+    const syncActive = () => {
+      const active = convStore.getActiveConversation();
+      setCurrentConvId((prev) => (prev === active.id ? prev : active.id));
+    };
+    syncActive();
+    const unsub = convStore.subscribe(syncActive);
     return () => unsub();
-  }, []);
+  }, [isGateCleared]);
 
-  // Global keyboard shortcut: Ctrl+B or Cmd+B toggles navigation drawer
+  // Global keyboard shortcut: Ctrl+B or Cmd+B toggles navigation drawer (only when authenticated)
   useEffect(() => {
+    if (!isGateCleared) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
@@ -97,9 +124,10 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isGateCleared]);
 
   useEffect(() => {
+    if (!isGateCleared) return;
     let mounted = true;
 
     async function initSystem() {
@@ -125,7 +153,33 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [isGateCleared]);
+
+  if (authState.loading) {
+    return (
+      <div className="min-h-screen w-screen bg-[radial-gradient(circle_at_top,#fafbfc_0%,#eff2f6_52%,#e5e9f0_100%)] flex flex-col items-center justify-center p-4 text-stone-800">
+        <div className="w-11 h-11 rounded-2xl bg-[#1c1c1e] text-white flex items-center justify-center font-black text-sm shadow-md mb-3">
+          M2
+        </div>
+        <div className="flex items-center gap-2 text-xs font-medium text-stone-600">
+          <Loader2 className="w-4 h-4 animate-spin text-stone-800" />
+          <span>Checking session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isGateCleared || gateVisible) {
+    return (
+      <AuthGateScreen
+        onAuthenticated={() => {
+          setGateVisible(false);
+          setIsNavDrawerOpen(false);
+          setActiveTab('chat');
+        }}
+      />
+    );
+  }
 
   if (bootstrapError) {
     return (
@@ -155,7 +209,7 @@ export default function App() {
         </div>
         <div className="flex items-center space-x-2 text-xs font-medium text-stone-700 dark:text-stone-300">
           <Loader2 className="w-4 h-4 animate-spin text-stone-900 dark:text-stone-100" />
-          <span>Bootstrapping 17 Foundation Layers in Dependency Order...</span>
+          <span>Loading M2 Intelligence AI...</span>
         </div>
       </div>
     );
@@ -182,7 +236,7 @@ export default function App() {
 
   return (
     <div
-      className={`h-screen w-screen overflow-hidden text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased relative pointer-events-auto ${
+      className={`m2-app-shell h-screen w-screen overflow-hidden text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased relative pointer-events-auto ${
         activeTab === 'chat' ? 'bg-white dark:bg-[#212121]' : 'bg-stone-200 dark:bg-[#111111]'
       }`}
     >
@@ -197,20 +251,11 @@ export default function App() {
         autoSpeak={autoSpeak}
         onToggleAutoSpeak={() => setAutoSpeak((prev) => !prev)}
         onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
-        onNewChat={() => {
-          const convStore = ConversationStore.getInstance();
-          convStore.createConversation('New Chat');
-          chatEngine?.clearConversation();
-          setActiveTab('chat');
-        }}
         onClearChat={async () => {
           if (chatEngine && typeof (chatEngine as any).clearConversation === 'function') {
             await (chatEngine as any).clearConversation();
           }
           ConversationStore.getInstance().updateActiveMessages([]);
-        }}
-        onOpenAccount={() => {
-          setIsAccountModalOpen(true);
         }}
       />
 
@@ -246,7 +291,11 @@ export default function App() {
           />
         )}
 
-        {activeTab !== 'chat' && !masterAuth.authorized && (
+        {activeTab === 'support' && (
+          <SupportCenterPanel onBackToChat={() => setActiveTab('chat')} />
+        )}
+
+        {activeTab !== 'chat' && activeTab !== 'support' && !masterAuth.authorized && (
           <M2MasterGate
             contextLabel="M2 Intelligence Core Brain & Architecture Studios"
             onBackToChat={() => setActiveTab('chat')}
@@ -359,12 +408,6 @@ export default function App() {
           setActiveTab(tab);
           setIsNavDrawerOpen(false);
         }}
-      />
-
-      {/* Unified Public Access / Account Identity Modal */}
-      <AccountModal
-        isOpen={isAccountModalOpen}
-        onClose={() => setIsAccountModalOpen(false)}
       />
     </div>
   );

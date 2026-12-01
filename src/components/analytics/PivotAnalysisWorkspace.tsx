@@ -90,8 +90,7 @@ export const PivotAnalysisWorkspace: React.FC = () => {
   const [valueMetric, setValueMetric] = useState<string>('');
   const [aggregation, setAggregation] = useState<AggregationType>('SUM');
 
-  // Error state
-  const [executionError, setExecutionError] = useState<string | null>(null);
+  // Pivot engine errors are derived directly from pivot computation below
 
   // Subscribe to DatasetRegistry updates (e.g. from uploads anywhere in the app)
   useEffect(() => {
@@ -141,33 +140,37 @@ export const PivotAnalysisWorkspace: React.FC = () => {
 
     // Date column
     if (allDateColumns.length > 0) {
-      if (!dateFilter.column || !allDateColumns.includes(dateFilter.column)) {
-        setDateFilter((prev) => ({ ...prev, column: allDateColumns[0] }));
-      }
+      setDateFilter((prev) => {
+        if (prev.column && allDateColumns.includes(prev.column)) return prev;
+        return { ...prev, column: allDateColumns[0] };
+      });
     } else {
-      setDateFilter((prev) => ({ ...prev, column: '' }));
+      setDateFilter((prev) => (prev.column === '' ? prev : { ...prev, column: '' }));
     }
 
     // Row Dimension
-    if (!rowDimension || !allAvailableColumns.includes(rowDimension)) {
+    setRowDimension((prev) => {
+      if (prev && allAvailableColumns.includes(prev)) return prev;
       const preferred = allCategoricalColumns[0] || allAvailableColumns[0] || '';
-      setRowDimension(preferred);
-    }
+      return prev === preferred ? prev : preferred;
+    });
 
     // Value Metric
-    if (!valueMetric || !allAvailableColumns.includes(valueMetric)) {
+    setValueMetric((prev) => {
+      if (prev && allAvailableColumns.includes(prev)) return prev;
       const preferredNum = allNumericColumns[0] || allAvailableColumns[0] || '';
-      setValueMetric(preferredNum);
-      if (allNumericColumns.length === 0) {
-        setAggregation('COUNT');
-      }
+      return prev === preferredNum ? prev : preferredNum;
+    });
+
+    if (allNumericColumns.length === 0) {
+      setAggregation((prev) => (prev === 'COUNT' ? prev : 'COUNT'));
     }
   }, [selectedDatasets, allAvailableColumns, allDateColumns, allNumericColumns, allCategoricalColumns]);
 
-  // Execute Pivot Engine over real data
-  const pivotResult: PivotExecutionResult | null = useMemo(() => {
+  // Execute Pivot Engine over real data (pure computation, zero setState during render)
+  const { pivotResult, executionError }: { pivotResult: PivotExecutionResult | null; executionError: string | null } = useMemo(() => {
     if (selectedDatasets.length === 0 || !rowDimension || !valueMetric) {
-      return null;
+      return { pivotResult: null, executionError: null };
     }
 
     try {
@@ -183,11 +186,12 @@ export const PivotAnalysisWorkspace: React.FC = () => {
       };
 
       const res = executePivotAnalysis(selectedDatasets, config);
-      setExecutionError(null);
-      return res;
+      return { pivotResult: res, executionError: null };
     } catch (err) {
-      setExecutionError(err instanceof Error ? err.message : String(err));
-      return null;
+      return {
+        pivotResult: null,
+        executionError: err instanceof Error ? err.message : String(err),
+      };
     }
   }, [
     selectedDatasets,

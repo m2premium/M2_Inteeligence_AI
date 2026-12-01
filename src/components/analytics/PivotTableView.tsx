@@ -113,20 +113,30 @@ export const PivotTableView: React.FC<PivotTableViewProps> = ({
 
   // Sync if available columns or initial selections change
   React.useEffect(() => {
-    if (initialCategory && allKeys.includes(initialCategory)) {
-      setRowDimension(initialCategory);
-    } else if (!allKeys.includes(rowDimension) && allKeys.length > 0) {
-      setRowDimension(categoricalColumns[0] || allKeys[0]);
-    }
-  }, [initialCategory, allKeys, categoricalColumns, rowDimension]);
+    setRowDimension((prev) => {
+      if (initialCategory && allKeys.includes(initialCategory)) {
+        return prev === initialCategory ? prev : initialCategory;
+      }
+      if (!allKeys.includes(prev) && allKeys.length > 0) {
+        const next = categoricalColumns[0] || allKeys[0];
+        return prev === next ? prev : next;
+      }
+      return prev;
+    });
+  }, [initialCategory, allKeys, categoricalColumns]);
 
   React.useEffect(() => {
-    if (initialMetric && allKeys.includes(initialMetric)) {
-      setValueMetric(initialMetric);
-    } else if (!allKeys.includes(valueMetric) && allKeys.length > 0) {
-      setValueMetric(numericColumns[0] || allKeys[0]);
-    }
-  }, [initialMetric, allKeys, numericColumns, valueMetric]);
+    setValueMetric((prev) => {
+      if (initialMetric && allKeys.includes(initialMetric)) {
+        return prev === initialMetric ? prev : initialMetric;
+      }
+      if (!allKeys.includes(prev) && allKeys.length > 0) {
+        const next = numericColumns[0] || allKeys[0];
+        return prev === next ? prev : next;
+      }
+      return prev;
+    });
+  }, [initialMetric, allKeys, numericColumns]);
 
   // 3. Helper: Aggregator logic
   const aggregateValues = (vals: number[], func: AggregationFunction): number => {

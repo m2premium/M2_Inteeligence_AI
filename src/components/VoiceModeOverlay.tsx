@@ -108,13 +108,17 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
     }
   }, [stopAllActivity]);
 
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
     if (isOpen) {
+      wasOpenRef.current = true;
       setUserCaption('');
       setAssistantCaption('');
       setErrorMsg(null);
       startListening();
-    } else {
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
       stopAllActivity();
       setStage('ready');
     }
@@ -178,7 +182,6 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
       await audioServiceRef.current.synthesizeSpeech(replyText, {
         voiceName: voiceNameRef.current,
-        style: 'Warm, natural, clear, conversational voice',
       });
 
       if (!mountedRef.current) return;

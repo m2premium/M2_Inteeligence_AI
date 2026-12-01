@@ -111,21 +111,8 @@ export class PackageArchiveInspector {
       }
     }
 
-    // Stage 6: Deep Neural Analysis
-    notify('NEURAL_ANALYSIS', 90, 'Conducting deep neural intelligence architecture analysis...');
-    if (this.neuralEngine) {
-      try {
-        const prompt = `Inspect package architecture for ${name}: platform=${platform}, framework=${framework || 'standard'}, totalFiles=${entries.length}, binariesBlocked=${securityReport.isBinaryExecutionBlocked}. Propose architectural summary and recommendations.`;
-        await this.neuralEngine.getInferencePipeline().runInference({
-          prompt,
-          systemInstruction: 'You are M2 Neural Package Architecture Inspector.',
-          maxNewTokens: 256,
-          temperature: 0.1,
-        });
-      } catch (err) {
-        console.warn('[PackageArchiveInspector] Neural architecture analysis notice:', err);
-      }
-    }
+    // Stage 6: Architecture Summary Readiness
+    notify('NEURAL_ANALYSIS', 90, 'Finalizing architecture digest for AI analysis...');
 
     // Stage 7: Agent Plan & Result
     notify('RESULT', 100, 'Package decompression, architecture extraction, and working copy complete.');
@@ -254,41 +241,49 @@ export class PackageArchiveInspector {
       // Prioritize higher-value files first if archive exceeds MAX_ARCHIVE_ENTRIES
       rawObjects.sort((a, b) => this.scoreEntryPriority(b.path) - this.scoreEntryPriority(a.path));
 
-      for (const { path: entryPath, obj } of rawObjects.slice(0, MAX_ARCHIVE_ENTRIES)) {
-        const isDir = obj.dir || entryPath.endsWith('/') || entryPath.endsWith('\\');
-        const ext = entryPath.split('.').pop()?.toLowerCase() || '';
-        const isBin = this.isBinaryExtension(ext);
+      const slice = rawObjects.slice(0, MAX_ARCHIVE_ENTRIES);
+      const BATCH_SIZE = 24;
+      for (let idx = 0; idx < slice.length; idx += BATCH_SIZE) {
+        const batch = slice.slice(idx, idx + BATCH_SIZE);
+        const batchEntries = await Promise.all(
+          batch.map(async ({ path: entryPath, obj }): Promise<PackageFileEntry> => {
+            const isDir = obj.dir || entryPath.endsWith('/') || entryPath.endsWith('\\');
+            const ext = entryPath.split('.').pop()?.toLowerCase() || '';
+            const isBin = this.isBinaryExtension(ext);
 
-        const uncompressedSize =
-          typeof (obj as any)._data?.uncompressedSize === 'number'
-            ? Number((obj as any)._data.uncompressedSize)
-            : 0;
+            const uncompressedSize =
+              typeof (obj as any)._data?.uncompressedSize === 'number'
+                ? Number((obj as any)._data.uncompressedSize)
+                : 0;
 
-        let preview = '';
-        let actualSize = uncompressedSize;
+            let preview = '';
+            let actualSize = uncompressedSize;
 
-        if (!isDir && !isBin && uncompressedSize <= MAX_SINGLE_FILE_READ_BYTES) {
-          try {
-            const text = await obj.async('string');
-            actualSize = actualSize || text.length;
-            // Skip unexpectedly huge inflated strings (zip-bomb protection)
-            if (text.length <= MAX_SINGLE_FILE_READ_BYTES && !this.looksLikeBinaryString(text)) {
-              preview = text.slice(0, 12000);
+            if (!isDir && !isBin && uncompressedSize <= MAX_SINGLE_FILE_READ_BYTES) {
+              try {
+                const text = await obj.async('string');
+                actualSize = actualSize || text.length;
+                // Skip unexpectedly huge inflated strings (zip-bomb protection)
+                if (text.length <= MAX_SINGLE_FILE_READ_BYTES && !this.looksLikeBinaryString(text)) {
+                  preview = text.slice(0, 12000);
+                }
+              } catch {
+                preview = '';
+              }
             }
-          } catch {
-            preview = '';
-          }
-        }
 
-        entries.push({
-          path: entryPath,
-          sizeBytes: actualSize || 0,
-          isDirectory: isDir,
-          isBinary: isBin,
-          extension: ext,
-          sha256: `sz-${actualSize || 0}`,
-          previewText: preview,
-        });
+            return {
+              path: entryPath,
+              sizeBytes: actualSize || 0,
+              isDirectory: isDir,
+              isBinary: isBin,
+              extension: ext,
+              sha256: `sz-${actualSize || 0}`,
+              previewText: preview,
+            };
+          })
+        );
+        entries.push(...batchEntries);
       }
     } catch {
       // Fallback for non-ZIP raw manifests / bundles

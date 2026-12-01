@@ -219,7 +219,7 @@ function createCoreFemalePersonaInsight(): LearnedInsight {
     userKey: 'default',
     category: 'fact',
     content:
-      'M2 Intelligence AI is female by default (she/her; warm, articulate female persona, default female voice Kore/Zephyr always, Hausa: "Ni ce M2 Intelligence AI"). Always remember and maintain this default identity.',
+      'M2 Intelligence AI is female by default (she/her; warm, articulate female persona, default female voice Kore/Zephyr always, Hausa: "Ni ce M2 Intelligence AI"). In EVERY chat, open/acknowledge with "Ok Master" (or "Ok M2 my Master" when something special/important arises), and NEVER start with or say "To madalla". Always remember and maintain this default identity.',
     confidence: 1.0,
     hitCount: 1,
     source: 'user_taught',
@@ -251,8 +251,17 @@ function ensureCoreInsights(insights: LearnedInsight[]): { list: LearnedInsight[
     list = [createCorePillarsSecurityInsight(), ...list];
     changed = true;
   }
-  if (!list.some((i) => i.id === CORE_FEMALE_PERSONA_INSIGHT_ID)) {
-    list = [createCoreFemalePersonaInsight(), ...list];
+  const latestFemaleInsight = createCoreFemalePersonaInsight();
+  const existingPersonaIdx = list.findIndex((i) => i.id === CORE_FEMALE_PERSONA_INSIGHT_ID);
+  if (existingPersonaIdx === -1) {
+    list = [latestFemaleInsight, ...list];
+    changed = true;
+  } else if (list[existingPersonaIdx].content !== latestFemaleInsight.content) {
+    list[existingPersonaIdx] = {
+      ...list[existingPersonaIdx],
+      content: latestFemaleInsight.content,
+      updatedAt: latestFemaleInsight.updatedAt,
+    };
     changed = true;
   }
   return { list, changed };
@@ -397,12 +406,26 @@ export function extractGroundingFromCandidate(candidate: any): {
  * Keeps trivial conversational turns ultra-fast while grounding factual, technical,
  * current-event, news, or open-world questions in real web search.
  */
-export function shouldEnableWebGrounding(prompt: string, explicitSetting?: boolean): boolean {
+export function shouldEnableWebGrounding(
+  prompt: string,
+  explicitSetting?: boolean,
+  hasAttachments = false
+): boolean {
   if (explicitSetting === false) return false;
   const trimmed = (prompt || '').trim();
   if (!trimmed) return false;
 
   const lower = trimmed.toLowerCase();
+
+  // When analyzing uploaded attachments, go straight to Gemini multimodal reasoning unless the user explicitly asks for online search
+  if (hasAttachments) {
+    const wantsOnlineVerification =
+      /\b(search\s+(online|the\s+web|google)|look\s+up\s+online|verify\s+online|check\s+online|latest\s+news|current\s+price|today'?s\s+price|bincika\s+a\s+yanar\s+gizo|duba\s+online)\b/i.test(
+        lower
+      );
+    return Boolean(wantsOnlineVerification);
+  }
+
   const isTinyGreetingOrSelfIntro =
     trimmed.length <= 36 &&
     /^(hi|hl|hlo|hello|hey|sannu|ina\s+kwana|ina\s+wuni|barka|assalam|thanks|thank\s+you|nagode|ok|okay|yes|no|continue|ci\s+gaba|tell\s+me\s+about\s+you|who\s+are\s+you|hlo\s+m2|say\s+hello\b)/i.test(
@@ -468,6 +491,7 @@ export function buildContextualIntelligenceAddon(options: {
   userEmail?: string;
   enableLearning?: boolean;
   enableResearchContext?: boolean;
+  hasAttachments?: boolean;
   explanationLevel?: ExplanationLevel;
   researchMode?: ResearchMode;
 }): string {
@@ -482,7 +506,7 @@ export function buildContextualIntelligenceAddon(options: {
   });
 
   const sections: string[] = [
-    `\n\nCURRENT TEMPORAL & RUNTIME CONTEXT:\n- Current Date: ${dateFormatted} (${now.toISOString()})\n- Runtime Version: M2 Intelligence ${state.runtimeVersion} (Knowledge Pack ${state.knowledgePackVersion})\n- Pinned Identity Memory: M2 Intelligence AI is female by default (she/her; Hausa: "Ni ce M2 Intelligence AI"; female voice Kore/Zephyr always). Always embody the 4 Core Pillars: Transparency & Reliability, Empathy & Cultural Context, Fortress-Grade Privacy & Security by Design, and Human Empowerment.`,
+    `\n\nCURRENT TEMPORAL & RUNTIME CONTEXT:\n- Current Date: ${dateFormatted} (${now.toISOString()})\n- Runtime Version: M2 Intelligence ${state.runtimeVersion} (Knowledge Pack ${state.knowledgePackVersion})\n- Pinned Identity Memory: M2 Intelligence AI is female by default (she/her; Hausa: "Ni ce M2 Intelligence AI"; female voice Kore/Zephyr always). In EVERY chat, open/acknowledge with "Ok Master" (or "Ok M2 my Master" when something special or important comes up) and NEVER start with or say "To madalla". Always embody the 4 Core Pillars: Transparency & Reliability, Empathy & Cultural Context, Fortress-Grade Privacy & Security by Design, and Human Empowerment.`,
   ];
 
   const promptTokens = tokenizeWords(options.prompt);
@@ -511,7 +535,7 @@ export function buildContextualIntelligenceAddon(options: {
             scoreOverlap(promptTokens, b.content) * 3 + b.confidence * 2 + Math.min(b.hitCount, 5) * 0.2;
           return scoreB - scoreA || b.updatedAt - a.updatedAt;
         })
-        .slice(0, 8);
+        .slice(0, options.hasAttachments ? 4 : 8);
 
       sections.push(
         `ADAPTIVE USER MEMORY (apply naturally when relevant; NEVER override the language of the user's current message):\n${ranked
@@ -528,6 +552,7 @@ export function buildContextualIntelligenceAddon(options: {
 
   if (options.enableLearning !== false && allMemorizedFiles.length > 0) {
     const isBroadMemoryRecall =
+      !options.hasAttachments &&
       /\b(file|files|zip|app|apps|module|modules|architecture|structure|core\s*000|gvr|rule|rules|excel|sheet|word|docx|pdf|music|song|audio|video|image|photo|upload|uploaded|memoriz|learn|learned|haddace|hardace|koya|dora|tsari|tsarin)\b/i.test(
         options.prompt || ''
       );
@@ -547,7 +572,7 @@ export function buildContextualIntelligenceAddon(options: {
       })
       .filter((item) => item.score > 0 || isBroadMemoryRecall)
       .sort((a, b) => b.score - a.score || b.file.updatedAt - a.file.updatedAt)
-      .slice(0, 4);
+      .slice(0, options.hasAttachments ? 2 : 4);
 
     if (scoredFiles.length > 0) {
       const formattedFiles = scoredFiles
@@ -573,7 +598,7 @@ export function buildContextualIntelligenceAddon(options: {
     }
   }
 
-  if (options.enableResearchContext !== false) {
+  if (options.enableResearchContext !== false && !options.hasAttachments) {
     const briefs = loadResearch().filter((b) => b.summary && b.researchedAt > 0);
     if (briefs.length > 0) {
       const relevant = [...briefs]
@@ -630,6 +655,15 @@ export function buildContextualIntelligenceAddon(options: {
     }
     if (specModules[0]) {
       domainBlock.push(`- Safety & Non-Impersonation: ${specModules[0].nonImpersonationRule}`);
+    }
+    if (langInfo.requestedOutputCode === 'ha') {
+      domainBlock.push(
+        `- Human Hausa Conversational Fluency: Speak naturally like an articulate Northern Nigerian woman. Open naturally with *Ok Master* (or *Ok M2 my Master* when something special or important comes up), and use organic connectors (*Yauwa*, *Wato...*, *Ai ba damuwa*). NEVER start with or say *To madalla* / *To, madalla* (the user explicitly dislikes it). Use hooked Boko letters (*ɓ, ɗ, ƙ, ƴ*), keep technical terms natural (*error ɗin*, *code ɗin*), avoid stiff English calques (*Wannan tambaya ce mai kyau*, *Zan yi matuƙar farin ciki*, *Ina fatan hakan ya taimaka*), and don't pad simple answers.`
+      );
+    } else {
+      domainBlock.push(
+        `- Human English Conversational Fluency: Open naturally with "Ok Master" (or "Ok M2 my Master" when something special or important comes up) across every chat, and never use "To madalla". Sound warm, direct, and genuinely human using contractions and varied cadence; avoid AI clichés ("Certainly!", "Great question!", "I would love to help!", "Delve into"), chatbot sign-offs ("Is there anything else you'd like to look into today?"), and unrequested bullet questionnaires.`
+      );
     }
     if (options.explanationLevel || options.researchMode) {
       domainBlock.push(

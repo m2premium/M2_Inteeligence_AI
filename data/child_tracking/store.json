@@ -1305,6 +1305,66 @@
         "environment": "development",
         "platform": "web"
       }
+    },
+    "app_kidsafe_mwxuyuad": {
+      "appId": "app_kidsafe_mwxuyuad",
+      "registrationId": "reg_4d07fd70f42628b7",
+      "appName": "KidSafe Wearable Companion",
+      "apiIdentifier": "m2_father_tracking_api",
+      "contractVersion": "4.0.0-M2FT",
+      "capabilities": [
+        "registration",
+        "authentication",
+        "heartbeat",
+        "location_telemetry",
+        "remote_lifecycle"
+      ],
+      "classification": "wearable_client",
+      "appCredentialId": "cred_ca46815e7d3663d3",
+      "appSecretHash": "896396338c8719dc9bd9080c3dbc46cfe8c7e69438f633164c2d86fa67569263",
+      "status": "revoked",
+      "connectionStatus": "REGISTERED",
+      "createdAt": 1795716042948
+    },
+    "app_transit_buddy_mwxuyuad": {
+      "appId": "app_transit_buddy_mwxuyuad",
+      "registrationId": "reg_81237b63ba76fcdb",
+      "appName": "Family Transit Buddy",
+      "apiIdentifier": "m2_father_tracking_api",
+      "contractVersion": "4.0.0-M2FT",
+      "capabilities": [
+        "registration",
+        "authentication",
+        "heartbeat",
+        "location_telemetry",
+        "remote_lifecycle"
+      ],
+      "classification": "family_safety",
+      "appCredentialId": "cred_1e0935ae4074cb70",
+      "appSecretHash": "8f8148de739a3d9ab6217809041b8359380bc2de5272354605bf5069fffc9bcf",
+      "status": "active",
+      "connectionStatus": "REGISTERED",
+      "createdAt": 1795716045281
+    },
+    "m2app_m2_junior_explorer_mwxuyuad_mwxuywdf": {
+      "appId": "m2app_m2_junior_explorer_mwxuyuad_mwxuywdf",
+      "registrationId": "reg_1c85a045ebb14cb0",
+      "appName": "M2 Junior Explorer mwxuyuad",
+      "apiIdentifier": "m2_father_tracking_api",
+      "contractVersion": "4.0.0-M2FT",
+      "capabilities": [
+        "registration",
+        "authentication",
+        "heartbeat",
+        "location_telemetry",
+        "remote_lifecycle"
+      ],
+      "classification": "wearable_client",
+      "appCredentialId": "cred_d7b506c7854c58be",
+      "appSecretHash": "c01fb39a5e6e57f8d8d54176fa52f8dad4f7b774e608716aaadae858ef4f273a",
+      "status": "active",
+      "connectionStatus": "REGISTERED",
+      "createdAt": 1795716045424
     }
   },
   "devices": {
@@ -1859,6 +1919,30 @@
       "status": "revoked",
       "enrolledAt": 1795461045127,
       "lastSeenAt": 1795461045400
+    },
+    "dev_wearable_mwxuyuad": {
+      "deviceId": "dev_wearable_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "platform": "android",
+      "deviceLabel": "KidSafe Watch Gen3",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "status": "revoked",
+      "enrolledAt": 1795716042974,
+      "lastSeenAt": 1795716045249
+    },
+    "dev_ios_mwxuyuad": {
+      "deviceId": "dev_ios_mwxuyuad",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "platform": "ios",
+      "deviceLabel": "Transit iPhone",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "childId": "child_beta_mwxuyuad",
+      "status": "active",
+      "enrolledAt": 1795716045291,
+      "lastSeenAt": 1795716045339
     }
   },
   "pairings": {
@@ -2683,6 +2767,45 @@
       "retentionDays": 30,
       "createdAt": 1795461045315,
       "updatedAt": 1795461045411
+    },
+    "pair_8251c770debb069e": {
+      "pairingId": "pair_8251c770debb069e",
+      "appId": "app_kidsafe_mwxuyuad",
+      "deviceId": "dev_wearable_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "guardianId": "guardian_alpha_mwxuyuad",
+      "guardianRole": "parent_guardian",
+      "childId": "child_alpha_mwxuyuad",
+      "consentGranted": true,
+      "consentScope": [
+        "foreground",
+        "background"
+      ],
+      "consentRecordedAt": 1795716042999,
+      "status": "revoked",
+      "retentionDays": 30,
+      "createdAt": 1795716042999,
+      "updatedAt": 1795716045398
+    },
+    "pair_efa5fe8ab2a4652d": {
+      "pairingId": "pair_efa5fe8ab2a4652d",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "deviceId": "dev_ios_mwxuyuad",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "guardianId": "guardian_beta_mwxuyuad",
+      "guardianRole": "parent_guardian",
+      "childId": "child_beta_mwxuyuad",
+      "consentGranted": true,
+      "consentScope": [
+        "foreground"
+      ],
+      "consentRecordedAt": 1795716045306,
+      "status": "active",
+      "retentionDays": 30,
+      "createdAt": 1795716045306,
+      "updatedAt": 1795716045306
     }
   },
   "refreshTokens": {
@@ -4225,6 +4348,90 @@
       "rotated": false,
       "revoked": true,
       "createdAt": 1795461045400
+    },
+    "2ecb9bb4e6676c38555d5e202c6bd71f6157d9770c3f48227fcba1c2acd56c2b": {
+      "tokenHash": "2ecb9bb4e6676c38555d5e202c6bd71f6157d9770c3f48227fcba1c2acd56c2b",
+      "tokenId": "rt_9de038560721",
+      "appId": "app_kidsafe_mwxuyuad",
+      "deviceId": "dev_wearable_mwxuyuad",
+      "guardianId": "guardian_alpha_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "expiresAt": 1796320842975,
+      "rotated": false,
+      "revoked": true,
+      "createdAt": 1795716042975
+    },
+    "efc391a9f130f5823003c09d8e3e147af2f3596d6460e9ea6f0108192c9f350e": {
+      "tokenHash": "efc391a9f130f5823003c09d8e3e147af2f3596d6460e9ea6f0108192c9f350e",
+      "tokenId": "rt_53ab553d7957",
+      "appId": "app_kidsafe_mwxuyuad",
+      "deviceId": "dev_wearable_mwxuyuad",
+      "guardianId": "guardian_alpha_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "expiresAt": 1796320842999,
+      "rotated": true,
+      "revoked": true,
+      "createdAt": 1795716042999
+    },
+    "7813db0ca9e09b1a32aa1e91ae3663efbeb0b456867f3219c9d6ef66fecbf527": {
+      "tokenHash": "7813db0ca9e09b1a32aa1e91ae3663efbeb0b456867f3219c9d6ef66fecbf527",
+      "tokenId": "rt_983f0f1c16fa",
+      "appId": "app_kidsafe_mwxuyuad",
+      "deviceId": "dev_wearable_mwxuyuad",
+      "guardianId": "guardian_alpha_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "expiresAt": 1796320843972,
+      "rotated": true,
+      "revoked": true,
+      "createdAt": 1795716043972
+    },
+    "cfa9e2db1a5d6a07e017d5d1a28a4c2ba411748c03693ea0742e2ae0b24fa5ec": {
+      "tokenHash": "cfa9e2db1a5d6a07e017d5d1a28a4c2ba411748c03693ea0742e2ae0b24fa5ec",
+      "tokenId": "rt_c71331a1db81",
+      "appId": "app_kidsafe_mwxuyuad",
+      "deviceId": "dev_wearable_mwxuyuad",
+      "guardianId": "guardian_alpha_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "expiresAt": 1796320845235,
+      "rotated": false,
+      "revoked": true,
+      "createdAt": 1795716045235
+    },
+    "03da51a4cd0a29a9de4f828c6b9c0ff6dc54e4b977fe6c263c75c2389ef74a01": {
+      "tokenHash": "03da51a4cd0a29a9de4f828c6b9c0ff6dc54e4b977fe6c263c75c2389ef74a01",
+      "tokenId": "rt_fe68b7289ece",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "deviceId": "dev_ios_mwxuyuad",
+      "guardianId": "guardian_beta_mwxuyuad",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "childId": "child_beta_mwxuyuad",
+      "expiresAt": 1796320845291,
+      "rotated": false,
+      "revoked": false,
+      "createdAt": 1795716045291
+    },
+    "36f341ad37c0aab3df7f2fe87136448cedb9cded829ba1ed9a485efd7a47f861": {
+      "tokenHash": "36f341ad37c0aab3df7f2fe87136448cedb9cded829ba1ed9a485efd7a47f861",
+      "tokenId": "rt_875d78f888bf",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "deviceId": "dev_ios_mwxuyuad",
+      "guardianId": "guardian_beta_mwxuyuad",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "childId": "child_beta_mwxuyuad",
+      "expiresAt": 1796320845306,
+      "rotated": false,
+      "revoked": false,
+      "createdAt": 1795716045306
     }
   },
   "revokedAccessTokenIds": {
@@ -4245,7 +4452,8 @@
     "jti_7e4e827fb738c7484f49": 1795461040870,
     "jti_1078867cda57dfb39583": 1795461043118,
     "jti_eafdfcfbaa1aaf888063": 1795461045362,
-    "jti_a9ba6803dfde4405b959": 1795461045411
+    "jti_a9ba6803dfde4405b959": 1795461045411,
+    "jti_6e097025eec6a3925d5b": 1795716045398
   },
   "seenHeartbeatIds": {
     "hb_dedup_mwnsf2u3": 1795107099856,
@@ -9356,6 +9564,228 @@
       "appId": "m2_ai_009_mwtn5ct2",
       "outcome": "success",
       "detail": "Registered child application 'M2 Intelligence AI' (reg_29d43759ed8f7724, install=inst_009_mwtn5ct2)."
+    },
+    {
+      "auditId": "aud_mwxuyuh0_b01e92",
+      "timestamp": 1795716042948,
+      "action": "APP_REGISTERED",
+      "actorType": "app",
+      "actorId": "app_kidsafe_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "outcome": "success",
+      "detail": "Registered child application 'KidSafe Wearable Companion' (reg_4d07fd70f42628b7, install=auto)."
+    },
+    {
+      "auditId": "aud_mwxuyuhs_c475b3",
+      "timestamp": 1795716042976,
+      "action": "DEVICE_ENROLLED",
+      "actorType": "device",
+      "actorId": "dev_wearable_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "success",
+      "detail": "Device 'dev_wearable_mwxuyuad' enrolled on platform 'android'."
+    },
+    {
+      "auditId": "aud_mwxuyuig_a73b65",
+      "timestamp": 1795716043000,
+      "action": "GUARDIAN_PAIRED",
+      "actorType": "guardian",
+      "actorId": "guardian_alpha_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "success",
+      "detail": "Guardian 'guardian_alpha_mwxuyuad' approved pairing 'pair_8251c770debb069e' with scope [foreground, background]."
+    },
+    {
+      "auditId": "aud_mwxuyuix_1649ab",
+      "timestamp": 1795716043017,
+      "action": "LOCATION_SYNCED",
+      "actorType": "device",
+      "actorId": "dev_wearable_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "success",
+      "detail": "Synced 1 authorized location record(s) (0 deduplicated)."
+    },
+    {
+      "auditId": "aud_mwxuyv8s_a9695a",
+      "timestamp": 1795716043948,
+      "action": "LOCATION_SYNCED",
+      "actorType": "device",
+      "actorId": "dev_wearable_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "success",
+      "detail": "Synced 1 authorized location record(s) (0 deduplicated)."
+    },
+    {
+      "auditId": "aud_mwxuyv9h_b3036e",
+      "timestamp": 1795716043973,
+      "action": "TOKEN_ROTATED",
+      "actorType": "guardian",
+      "actorId": "guardian_alpha_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "success",
+      "detail": "Rotated refresh token 'rt_53ab553d7957' cleanly."
+    },
+    {
+      "auditId": "aud_mwxuyw8k_baf288",
+      "timestamp": 1795716045236,
+      "action": "TOKEN_ROTATED",
+      "actorType": "guardian",
+      "actorId": "guardian_alpha_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "success",
+      "detail": "Rotated refresh token 'rt_983f0f1c16fa' cleanly."
+    },
+    {
+      "auditId": "aud_mwxuyw8x_8a8cf1",
+      "timestamp": 1795716045249,
+      "action": "LOCATION_SYNCED",
+      "actorType": "device",
+      "actorId": "dev_wearable_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "success",
+      "detail": "Synced 1 authorized location record(s) (0 deduplicated)."
+    },
+    {
+      "auditId": "aud_mwxuyw9a_b88bc6",
+      "timestamp": 1795716045262,
+      "action": "REFRESH_TOKEN_REUSE_BLOCKED",
+      "actorType": "device",
+      "actorId": "dev_wearable_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "denied",
+      "detail": "Detected reuse of already rotated refresh token 'rt_983f0f1c16fa'."
+    },
+    {
+      "auditId": "aud_mwxuyw9t_0b1dce",
+      "timestamp": 1795716045281,
+      "action": "APP_REGISTERED",
+      "actorType": "app",
+      "actorId": "app_transit_buddy_mwxuyuad",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "outcome": "success",
+      "detail": "Registered child application 'Family Transit Buddy' (reg_81237b63ba76fcdb, install=auto)."
+    },
+    {
+      "auditId": "aud_mwxuywa3_6b3433",
+      "timestamp": 1795716045291,
+      "action": "DEVICE_ENROLLED",
+      "actorType": "device",
+      "actorId": "dev_ios_mwxuyuad",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "childId": "child_beta_mwxuyuad",
+      "outcome": "success",
+      "detail": "Device 'dev_ios_mwxuyuad' enrolled on platform 'ios'."
+    },
+    {
+      "auditId": "aud_mwxuywaj_8f05ee",
+      "timestamp": 1795716045307,
+      "action": "GUARDIAN_PAIRED",
+      "actorType": "guardian",
+      "actorId": "guardian_beta_mwxuyuad",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "childId": "child_beta_mwxuyuad",
+      "outcome": "success",
+      "detail": "Guardian 'guardian_beta_mwxuyuad' approved pairing 'pair_efa5fe8ab2a4652d' with scope [foreground]."
+    },
+    {
+      "auditId": "aud_mwxuywbg_e16604",
+      "timestamp": 1795716045340,
+      "action": "LOCATION_SYNCED",
+      "actorType": "device",
+      "actorId": "dev_ios_mwxuyuad",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "childId": "child_beta_mwxuyuad",
+      "outcome": "success",
+      "detail": "Synced 1 authorized location record(s) (0 deduplicated)."
+    },
+    {
+      "auditId": "aud_mwxuywbx_7fe87e",
+      "timestamp": 1795716045357,
+      "action": "CROSS_FAMILY_ACCESS_BLOCKED",
+      "actorType": "guardian",
+      "actorId": "guardian_beta_mwxuyuad",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "denied",
+      "detail": "Denied access to child 'child_alpha_mwxuyuad' (family 'family_alpha_mwxuyuad') from token bound to child 'child_beta_mwxuyuad' (family 'family_beta_mwxuyuad')."
+    },
+    {
+      "auditId": "aud_mwxuywcd_dc81c2",
+      "timestamp": 1795716045374,
+      "action": "LOCATION_HISTORY_DELETED",
+      "actorType": "guardian",
+      "actorId": "guardian_beta_mwxuyuad",
+      "appId": "app_transit_buddy_mwxuyuad",
+      "tenantId": "tenant_beta_mwxuyuad",
+      "familyId": "family_beta_mwxuyuad",
+      "childId": "child_beta_mwxuyuad",
+      "outcome": "success",
+      "detail": "Deleted 1 stored location record(s) under retention policy."
+    },
+    {
+      "auditId": "aud_mwxuywcq_96db96",
+      "timestamp": 1795716045386,
+      "action": "LOCATION_HISTORY_DELETED",
+      "actorType": "guardian",
+      "actorId": "guardian_alpha_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "tenantId": "tenant_alpha_mwxuyuad",
+      "familyId": "family_alpha_mwxuyuad",
+      "childId": "child_alpha_mwxuyuad",
+      "outcome": "success",
+      "detail": "Deleted 3 stored location record(s) under retention policy."
+    },
+    {
+      "auditId": "aud_mwxuywd2_7984ad",
+      "timestamp": 1795716045398,
+      "action": "AUTHORIZATION_REVOKED",
+      "actorType": "guardian",
+      "actorId": "dev_wearable_mwxuyuad",
+      "appId": "app_kidsafe_mwxuyuad",
+      "outcome": "success",
+      "detail": "Revoked 5 authorization artifact(s)."
+    },
+    {
+      "auditId": "aud_mwxuywds_b23c99",
+      "timestamp": 1795716045424,
+      "action": "APP_REGISTERED",
+      "actorType": "app",
+      "actorId": "m2app_m2_junior_explorer_mwxuyuad_mwxuywdf",
+      "appId": "m2app_m2_junior_explorer_mwxuyuad_mwxuywdf",
+      "outcome": "success",
+      "detail": "Registered child application 'M2 Junior Explorer mwxuyuad' (reg_1c85a045ebb14cb0, install=auto)."
     }
   ]
 }

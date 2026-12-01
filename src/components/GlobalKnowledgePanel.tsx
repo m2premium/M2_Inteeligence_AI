@@ -75,7 +75,7 @@ export const GlobalKnowledgePanel: React.FC = () => {
   const [domains, setDomains] = useState<any[]>([]);
   const [connectors, setConnectors] = useState<any[]>([]);
   const [languages, setLanguages] = useState<any[]>([]);
-  const [memorySummary, setMemorySummary] = useState<any[]>([]);
+  const [memorySummary, setMemorySummary] = useState<Record<string, number>>({});
   const [memoryRecords, setMemoryRecords] = useState<any[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -131,7 +131,7 @@ export const GlobalKnowledgePanel: React.FC = () => {
       if (connRes.success) setConnectors(connRes.connectors || []);
       if (langRes.success) setLanguages(langRes.languages || []);
       if (memRes.success) {
-        setMemorySummary(memRes.summary || []);
+        setMemorySummary(memRes.summary || {});
         setMemoryRecords(memRes.records || []);
       }
     } catch (err) {
@@ -244,7 +244,7 @@ export const GlobalKnowledgePanel: React.FC = () => {
       if (data.success && Array.isArray(data.probes)) {
         const nextMap: Record<string, any> = {};
         for (const p of data.probes) {
-          nextMap[p.connectorId] = p;
+          nextMap[p.id || p.connectorId] = p;
         }
         setProbeMap(nextMap);
         await loadSnapshot();
@@ -493,7 +493,7 @@ export const GlobalKnowledgePanel: React.FC = () => {
                     <span className="font-mono uppercase">{researchReport.explanationLevel}</span>
                   </div>
                   <div className="font-mono text-[11px] tabular-nums text-stone-600 dark:text-stone-400">
-                    {researchReport.sources?.length || 0} live sources · {researchReport.steps?.length || 0}/15 steps
+                    {researchReport.sources?.length || 0} live sources · {researchReport.pipelineSteps?.length || 0}/15 steps
                   </div>
                 </div>
 
@@ -509,9 +509,8 @@ export const GlobalKnowledgePanel: React.FC = () => {
                       Worldwide Jurisdiction Context
                     </div>
                     <div className="text-stone-800 dark:text-stone-200">
-                      Scope: <strong>{researchReport.worldwideContext?.scope}</strong>
-                      {researchReport.worldwideContext?.detectedCountries?.length > 0 &&
-                        ` (${researchReport.worldwideContext.detectedCountries.join(', ')})`}
+                      Jurisdiction: <strong>{researchReport.worldwideContext?.jurisdiction || researchReport.worldwideContext?.country || 'Global / Unspecified'}</strong>
+                      {researchReport.worldwideContext?.referenceDate ? ` (${researchReport.worldwideContext.referenceDate})` : ''}
                     </div>
                     <div className="text-[11px] text-stone-600 dark:text-stone-400">
                       {researchReport.worldwideContext?.assumptionGuardNotice}
@@ -522,8 +521,8 @@ export const GlobalKnowledgePanel: React.FC = () => {
                       Language & Fluency Tier
                     </div>
                     <div className="text-stone-800 dark:text-stone-200">
-                      {researchReport.languageAnalysis?.detectedLanguage?.name} (
-                      <span className="font-mono">{researchReport.languageAnalysis?.detectedLanguage?.fluencyStatus}</span>)
+                      {researchReport.languageAnalysis?.detectedName} (
+                      <span className="font-mono">{researchReport.languageAnalysis?.fluencyStatus}</span>)
                     </div>
                     {researchReport.languageAnalysis?.preservedTechnicalTerms?.length > 0 && (
                       <div className="text-[11px] text-stone-600 dark:text-stone-400 font-mono">
@@ -548,23 +547,23 @@ export const GlobalKnowledgePanel: React.FC = () => {
               {/* Synthesized Adaptive Output & Epistemic Assessments */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 space-y-3 text-xs">
-                  <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-2">
-                    <span className="font-bold text-stone-900 dark:text-stone-100">
-                      Structured Answer Synthesis ({researchReport.formattedAnswer?.intent || 'general'})
+                  <div className="flex items-center justify-between border-b border-stone-300 dark:border-stone-800 pb-2 gap-2">
+                    <span className="font-bold text-stone-900 dark:text-stone-100 truncate">
+                      {researchReport.recommendedFormat || 'Structured Answer Synthesis'}
                     </span>
-                    <span className="font-mono text-[10px] text-stone-600 dark:text-stone-400">
-                      Primary Epistemic Tier: {researchReport.epistemicSummary?.primaryCategory}
+                    <span className="font-mono text-[10px] text-stone-600 dark:text-stone-400 shrink-0">
+                      {researchReport.verificationAssessments?.[0]?.epistemicClass || 'Categorized Evidence'}
                     </span>
                   </div>
                   <pre className="whitespace-pre-wrap font-sans text-xs bg-stone-300/45 dark:bg-[#181818] p-3.5 rounded-lg border border-stone-300 dark:border-stone-800 text-stone-900 dark:text-stone-100 max-h-96 overflow-y-auto leading-relaxed">
-                    {researchReport.formattedAnswer?.renderedMarkdown}
+                    {researchReport.synthesizedBriefing}
                   </pre>
 
-                  {researchReport.knowledgeGaps?.unverifiedTopics?.length > 0 && (
+                  {researchReport.knowledgeGaps?.unverifiedAreas?.length > 0 && (
                     <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200">
                       <div className="font-semibold">Unverified / Missing Information Gaps Reported:</div>
                       <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
-                        {researchReport.knowledgeGaps.unverifiedTopics.map((g: string, idx: number) => (
+                        {researchReport.knowledgeGaps.unverifiedAreas.map((g: string, idx: number) => (
                           <li key={idx}>{g}</li>
                         ))}
                       </ul>
@@ -579,7 +578,7 @@ export const GlobalKnowledgePanel: React.FC = () => {
                   </div>
 
                   <div className="max-h-56 overflow-y-auto border border-stone-300 dark:border-stone-800 rounded-lg divide-y divide-stone-300 dark:divide-stone-800">
-                    {(researchReport.steps || []).map((st: any) => (
+                    {(researchReport.pipelineSteps || []).map((st: any) => (
                       <div key={st.stepNumber} className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px]">
                         <div className="truncate">
                           <span className="font-mono tabular-nums font-bold text-stone-700 dark:text-stone-300 mr-2">
@@ -859,7 +858,7 @@ export const GlobalKnowledgePanel: React.FC = () => {
                       </td>
                       <td className="py-2 px-3 font-mono text-[11px] text-stone-700 dark:text-stone-300">{c.category}</td>
                       <td className="py-2 px-3 text-[11px] text-stone-700 dark:text-stone-300">{c.license}</td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums">{c.rateLimitPerMinute}</td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums">{c.rateLimitPerMin ?? c.rateLimitPerMinute ?? '—'}</td>
                       <td className="py-2 px-3">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${
@@ -964,17 +963,17 @@ export const GlobalKnowledgePanel: React.FC = () => {
               >
                 ALL ({memoryRecords.length})
               </button>
-              {memorySummary.map((s) => (
+              {Object.entries(memorySummary).map(([partition, count]) => (
                 <button
-                  key={s.partition}
-                  onClick={() => setActivePartition(s.partition)}
+                  key={partition}
+                  onClick={() => setActivePartition(partition)}
                   className={`px-2 py-1 rounded text-[10px] font-mono border ${
-                    activePartition === s.partition
+                    activePartition === partition
                       ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100'
                       : 'border-stone-400/50 dark:border-stone-700'
                   }`}
                 >
-                  {PARTITION_LABELS[s.partition as KnowledgePartitionType] || s.partition}: {s.count}
+                  {PARTITION_LABELS[partition as KnowledgePartitionType] || partition}: {count}
                 </button>
               ))}
             </div>

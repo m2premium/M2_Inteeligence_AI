@@ -1,7 +1,7 @@
 /**
  * M2 Intelligence AI - Settings Access PIN Gate
- * Locks entry into Settings exclusively (leaving user Profile unlocked),
- * with first-run PIN setup and server-verified PIN unlock + rate limiting.
+ * Locks entry into Settings exclusively (leaving user Profile unlocked)
+ * behind a permanently locked, unchangeable server-verified PIN.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -17,7 +17,6 @@ import {
   CheckCircle2,
   ShieldCheck,
   Delete,
-  RefreshCw,
 } from 'lucide-react';
 import { MasterAuthClient, type SettingsAuthState } from '../../core/security/MasterAuthClient.js';
 
@@ -35,17 +34,10 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
   const client = MasterAuthClient.getInstance();
   const [authState, setAuthState] = useState<SettingsAuthState>(() => client.getSettingsState());
   const [pin, setPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [activeField, setActiveField] = useState<'pin' | 'confirm'>('pin');
   const [showPin, setShowPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-
-  // Rotate PIN state when already unlocked (compact management card)
-  const [showRotateForm, setShowRotateForm] = useState(false);
-  const [currentPinInput, setCurrentPinInput] = useState('');
-  const [newPinInput, setNewPinInput] = useState('');
 
   useEffect(() => {
     const unsub = client.subscribeSettings(setAuthState);
@@ -55,58 +47,17 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
 
   const handleDigitPress = (digit: string) => {
     setError(null);
-    if (!authState.configured && activeField === 'confirm') {
-      setConfirmPin((prev) => (prev.length < 12 ? prev + digit : prev));
-    } else {
-      setPin((prev) => (prev.length < 12 ? prev + digit : prev));
-    }
+    setPin((prev) => (prev.length < 12 ? prev + digit : prev));
   };
 
   const handleBackspace = () => {
     setError(null);
-    if (!authState.configured && activeField === 'confirm') {
-      setConfirmPin((prev) => prev.slice(0, -1));
-    } else {
-      setPin((prev) => prev.slice(0, -1));
-    }
+    setPin((prev) => prev.slice(0, -1));
   };
 
   const handleClear = () => {
     setError(null);
-    if (!authState.configured && activeField === 'confirm') {
-      setConfirmPin('');
-    } else {
-      setPin('');
-    }
-  };
-
-  const handleSetup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setFeedback(null);
-
-    if (pin.trim().length < 4) {
-      setError('Lambobin shiga Settings dole su kai akalla haruffa ko lambobi 4.');
-      return;
-    }
-    if (pin.trim() !== confirmPin.trim()) {
-      setError('Lambobin tabbatarwa ba su yi daidai ba.');
-      return;
-    }
-
-    setBusy(true);
-    const res = await client.setupSettingsPin(pin.trim());
-    setBusy(false);
-
-    if (!res.success) {
-      setError(res.error || 'Could not save Settings PIN.');
-      return;
-    }
-
     setPin('');
-    setConfirmPin('');
-    setFeedback('An saita lambobin shiga Settings cikin nasara.');
-    onUnlocked?.();
   };
 
   const handleUnlock = async (e: React.FormEvent) => {
@@ -115,7 +66,7 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
     setFeedback(null);
 
     if (pin.trim().length < 4) {
-      setError('Shigar da lambobin shiga Settings (akalla lambobi 4).');
+      setError('Shigar da lambobin shiga Settings (lambobi 4).');
       return;
     }
 
@@ -134,31 +85,6 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
     onUnlocked?.();
   };
 
-  const handleRotate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setFeedback(null);
-
-    if (newPinInput.trim().length < 4) {
-      setError('Sabbin lambobin Settings dole su kai akalla lambobi 4.');
-      return;
-    }
-
-    setBusy(true);
-    const res = await client.rotateSettingsPin(currentPinInput.trim(), newPinInput.trim());
-    setBusy(false);
-
-    if (!res.success) {
-      setError(res.error || 'Could not update Settings PIN.');
-      return;
-    }
-
-    setCurrentPinInput('');
-    setNewPinInput('');
-    setShowRotateForm(false);
-    setFeedback('An sabunta lambobin shiga Settings.');
-  };
-
   if (!authState.loaded) {
     return (
       <div className="flex items-center justify-center p-8 text-xs text-stone-600 dark:text-stone-400 gap-2">
@@ -168,7 +94,7 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
     );
   }
 
-  // Unlocked management card (rendered inside Settings -> Security)
+  // Unlocked status card (rendered inside Settings -> Security — PIN is permanently locked & unchangeable)
   if (compact && authState.authorized) {
     return (
       <div className="rounded-xl border border-stone-400/70 dark:border-stone-700/80 bg-stone-300/60 dark:bg-[#181818] p-3 space-y-2.5 text-xs">
@@ -177,10 +103,10 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
             <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
             <div className="min-w-0">
               <div className="font-semibold text-stone-900 dark:text-stone-100 truncate">
-                Settings Access PIN Active
+                Settings Access PIN · Permanently Locked
               </div>
               <div className="text-[11px] text-stone-600 dark:text-stone-400">
-                Protects Settings entry only (Profile remains accessible)
+                An rufe lambobin shiga Settings har abada (Unchangeable).
               </div>
             </div>
           </div>
@@ -195,60 +121,10 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
           </button>
         </div>
 
-        {feedback && (
-          <div className="p-2 rounded-lg bg-emerald-500/15 border border-emerald-600/30 text-emerald-900 dark:text-emerald-200 text-[11px] flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>{feedback}</span>
-          </div>
-        )}
-
-        {error && (
-          <div className="p-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-800 dark:text-rose-300 text-[11px] flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {authState.source === 'vault' && (
-          <div className="pt-2 border-t border-stone-400/40 dark:border-stone-700/60 space-y-2">
-            <button
-              type="button"
-              onClick={() => setShowRotateForm((p) => !p)}
-              className="text-[11px] font-semibold text-stone-800 dark:text-stone-200 hover:underline inline-flex items-center gap-1 cursor-pointer"
-            >
-              <RefreshCw className="w-3 h-3" />
-              <span>{showRotateForm ? 'Hide Change PIN' : 'Change Settings PIN'}</span>
-            </button>
-
-            {showRotateForm && (
-              <form onSubmit={handleRotate} className="space-y-2 pt-1">
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  value={currentPinInput}
-                  onChange={(e) => setCurrentPinInput(e.target.value)}
-                  placeholder="Current Settings PIN"
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-stone-400/70 dark:border-stone-700 bg-stone-200 dark:bg-[#141414] text-xs text-stone-900 dark:text-stone-100"
-                />
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  value={newPinInput}
-                  onChange={(e) => setNewPinInput(e.target.value)}
-                  placeholder="New Settings PIN (min 4 digits)"
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-stone-400/70 dark:border-stone-700 bg-stone-200 dark:bg-[#141414] text-xs text-stone-900 dark:text-stone-100"
-                />
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-3 py-1.5 rounded-lg bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 text-xs font-semibold cursor-pointer disabled:opacity-50"
-                >
-                  Save New PIN
-                </button>
-              </form>
-            )}
-          </div>
-        )}
+        <div className="px-2.5 py-2 rounded-lg bg-stone-200/80 dark:bg-[#121212] border border-stone-400/50 dark:border-stone-800 text-[11px] text-stone-700 dark:text-stone-300 flex items-center gap-2">
+          <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>Ba za a iya sauya wannan PIN ɗin ba (Locked &amp; Unchangeable).</span>
+        </div>
       </div>
     );
   }
@@ -265,27 +141,18 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
           </div>
           <div>
             <h3 className="text-sm font-bold text-stone-950 dark:text-white">
-              {authState.configured ? 'Settings Access PIN' : 'Set Settings Access PIN'}
+              Settings Access PIN
             </h3>
             <p className="text-[11px] text-stone-700 dark:text-stone-400 mt-0.5 leading-relaxed">
-              {authState.configured
-                ? 'Shigar da lambobin shiga don buɗe Settings na M2 Intelligence AI. (Profile yana buɗe ba tare da PIN ba.)'
-                : 'Saita lambobin shiga Settings (akalla lambobi 4) don kare dukkanin sassan Settings na M2 Intelligence AI.'}
+              Shigar da lambobin shiga don buɗe Settings na M2 Intelligence AI. (Locked &amp; Unchangeable — Profile yana buɗe ba tare da PIN ba.)
             </p>
           </div>
         </div>
 
         {error && (
-          <div className="p-2.5 rounded-xl bg-rose-500/15 dark:bg-rose-950/50 border border-rose-500/40 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs space-y-1">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-            {authState.source === 'env' && (
-              <p className="text-[11px] text-rose-700 dark:text-rose-300/90 pl-6">
-                PIN ɗin Settings yana amfani da saitin <code className="font-mono">M2_SETTINGS_PIN</code> a cikin server Secrets. Idan bai buɗe ba, tabbatar an saita lambobin da kake so a Secrets sannan a sake tada app.
-              </p>
-            )}
+          <div className="p-2.5 rounded-xl bg-rose-500/15 dark:bg-rose-950/50 border border-rose-500/40 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
@@ -296,10 +163,10 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
           </div>
         )}
 
-        <form onSubmit={authState.configured ? handleUnlock : handleSetup} className="space-y-3">
+        <form onSubmit={handleUnlock} className="space-y-3">
           <div className="space-y-1.5">
             <label className="text-[11px] font-semibold block text-stone-800 dark:text-stone-200">
-              {authState.configured ? 'Lambobin Shiga Settings (PIN)' : 'Sabon Lambobin Settings (PIN)'}
+              Lambobin Shiga Settings (PIN)
             </label>
             <div className="relative">
               <KeyRound className="w-4 h-4 absolute left-3 top-2.5 text-stone-500" />
@@ -309,7 +176,6 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
                 inputMode="numeric"
                 autoComplete="off"
                 value={pin}
-                onFocus={() => setActiveField('pin')}
                 onChange={(e) => setPin(e.target.value)}
                 disabled={isLockedOut || busy}
                 placeholder={
@@ -329,26 +195,6 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
               </button>
             </div>
           </div>
-
-          {!authState.configured && (
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold block text-stone-800 dark:text-stone-200">
-                Tabbatar da Lambobin Settings (Confirm PIN)
-              </label>
-              <input
-                id="input-settings-pin-confirm"
-                type={showPin ? 'text' : 'password'}
-                inputMode="numeric"
-                autoComplete="off"
-                value={confirmPin}
-                onFocus={() => setActiveField('confirm')}
-                onChange={(e) => setConfirmPin(e.target.value)}
-                disabled={busy}
-                placeholder="Re-enter Settings PIN..."
-                className="w-full px-3 py-2 rounded-xl border border-stone-400/70 dark:border-stone-700 bg-stone-200 dark:bg-[#121212] text-sm tracking-widest font-mono text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-600"
-              />
-            </div>
-          )}
 
           {/* Touch-friendly Numeric PIN Keypad */}
           <div className="grid grid-cols-3 gap-1.5 pt-1">
@@ -415,7 +261,7 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
               ) : (
                 <Unlock className="w-3.5 h-3.5 text-emerald-400" />
               )}
-              <span>{authState.configured ? 'Unlock Settings' : 'Save & Open Settings'}</span>
+              <span>Unlock Settings</span>
             </button>
           </div>
         </form>

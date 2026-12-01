@@ -89,195 +89,176 @@
   scroll-behavior: smooth;
 }
 
-/* ==========================================================================
-   J.A.R.V.I.S. STARK HUD CORE ANIMATIONS & HOLOGRAPHIC BODY STYLES
-   ========================================================================== */
-
-@keyframes jarvisSpinClockwise {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/* White & Black Monochrome Theme */
+html.theme-black-white,
+html.theme-black-white body,
+html.theme-black-white .m2-chat-root,
+html.theme-black-white .m2-composer-wrap {
+  background: #ffffff !important;
+  color: #000000 !important;
 }
 
-@keyframes jarvisSpinCounterClockwise {
-  from {
-    transform: rotate(360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
+html.theme-black-white header {
+  background: #f4f4f4 !important;
+  border-color: #000000 !important;
+  color: #000000 !important;
 }
 
-@keyframes jarvisArcPulse {
-  0%, 100% {
-    opacity: 0.75;
-    filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.6));
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    filter: drop-shadow(0 0 24px rgba(0, 240, 255, 0.95)) drop-shadow(0 0 45px rgba(14, 165, 233, 0.5));
-    transform: scale(1.025);
-  }
+html.theme-black-white .m2-composer-surface,
+html.theme-black-white .m2-user-bubble,
+html.theme-black-white .m2-nav-surface {
+  background: #f4f4f4 !important;
+  border-color: #000000 !important;
+  color: #000000 !important;
 }
 
-@keyframes jarvisWaveformBar {
-  0%, 100% {
-    height: 15%;
-    opacity: 0.5;
-  }
-  50% {
-    height: 95%;
-    opacity: 1;
-  }
+html.theme-black-white .m2-composer-wrap {
+  border-top-color: #000000 !important;
 }
 
-@keyframes jarvisRadarSweep {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/* Black & White Dark Monochrome Theme */
+html.theme-black,
+html.theme-black body,
+html.theme-black main,
+html.theme-black .m2-chat-root,
+html.theme-black .m2-composer-wrap {
+  background: #000000 !important;
+  color: #ffffff !important;
 }
 
-@keyframes jarvisScanlineMove {
-  0% {
-    background-position: 0 0;
-  }
-  100% {
-    background-position: 0 100%;
-  }
+html.theme-black header {
+  background: #0d0d0d !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
 }
 
-.animate-jarvis-spin {
-  animation: jarvisSpinClockwise 32s linear infinite;
+html.theme-black header *,
+html.theme-black .m2-chat-root h1,
+html.theme-black .m2-chat-root h2,
+html.theme-black .m2-chat-root h3,
+html.theme-black .m2-chat-root h4,
+html.theme-black .m2-chat-root p,
+html.theme-black .m2-chat-root li,
+html.theme-black .m2-chat-root textarea,
+html.theme-black .m2-composer-surface span {
+  color: #ffffff !important;
 }
 
-.animate-jarvis-spin-reverse {
-  animation: jarvisSpinCounterClockwise 24s linear infinite;
+html.theme-black .m2-composer-surface,
+html.theme-black .m2-user-bubble,
+html.theme-black .m2-nav-surface {
+  background: #141414 !important;
+  border-color: #404040 !important;
+  color: #ffffff !important;
 }
 
-.animate-jarvis-spin-fast {
-  animation: jarvisSpinClockwise 12s linear infinite;
+html.theme-black .m2-composer-wrap {
+  border-top-color: #ffffff !important;
 }
 
-.animate-jarvis-arc-pulse {
-  animation: jarvisArcPulse 3.5s ease-in-out infinite;
+html.theme-black-white #m2-inchat-app-builder {
+  background: #ffffff !important;
+  color: #000000 !important;
 }
 
-.animate-jarvis-sweep {
-  animation: jarvisRadarSweep 8s linear infinite;
+html.theme-black #m2-inchat-app-builder {
+  background: #000000 !important;
+  color: #ffffff !important;
 }
 
-/* Holographic HUD Grid Background for whole body */
-.jarvis-hud-grid {
-  background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(0, 240, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+/* M2 Custom Surface Theme Colors (Controlled via Settings -> Themes) */
+html[data-custom-surface="true"] header.m2-header-surface {
+  background: var(--m2-header-bg) !important;
+  color: var(--m2-header-fg) !important;
+  border-color: var(--m2-header-border) !important;
 }
 
-/* Holographic Fine Scanlines Overlay */
-.jarvis-scanlines {
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 240, 255, 0.018) 3px,
-    transparent 4px
-  );
+html[data-custom-surface="true"] header.m2-header-surface button,
+html[data-custom-surface="true"] header.m2-header-surface span,
+html[data-custom-surface="true"] header.m2-header-surface svg {
+  color: var(--m2-header-fg);
 }
 
-/* Tactical HUD Corner Brackets */
-.jarvis-bracket-tl::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 14px;
-  height: 14px;
-  border-top: 2px solid #00f0ff;
-  border-left: 2px solid #00f0ff;
-  pointer-events: none;
+html[data-custom-surface="true"] header.m2-header-surface #header-back-btn {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: var(--m2-header-fg) !important;
+  border: 1px solid var(--m2-header-border);
 }
 
-.jarvis-bracket-tr::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 14px;
-  height: 14px;
-  border-top: 2px solid #00f0ff;
-  border-right: 2px solid #00f0ff;
-  pointer-events: none;
+html[data-custom-surface="true"] .m2-app-shell,
+html[data-custom-surface="true"] .m2-chat-root,
+html[data-custom-surface="true"] .m2-composer-wrap {
+  background: var(--m2-chart-bg) !important;
+  color: var(--m2-chart-fg) !important;
 }
 
-.jarvis-bracket-bl::before {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 14px;
-  height: 14px;
-  border-bottom: 2px solid #00f0ff;
-  border-left: 2px solid #00f0ff;
-  pointer-events: none;
+html[data-custom-surface="true"] .m2-composer-wrap {
+  border-top-color: var(--m2-chart-border) !important;
 }
 
-.jarvis-bracket-br::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 14px;
-  height: 14px;
-  border-bottom: 2px solid #00f0ff;
-  border-right: 2px solid #00f0ff;
-  pointer-events: none;
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root h1,
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root h2,
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root h3,
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root h4,
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root p,
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root li {
+  color: var(--m2-chart-fg);
 }
 
-/* J.A.R.V.I.S. Theme Global Enhancements */
-.theme-jarvis {
-  color-scheme: dark;
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root .m2-user-bubble,
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root .m2-user-bubble * {
+  color: #1c1917;
 }
 
-.theme-jarvis ::selection {
-  background-color: rgba(0, 240, 255, 0.3);
-  color: #e0f7fa;
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root #btn-empty-open-app-builder,
+html[data-custom-surface="true"][data-chart-tone="dark"] .m2-chat-root #btn-empty-open-app-builder span {
+  color: #0c0a09;
 }
 
-.theme-jarvis ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+html[data-custom-surface="true"] .m2-nav-surface {
+  background: var(--m2-navbar-bg) !important;
+  color: var(--m2-navbar-fg) !important;
+  border-color: var(--m2-navbar-border) !important;
 }
 
-.theme-jarvis ::-webkit-scrollbar-track {
-  background: rgba(2, 7, 19, 0.95);
+html[data-custom-surface="true"][data-navbar-tone="dark"] .m2-nav-surface :is(h1, h2, h3, h4, label, p, span):not([data-preserve-surface="true"] *) {
+  color: var(--m2-navbar-fg);
 }
 
-.theme-jarvis ::-webkit-scrollbar-thumb {
-  background: rgba(0, 240, 255, 0.3);
-  border-radius: 9999px;
-  border: 1px solid rgba(0, 240, 255, 0.2);
+html[data-custom-surface="true"][data-navbar-tone="dark"] .m2-nav-surface :is(input, select, textarea) {
+  background: var(--m2-navbar-input-bg) !important;
+  color: var(--m2-navbar-fg) !important;
+  border-color: var(--m2-navbar-border) !important;
 }
 
-.theme-jarvis ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 240, 255, 0.6);
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+html[data-custom-surface="true"][data-navbar-tone="dark"] .m2-nav-surface input[type="color"] {
+  background: transparent !important;
+  padding: 0 !important;
 }
 
-.theme-jarvis .jarvis-glow-text {
-  text-shadow: 0 0 10px rgba(0, 240, 255, 0.65), 0 0 20px rgba(14, 165, 233, 0.4);
+html[data-custom-surface="true"][data-navbar-tone="dark"] .m2-nav-surface :is(.bg-white\/35, .bg-white\/45, .bg-white\/50, .bg-white\/55, .bg-white\/60, .bg-white\/75, .bg-stone-300\/55, .bg-stone-300\/60, .bg-stone-300\/85, .bg-stone-200\/90) {
+  background: var(--m2-navbar-card) !important;
+  border-color: var(--m2-navbar-border) !important;
+  color: var(--m2-navbar-fg) !important;
 }
 
-.theme-jarvis .jarvis-glow-box {
-  box-shadow: 0 0 25px rgba(0, 240, 255, 0.18), inset 0 0 15px rgba(0, 240, 255, 0.05);
+html[data-custom-surface="true"][data-navbar-tone="dark"] .m2-nav-surface button {
+  color: var(--m2-navbar-fg);
 }
 
+html[data-custom-surface="true"][data-navbar-tone="light"] .m2-nav-surface {
+  color: var(--m2-navbar-fg);
+}
 
+.m2-preview-header {
+  background: var(--m2-preview-header, #1a365d);
+}
+
+.m2-preview-chart {
+  background: var(--m2-preview-chart, #ffffff);
+}
+
+.m2-preview-navbar {
+  background: var(--m2-preview-navbar, #2d3748);
+}
 

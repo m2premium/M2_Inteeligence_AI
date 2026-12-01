@@ -197,8 +197,8 @@ export class CrossSourceComparator implements ICrossSourceFactComparator, IContr
     sourceMeta: { id: string; title: string; tier: SourceCredibilityTier }
   ): ExtractedFactClaim | null {
     const patterns = [
-      /^(?:The\s+)?([A-Za-z0-9\s_-]{3,30})\s+(is|are|provides|demonstrates|achieves|operates at|requires|exceeds)\s+([^\.]+)/i,
-      /([A-Za-z0-9\s_-]{3,25})\s+(contradicts|disproves|confirms|defines)\s+([^\.]+)/i,
+      /^(?:The\s+)?([A-Za-z0-9\s_-]{3,65})\s+(is|are|provides|demonstrates|achieves|operates at|requires|exceeds)\s+([^\.]+)/i,
+      /([A-Za-z0-9\s_-]{3,65})\s+(contradicts|disproves|confirms|defines)\s+([^\.]+)/i,
     ];
 
     for (const p of patterns) {

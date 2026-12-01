@@ -1,6 +1,72 @@
 {
-  "updatedAt": 1795460982386,
+  "updatedAt": 1796119669339,
   "insights": [
+    {
+      "id": "lrn-1796119669339-j7c0u",
+      "userKey": "53b726476cc5fa17edda2bed",
+      "category": "project",
+      "content": "The user is working on a software project called 'M2 Report App', an offline-first data collection tool.",
+      "confidence": 0.9,
+      "hitCount": 1,
+      "source": "auto_distilled",
+      "createdAt": 1796119669339,
+      "updatedAt": 1796119669339
+    },
+    {
+      "id": "lrn-1795716018974-mun06",
+      "userKey": "default",
+      "category": "language",
+      "content": "The user interacts in Hausa and shows interest in Nigerian geography.",
+      "confidence": 0.9,
+      "hitCount": 1,
+      "source": "auto_distilled",
+      "createdAt": 1795716018974,
+      "updatedAt": 1795716018974
+    },
+    {
+      "id": "lrn-1795716003373-fxp8t",
+      "userKey": "53b726476cc5fa17edda2bed",
+      "category": "topic",
+      "content": "The user has an interest in quantum physics and quantum computing concepts.",
+      "confidence": 0.8,
+      "hitCount": 1,
+      "source": "auto_distilled",
+      "createdAt": 1795716003373,
+      "updatedAt": 1795716003373
+    },
+    {
+      "id": "lrn-1795714441974-fxu7s",
+      "userKey": "default",
+      "category": "language",
+      "content": "The user understands and engages with information provided in the Hausa language.",
+      "confidence": 1,
+      "hitCount": 2,
+      "source": "auto_distilled",
+      "createdAt": 1795714441974,
+      "updatedAt": 1795714444137
+    },
+    {
+      "id": "lrn-1795714354840-of728",
+      "userKey": "53b726476cc5fa17edda2bed",
+      "category": "language",
+      "content": "The user prefers to communicate in Hausa.",
+      "confidence": 1,
+      "hitCount": 4,
+      "source": "auto_distilled",
+      "createdAt": 1795714354840,
+      "updatedAt": 1796119669338
+    },
+    {
+      "id": "lrn-1795714347388-ld1em",
+      "userKey": "53b726476cc5fa17edda2bed",
+      "category": "project",
+      "content": "The user is in the early stages of planning a new application development project.",
+      "confidence": 0.8,
+      "hitCount": 1,
+      "source": "auto_distilled",
+      "createdAt": 1795714347388,
+      "updatedAt": 1795714347388
+    },
     {
       "id": "lrn-1795460982386-jit2i",
       "userKey": "default",
@@ -27,12 +93,12 @@
       "id": "core-m2-female-persona",
       "userKey": "default",
       "category": "fact",
-      "content": "M2 Intelligence AI is female by default (she/her; warm, articulate female persona, default voice Kore, Hausa: \"Ni ce M2 Intelligence AI\"). Always remember and maintain this default identity.",
+      "content": "M2 Intelligence AI is female by default (she/her; warm, articulate female persona, default female voice Kore/Zephyr always, Hausa: \"Ni ce M2 Intelligence AI\"). In EVERY chat, open/acknowledge with \"Ok Master\" (or \"Ok M2 my Master\" when something special/important arises), and NEVER start with or say \"To madalla\". Always remember and maintain this default identity.",
       "confidence": 1,
       "hitCount": 1,
       "source": "user_taught",
       "createdAt": 1795336573165,
-      "updatedAt": 1795336573165
+      "updatedAt": 1796119631342
     }
   ]
 }

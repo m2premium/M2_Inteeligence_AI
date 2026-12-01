@@ -1,12 +1,534 @@
 {
   "email": "ibrahimmaikudisaadatu@gmail.com",
-  "lastSyncedAt": 1795541892169,
+  "lastSyncedAt": 1795726189086,
   "conversations": [
+    {
+      "id": "conv-1795716264313-u2bfd",
+      "title": "Ina so zamu tattauna agameda wani app da...",
+      "createdAt": 1795716264313,
+      "updatedAt": 1795726170636,
+      "messages": [
+        {
+          "id": "msg-user-1795716290760-ug6w08",
+          "role": "user",
+          "content": "Ina so zamu tattauna agameda wani app da nakeson developing",
+          "timestamp": 1795716290760,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795716290830-u56y7l",
+          "role": "assistant",
+          "content": "To madalla, hakan ya yi kyau sosai. Ni ce M2 Intelligence AI, kuma ina jinka. Ina son jin cikakken bayani game da wannan tsarin naka.\n\nWane irin application ne kake da niyyar ginawa? Ko akwai wani takamaiman matsayi da kake kaiwa a yanzu, ko kuma har yanzu kuna matakin shiryawa ne? Fadi min komai dalla-dalla, zan taimaka maka mu tsara komai tun daga farko har zuwa matakin da za a fitar da shi ga jama'a.",
+          "timestamp": 1795716302578,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 12537,
+            "tokenUsage": {
+              "promptTokens": 15,
+              "completionTokens": 102,
+              "totalTokens": 117
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795717111631-qf6yxh",
+          "role": "user",
+          "content": "To wani app ne mai suna \nM2 Report\n\nZai kunshi abubuwa da dama har section  3 kala ukk\n1-sectionne wanda zai dinga validation na account Details,\n\nMisali ace muna da excell list na account details kamar mutun 500,  to idan nashiga , zai bani damar uploaded na excell sheet, ko word sheet , ko pdf aheet,\nIdan nayi zaiyi runing sannan ya mayar da sheet din wani format wanda shinapp din yake anfani dashi formar din da na yake shawara ya dinga fitarwa,\nSai ya bisu one by one yayi validation,\nDuk list din da account no da suna da sunan banki yazo daya to sai yayi masa mark 💚, \nAmma idan ya bincika ba daya banr to yayi masa red, kuma ya bada feedback cewa sunane ba daidaiba ko sunan bankine ba daidaiba ko account no ce ba daidaiba,\nAlokacin kuma ya bada damar yin full preview, ya zama zamu iya budewa nan cikin app muga inda kuskure yake mu gyara mu sake runing na validation,\nIdan duka yayi successfully \nSai muyi download ko shere ko printing ta kowabe irin format da muka zaba, sai mu fitar,\n\n\nSection na biyu ana kiran sa m2 Collect\n\nZai kunshi bada damar saka url kamar dai ODK da kobo collect dukkan feature dinsu\n\nWurine wanda user zai bude ya saka url address dinshi ko kuma sai yayi login da password ko kuma scanning bar code sai ya zama idan ya hau user zai iya download na odk dorm ya cika Quasilinear ya tura ,\n\nSai section 3\nAna kiransa da M2 analysis,\n\nZai baka damar configurations na pivot table,\n\nUser zai uploaded a saka excell sheet , sai user ya zabi header and data indicator wadanda ke cikin wannan sheet din, yayi analysis ya bada results base on analyse din da user yayi,\n\n\nTo wadannam section guda 3 zasu iya haduwa acikin app daya kuma wannan app zai iya ginuwa kuwa duba da features masu karfi da yake dauke dasu",
+          "timestamp": 1795717111631,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795717111689-b2pjar",
+          "role": "assistant",
+          "content": "To madalla!Wannan tsari da ka zayyana na **M2 Report**, **M2 Collect**, da **M2 Analysis** kyakkyawan shiri ne wanda yake da matukar amfani, musamman ga masu gudanar da aiyukan bincike da sarrafa bayanai.\n\nAmma amsar tambayarka: **Ee, lallai wannan app ɗin zai iya ginuwa.** Duk da cewa yana ɗauke da abubuwa masu girma, idan muka bi su mataki-mataki (modular architecture), za mu iya haɗa su su zama wani ƙaƙƙarfan application ɗaya.\n\nGa yadda zan taimaka maka mu duba kowane ɓangare:\n\n### 1. M2 Report (Data Validation & Cleaning)\nWannan ɓangaren yana buƙatar **\"Data Processing Engine.\"**\n*   **Fasaha:** Za mu iya amfani da *Pandas* (Python) ko *SheetJS* (JavaScript) dominkaranta Excel, CSV, ko PDF.\n*   **Aiki:** App ɗin zai karanta fayil ɗin, ya daidaita shi da \"Schema\" ɗin da kake bukata, sannan ya yi *cross-referencing* da database don tabbatar da sunaye da account numbers. \n*   **Feedback:** Za mu iya tsara wani *Interactive Data Grid* inda user zai iya danna kan kuskuren (red mark) ya gyara shi kai tsaye cikin app ɗin kafin ya fitar da sakamako(export).\n\n### 2. M2 Collect (ODK/Kobo Integration)\nWannan ɓangaren zai yi amfani da **\"API Integration.\"**\n*   **Fasaha:** TundaODK da Kobo suna da *Open APIs*, za mu iya gina \"Client\" wanda yake hulɗa da su. \n*   **Feature:** User ya saka URL, username, da password; app ɗin zai yi *authentication*, sannan ya jawo (fetch) dukkan form ɗin da aka tsara (XLSForm). Hakan zai ba da damar cikawa da turawa (submit) ba tare da sun bar app ɗinkaba.\n\n### 3. M2 Analysis (Dynamic Pivot Engine)\nWannan ɓangaren shi ne mafi burgewa domin yana ba user damar yin \"Data Science\" ba tare da ya san coding ba.\n*   **Fasaha:** Za mu yi amfani da ɗakunan karatu (libraries) irin su *Pivottable.js* ko *AG-Grid* waɗanda ke bawa user damar ja-da-tsinke(drag-and-drop) na headers da indicators domin samar da *Tables* da *Charts* a nan take.\n\n---\n\n### Shawarar Yadda Za Mu Fara (Roadmap)\nDon mu gina wannan ba tare da ya zama nauyi ga *server* ba, ga yadda zan ba da shawara mu bi:\n\n1.  **Architecture:**Kada mu haɗa komai a lokaci ɗaya. Zamu gina \"Core\" (inda zaa dinga login da manage na files), sannan mu rika kara \"Modules\" ɗin (Report, Collect, Analysis)ɗaya bayan ɗaya.\n2.  **Tech Stack:**\n    *   **Frontend:** React.js ko Next.js (don saurin loading).\n    *   **Backend:** Python (FastAPI) -saboda Python ne zakaran gwajin dafi a fannin Data Analysis da sarrafa Excel.\n    *   **Storage:** PostgreSQL (don ajiye account details da kuma log na aiyukan).\n\nWane ɓangare kake so mu fara tattaunawa dalla-dalla? Idan kana so, zamu iya fara da tsara **Database Schema** na yadda waɗannan bayanai za su kasance, ko kuma mu fara da yadda zaka haɗa **API na ODK** a cikin section na biyu.",
+          "timestamp": 1795717113490,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "thinkingContent": "Wannan kyakkyawan shiri ne wanda yake nuna kwarewaa fannin sarrafa bayanai da kuma fasahar ODK, kuma eh, yana yiwuwa a haɗa waɗannan a matsayin \"all-in-one\" platform. Za mu iya amfanida React ko Next.js don frontend, tare da Node.js ko Python (FastAPI) don aikin bayan fage na sarrafa Excel da kuma haɗa su da tsarin ODK.\n",
+            "isThinking": false,
+            "latencyMs": 5870,
+            "tokenUsage": {
+              "promptTokens": 437,
+              "completionTokens": 766,
+              "totalTokens": 1202
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795717500682-0cv6el",
+          "role": "user",
+          "content": "Kafian muyi wannan ina so kisan cewa ni m2 master,\nNine wanda a matsaying developer , don haka idan wannan app ya fita kasuwa akwai bukatar na dinga managing dinsa da kuma saver dinta domin kaucema losing ko crashe na saver balle asamin tangarda a Data,\nTo ta yaya zamu kiyaye wadannan lamurran ga dukkan section din da muke dasu",
+          "timestamp": 1795717500682,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795717500744-nzuull",
+          "role": "assistant",
+          "content": "Tomadalla, M2 Master! Yanzu na ƙara fahimtargirman aikin da kuma matsayinka a matsayin wanda zai kula da wannan tsarin. Tunda kai ne M2 Master, sanin yadda za a kare \"server architecture\" da kuma tabbatar da \"data integrity\" shi ne ginshikin nasarar wannan app ɗin.\n\nDon kiyaye server daga *crashing* da kumatabbatar da cewa bayanai ba su bace ba, ga tsarin da ya kamata mu bi:\n\n### 1. Database& Server Architecture (Data Security & Stability)\n*   **Decoupled Architecture:** Kada mu tara komai a wuri guda. Zamu raba *Processing* (validation/analysis) daga *Main Application Server*. Idan M2 Analysis yana sarrafa manyan fayiloli, ba zai shafi M2 Collect ba.\n*   **QueueSystem (Redis/Celery):** Wannan shi ne sirrin gujewa \"server crash\". Idan userya yi upload na babban file, maimakon app ɗin ya matsa server (blocking), sai mu tura aikin zuwa wani \"Background Task\" (Queue). Server ɗin za ta ba da amsacewa \"ana sarrafa bayaninka,\" kuma za a sanar da user da zarar ya kammala.\n*   **DatabasePartitioning:** Tunda za a sami adadi mai yawa na bayanan users, za mu yi amfanida *PostgreSQL* tare da *Indexing* sosai don tabbatar da cewa duk da yawan bayanan,gudun aikin (query speed) bai ragu ba.\n\n### 2. File Handling (The \"Upload-to-Process\" Bridge)\n*   **Storage Strategy:** Kar mu ajiye fayiloli a cikin server ɗinkai tsaye. Za mu yi amfani da *Object Storage* (kamar AWS S3 ko DigitalOcean Spaces). Wannan yana sa server ɗinka ta kasance \"stateless\"—wato idan server ɗayata lalace, wata za ta iya tashi nan take ba tare da an rasa ko ɗaya daga cikin fayilolinusers ba.\n*   **Validation Gatekeeper:** Duk fayil ɗin da user ya shigo da shi, za mu faraduba girmansa da *format* ɗin kafin ya shiga cikin \"Analysis Engine\" domin hana*malicious files* ko *corrupt data* su shiga su jawo wa server matsala.\n\n### 3.Monitoring & Scalability (Maintenance Mode)\n*   **Health Checks:** Za mu saita *Monitoring Tools* (kamar Prometheus ko Grafana). Waɗannan za su riƙa ba ka *notification* a wayarka kafin server ɗin ta kai matakin cikawa (CPU/RAM spikes).\n*   **Automatic Backup & Disaster Recovery:** Za mu saita *Automated Daily Snapshots* na database. Idan wani abu ya faru, za ka iya dawo da bayanan (restore) zuwa \"Point-in-Time\" cikin mintuna kaɗan.\n*   **Read-Only/Admin Access:** A matsayinka na M2 Master, za mu gina maka wani \"Admin Dashboard\" namusamman inda za ka iya ganin *server logs* da *user activities* a zahiri, don kaiya dakatar da duk wani abu da zai iya kawo tangarda kafin ya yaɗu.\n\n### 4. CodeStructure & Integrity\n*   **Unit Testing:** Kafin mu tura wani *update* ga app ɗin, za mu gina \"Test Environment\" (Staging). Babu wani code da zai shiga \"Production\" (app ɗin mutane) ba tare da mun gwada shi mun tabbatar ba ya da wani *memory leak* ko *logicerror*.\n\n**Tambaya gare ka, M2 Master:**\nA matsayinka na wanda yake gudanar da server, kana da wani *hosting provider* ko *cloud infrastructure* da kake son mu yi amfanida shi (kamar AWS, DigitalOcean, ko ka fi son mu gina *Private Server/VPS*), ko kuma kana son mu farada tattauna yadda za mu tsara *Containerization* (Docker) don sauƙaƙe harkar deployment ɗin?",
+          "timestamp": 1795717501704,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 5457,
+            "tokenUsage": {
+              "promptTokens": 83,
+              "completionTokens": 788,
+              "totalTokens": 870
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795719171233-tnxsls",
+          "role": "user",
+          "content": "To ana kafin mu fara wani abu ya kamata musan kowanne fanni guda ukku da muke dash , dame dame zasu kunsa acikinsu,\nSannan kuma kowanne fanni ya zama independent module wanda zai iya karbar adiitional features kowabe lokaci aka turamasa,\nSannan zaa iya replce dinshi da wani kalar module daban idan ana bukatar hakan,\nKuma yacigaba da aiki irin na wannan module din,\nSannan musan cewa bazamu taba ajeye user data acikin saver dinmu ba sai idan uer ya bukaci hakan,\nKamar idan akayi validation na user account details,\nIdan an kare successfully zamu tqnbayi user cewa \nZaiyi printing ne ko download koko zai ajeye a saver, su kadai zau yarda dasu.\nIdan yace zai yi printing ko download, idan  mukayimasa to bazamu ajeye copy ba , amma kafin mu fita zamu tanbayeshi idan tabbas ya kare ,sannan sai mufita mu goge copy na aikin domin kaucewa nauyin saver.\nIdan kuma yace a ajeyemasa a saver, to user zaibukaci na bashi password na saver din da zai dinga ajeye aikinsa,\nAmma sai ya biya tukunna, kenan zaiyi subscription na app din domin samun damar hakan,",
+          "timestamp": 1795719171233,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795719171291-i4r90g",
+          "role": "assistant",
+          "content": "Wannan kyakkyawan tsari ne, M2 Master. Abin da kake bayani akai shi ne **Microservices Architecture**, wanda shi ne mafi dacewa don samar da appmai \"scalability\" da \"flexibility.\" Ta wannan hanyar, kowane fanni (Module) zai zama *decoupled*—wato kowane yana aiki da kansa, kuma za ka iya sauya ɗaya ba tare da ya shafi sauran ba.\n\nGa yadda za mu tsara waɗannan ɓangarori guda uku da kuma tsarin tsaro na bayanai (Data Privacy Protocol):\n\n### 1.Tsarin Modules (Independent & Modular)\nDon tabbatar da cewa kowane module zai iya karɓar sabbin abubuwa ko a maye gurbinsa (replaceability), za mu yi amfani da **API-First Design**:\n\n*   **Module A (M2 Report - Validator):** Wannan zai zama *Service*mai karɓar fayil (input) ta hanyar API, ya yi *processing* ɗinsa, sannan ya dawo da sakamako. Idan nan gaba kana son ƙara wani sabon nau'invalidation, kawai zaka sabunta wannan module ɗin ne ba tare da ka taba Collect ko Analysis ba.\n*   **Module B (M2 Collect - Data Ingestion):** Wannan zai zama *Gateway* tsakaninapp ɗinka da ODK/Kobo servers. Zai iya zama *plugin-based*, watoidan wani lokaci kana son ƙara sabon API provider, kawai wani sabon *connector* zakaƙara.\n*   **Module C (M2 Analysis - Pivot Engine):** Wannan kuma zai kasance *Calculation Service*. Zai iya karɓar \"JSON payload\" daga ko'ina ya yi analysis, don haka idan kana son sauya engine ɗin analysis ɗinka zuwa wani mafi sauri, za ka iya yinhakan ba tare da ka canja yadda user ke mu'amala da dashboard ba.\n\n### 2.\"Zero-Retention\" & Data Privacy Protocol\nWannan shi ne ginshikin amincin app ɗin (Trust). Ga yadda za mu sarrafa bayanan:\n\n*   **Temporary Workspace:** Duk fayil ɗin da userya yi upload, za a ajiye shi ne a wani *Temporary Volatile Storage* (kamar RAM-diskko ephemeral storage).\n*   **The \"Exit-Cleanup\" Hook:** Za mu ƙirƙiri wani *Middleware*wanda, idan user ya danna \"Logout\" ko kuma \"Finish & Exit\", zai bincikaidan akwai bayanan wannan user ɗin a wajen ajiye fayiloli (temp storage). Idan user bai zaɓi \"Save to Server\" ba, tsarin zai share (wipe) dukkan *temporary files* nan take.\n*   **Subscription & Encryption Gate:** Idan user ya zaɓi \"Save toServer,\" za mu buƙaci ya wuce ta **Subscription Payment Gateway**.\n    *   **Encrypted Vault:** Bayanan da user ya ajiyewa za a ɓoye su (encrypt) da wani *Unique UserKey* (wanda password ɗin user ne ya samar). Wannan yana nufin ko kai M2 Master, baza ka iya ganin bayanan user ɗin ba sai da izinin sa.\n    *   **DataExpiry Policy:** Za mu iya saka *TTL (Time-To-Live)*, inda idan subscription ɗin yaƙare, tsarin zai ba da gargaɗi (notification) cewa idan bai sabunta ba, za a goge bayanan bayan kwanaki kaza.\n\n### 3. Ta yaya za mu fara gina wannan?Don tabbatar da cewa kowane module zai iya aiki da kansa (Independent), ga matakin farko da ya kamata mu ɗauka:\n\n1.  **Define Interface (API Contracts):** Za mu rubuta wani \"Standard API Document\" (OpenAPI/Swagger) wanda kowane module zai riƙa bi.Idan Module A ya buƙaci bayanai daga Module C, dole ya bi wannan tsarin.\n2.**Orchestrator Layer:** Za mu buƙaci wani ƙaramin *Gateway* wanda shine zai riƙa \"routing\" na aikin. Idan user yana kan M2 Report, gateway ɗin zai san cewa \"wannan aikin na Module A ne,\" kuma zai tura shi can.\n\n**M2 Master,** kana da shawara ko kuma wani *design pattern* da kake sonmu ƙara cikin wannan tsarin? Misali, kana son a riƙa amfani da **Docker** don kowane module ya zama *Container* daban? Hakan zai sa *deployment* ɗinka ya zama da sauƙi ƙwarai.",
+          "timestamp": 1795719172903,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 6539,
+            "tokenUsage": {
+              "promptTokens": 263,
+              "completionTokens": 871,
+              "totalTokens": 1134
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795719563837-o04trj",
+          "role": "user",
+          "content": "Eh inadashi,\n\nKinsan idan wannan app din ya fita kasuwa ba organisation guda zasu aiki dashiba\nTo ta yaya zamu dinga samarwa da kowane organisation nasa login details, da muma tasa saver ta kansa wadda zai rikayin nasabayuukan ba tare da wani ya shafi waniba",
+          "timestamp": 1795719563837,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795719563884-wd58uw",
+          "role": "assistant",
+          "content": "To madalla, M2 Master. Wannan tambaya ce mai mahimmanci sosai domin ita take raba babban application da ake amfani da shi a kamfanoni da dama (**Multi-tenantArchitecture**). Don kowace ƙungiya ta kasance da kanta, tare da sirrin bayananta, gatsarin da ya kamata mu bi:\n\n### 1. Multi-tenant Architecture (Isolation)\nDon tabbatar da cewababu ƙungiyar da za ta iya ganin bayanan wata, za mu yi amfani da **\"Database-per-Tenant\"** ko kuma **\"Schema-based Isolation\"**:\n\n*   **Database-per-Tenant (Recommended):** Ga kowace ƙungiya da ta yi rajista (kamar Ministry of Health, ko wani NGO), tsarinmu zai samar da wani *Database Schema* ko *Database* na musamman a cikin *PostgreSQL*.\n    *   Wannan yana sa bayanan kowace ƙungiya su kasance a ware (Isolated). Ko da wani abu ya faru da bayanan ɗaya, ba zai taɓa shafarɗayan ba.\n*   **Tenant ID:** Kowane request da ya shigo daga app ɗin zai ɗauke da `TenantID`. Duk lokacin da user ɗin ya yi aiki, system ɗinmuzai duba `TenantID` ɗin kafin ya buɗe kowane fayil ko ya yikowane *validation*. Wannan zai hana \"Data Leakage\" tsakanin ƙungiyoyi.\n\n### 2.Login & Authentication (Identity Management)\n*   **Role-Based Access Control (RBAC):** Kowane adminna ƙungiya zai sami damar sarrafa users nasa.\n    *   **Organization Admin:** Zai iya ƙara ma'aikatansa, ya ba su matsayi (kamar *Editor* ko *Viewer*).\n    *   **Isolation:** User ɗin da ya yi login a ƙungiyar \"M2 Master Soft\" bazai taɓa ganin form ɗin da aka yi a ƙungiyar \"Kano Health Board\" ba.\n*   **Authentication:** Za mu yi amfani da *JWT (JSON Web Tokens)* masu ɗauke da `TenantID` ɗin user ɗin. Duk lokacin da za a kira Module, token ɗin zai tabbatar da cewa user ɗin yana da izinin shiga wannan *workspace* ɗin.\n\n###3. Server Isolation & Scalability\nTunda kana son kowane organization ya kasance yana da \"server\" tasako aƙalla yanayin aikinsa ya kasance mai zaman kansa:\n\n*   **Containerization (Docker &Kubernetes):**\n    *   Za mu gina kowane module ɗinmu ya zama *Container*.*   A lokacin *deployment*, idan ƙungiya ta girma sosai, za mu iya bata \"Dedicated Container\" (wato kamar wata karamar server ce daban ga ita kadai), don kadaaiyukan wata ƙungiyar su rage mata saurin aiki (Resource Quotas).\n*   **Load Balancer:** Za mu yi amfani da wani *Global Gateway* (kamar Nginx ko Traefik). Lokacin da user ya shigo, zai duba url ɗin (misali: `org1.m2report.com`), ya tura shi zuwa *Container* ko *Database Schema* da ya dace da wannanƙungiyar.\n\n### 4. Subscription & Billing (SaaS Model)\n*   Tun da za sudinga biya, za mu haɗa tsarin da **Subscription Management Engine**.\n    *   Idan wataƙungiyar ba ta biya ba, system ɗin zai atomatik (auto-suspend) damar shiga bayanan nata, amma ba zai goge su ba nan take, sai bayan wani lokaci da akadiba.\n    *   Kai kuma a matsayinka na **M2 Master**, za ka sami *Super Admin Panel* inda za ka ga adadin users da ƙungiyoyin da suke aiki a halin yanzu.\n\n**Wato, M2 Master,** idan muka tsara shi ta wannan hanyar:\n1.  Kowaneorganization yana da \"Private Partition\" a cikin database.\n2.  Login ɗinsu yana da \"Org-Level Authentication.\"\n3.  Zaka iya saita \"Custom Limits\" ga kowace ƙungiya(kamar yawan fayilolin da za su iya upload a wata).\n\nWannan tsarin zai baka cikakken iko kuma ya ba ƙungiyoyin amincewa (Trust) cewa bayanan suamintattu ne. Me kake gani a kan wannan tsarin? Kana son mu fara da yadda zamu tsara **Organization Registration Workflow** (yadda ƙungiya take shiga app ɗin da farko)?",
+          "timestamp": 1795719666574,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "sources": [
+              {
+                "title": "JANUS: Denial-of-Service Attack Against Beam Hopping in LEO Satellite Networks — arXiv",
+                "uri": "http://arxiv.org/abs/2609.19977v1"
+              },
+              {
+                "title": "SO{U}RCERER: Developer-Driven Security Testing Framework for Android Apps — arXiv",
+                "uri": "http://arxiv.org/abs/2111.01631v2"
+              },
+              {
+                "title": "Do Android App Developers Accurately Report Collection of Privacy-Related Data? — arXiv",
+                "uri": "http://arxiv.org/abs/2409.04167v1"
+              },
+              {
+                "title": "Poverty Headcount ($1.90 a day) [1.0.HCount.1.90usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.0.HCount.1.90usd"
+              },
+              {
+                "title": "Poverty Headcount ($2.50 a day) [1.0.HCount.2.5usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.0.HCount.2.5usd"
+              },
+              {
+                "title": "Structural analysis and anti-hepatic fibrosis effects of a homogeneous polysaccharide from Radix Puerariae lobatae (Willd.) Ohwi roots — crossref",
+                "uri": "https://doi.org/10.1016/j.ijbiomac.2025.140028"
+              },
+              {
+                "title": "Expression and prognostic analysis of three clones of PD-L1 antibody in colorectal cancer — crossref",
+                "uri": "https://doi.org/10.1016/j.prp.2025.156144"
+              }
+            ],
+            "isThinking": false,
+            "latencyMs": 150061,
+            "tokenUsage": {
+              "promptTokens": 65,
+              "completionTokens": 868,
+              "totalTokens": 932
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795720561595-6tv2hl",
+          "role": "user",
+          "content": "Har yanzu ban bada damar mu fara gina app ba, amma mucigaba da tattauana akan issues da zasu iya samuwa da kuma kalolin tsare tsaren da muke da bukata kafin mu fara aiki.\n\nAbu nagaba shine\nIdan organisation ya yi subscription na bashi user id da teenat id yaje yayi download na app din ya shiga, Login details din da na bashi automatically zan samar da saver din ahi da zan saita da wannan login details din,\nSannan shikuma acikin app din daga kasa ,idan anyi Login sai mu samar da wani dan karamin button na admin,\nWanda admin zai shiga ya yi geneting na users id dinsa ,\nKinga kullin idan organisation yasamu karin user to admin dinsu zai iya bada user id na wanna. User din, \nAdmin din su kuma ya dinga monitoring na user dinshi Da inda suke , da location dinsu , da kuma damar goge user daga organisation dinsu,\n\nNikuma kalar subscription dina da organisation zaiyi zai zama kala biyu\nNa farko shine organisation zaiyi aiki da app din kawai na adadin watanni kaza amma bada saver ba,\nKokuma zaiyi aiki Harda saver,\n\nDon haka idan wata guda guda ne to \nTareda saver kudinsu kaza\nBa tareda saver kudinsu kaza ,\n\nAbinda kawai zanyi inshiga control pannel dina in yi activating inyi generating na saver 1 user id in basu,\nSanna in saita masu ko how many months ko year suka saye",
+          "timestamp": 1795720561595,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795720561674-kmoqli",
+          "role": "assistant",
+          "content": "To madalla, M2 Master. Na fahimci wannan tsari sosai;wannan yana nufin kana gina wani ƙaƙƙarfan **SaaS (Software as a Service) Dashboard** inda kai ne kake da cikakken iko (Super Admin), yayin da kowace ƙungiya takeda \"Admin Dashboard\" na kanta.\n\nWannan tsari yana bukatar abubuwa guda uku masumahimmanci a fannin fasaha don tabbatar da komai ya tafi yadda kake so:\n\n### 1. Subscription & Provisioning Engine (Control Panel dinka)\nDon tabbatar da cewa komai yana gudana ta atomatik bayan ka yi *activating*, za mu samar da wani **Provisioning Script**.\n*   **Batare da Server:** System ɗin zai samar da `TenantID` da `Credentials` kawai, sannan ya ware musu \"Space\" a cikin Database ɗinmu na gama-gari (Shared Infrastructure).\n*   **Tareda Server (Dedicated):** Script ɗin zai tura umarni (via API) zuwa ga *Infrastructure Provider* (kamar Docker/Kubernetes) don kafa wani sabon \"Environment\" na musammanga waccan ƙungiyar.\n\n### 2. Admin Dashboard (Organization Side)\nWannan ƙaramin button na **Admin** da kake son a gani, za mu saita shi da \"Role-BasedAccess Control\" (RBAC).\n*   **User Management:** Admin na ƙungiyar zai sami *User ManagementInterface*. Wannan interface ɗin zai bashi damar:\n    *   `Generate User ID`: Samarda login credentials don sabbin ma'aikata.\n    *   `Audit Trail/Monitoring`: Ganin ayyukanda ma'aikata suke yi.\n    *   `Location Tracking`: Za mu yi amfani da GPS*Geolocation API* (idan sun ba da izini) don ganin inda suke cika form ɗin (musamman a M2 Collect).\n    *   `Revoke Access`: Damar goge user daga database ɗinsu cikin daƙiƙa guda.\n\n### 3. Subscription Management (Billing Logic)\nDon gujewa rikicewar lokaci, za mu yi amfani da **\"Expiry Timestamp\"** a cikin Database ɗinkowace ƙungiya:\n*   Kowace `TenantID` za ta kasance da `ValidUntil` date.\n*   System ɗin zai riƙa duba wannan ranar. Idan tawuce, zai nuna wani \"Subscription Expired\" screen ga dukkan ma'aikatan ƙungiyar harsai Admin ɗinsu ya biya.\n*   **Monitoring:** A Control Panel ɗinka, zaka ga \"Renewal Alerts\" (misali: waɗanda subscription ɗinsu zai ƙare a cikinmako mai zuwa) don ka tuntube su.\n\n### Issues da ya kamata mu sa a gaba (Challenges):1.  **Data Synchronization:** Idan sun yi aiki *offline* (musamman a M2 Collect), ta yaya ne location ɗin zai dawo server? Za mu bukaci mu gina *Sync Protocol* wanda yake adana bayanan a wayar user ɗin, sannan ya tura su zuwa server da zarar sunsami intanet.\n2.  **Security of the Admin Panel:** Tunda Admin ɗin ƙungiyazai iya goge ma'aikata, ya kamata mu sa \"Soft Delete\" (inda bayanan suke a boye na tsawon kwana 30 kafin su bace gaba daya) don kaucewa asarar bayanai idan Admin ɗin ya yi kuskuren gogewa.\n3.  **Cross-Platform Performance:** Tunda ana son a yi printing, printing din nan zai kasance a cikin app ɗin neko kuma za a fitar da PDF ne? Wannan zai shafi yadda za mu tsara *ReportGenerator* ɗinmu.\n\nM2 Master, game da wannan \"Admin\" button da kake so, shinkana son ma'aikatan (users) su san cewa ana saka musu ido (tracking), ko kuma kanason ya zama wani abu ne na \"internal monitoring\" da Admin ɗin kawai yake gani? Kuma game da subscription ɗin, shin kana son tsarinmu ya yi \"Auto-Renew\" idan suntura kudi, ko kuma sai ka shiga da kanka ka danna \"Activate\"?",
+          "timestamp": 1795720565378,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "sources": [
+              {
+                "title": "Neural Collaborative Filtering Bandits via Meta Learning — arXiv",
+                "uri": "http://arxiv.org/abs/2201.13395v2"
+              },
+              {
+                "title": "$\\texttt{rdid}$ and $\\texttt{rdidstag}$: Stata commands for robust difference-in-differences — arXiv",
+                "uri": "http://arxiv.org/abs/2410.05212v1"
+              },
+              {
+                "title": "B-HAR: an open-source baseline framework for in depth study of human activity recognition datasets and workflows — arXiv",
+                "uri": "http://arxiv.org/abs/2101.10870v2"
+              },
+              {
+                "title": "Poverty Headcount ($1.90 a day)-Urban [1.2.HCount.1.90usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.2.HCount.1.90usd"
+              },
+              {
+                "title": "Poverty Headcount ($2.50 a day)-Urban [1.2.HCount.2.5usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.2.HCount.2.5usd"
+              },
+              {
+                "title": "+(ดูหนังใหม่‼️)~ ผีโคนัน เดอะมูฟวี่ 29 ปริศนานางฟ้าตกสวรรค์ (FHD) เต็มเรื่อง Detective Conan. The Movie 29 พากย์ไทย/ซับไทย ดูออนไลน์ — crossref",
+                "uri": "https://doi.org/10.55277/researchhub.im2uihm0.1"
+              },
+              {
+                "title": "Waɗanda suka rasa gaɓoɓi a yaƙin basasar Uganda har yanzu suna nan ba tare da taimako ba — crossref",
+                "uri": "https://doi.org/10.21428/3b2160cd.40603103"
+              }
+            ],
+            "isThinking": false,
+            "latencyMs": 9334,
+            "tokenUsage": {
+              "promptTokens": 320,
+              "completionTokens": 811,
+              "totalTokens": 1130
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795721004185-je7fs4",
+          "role": "user",
+          "content": "Na farko inaso user ya dinga tracking din maaikatansa background babtareda sunsaniba sai dai isan ya fada masu ne da kansa amma bazasuga wani alama ba,\n\nSannan Subscription idan an tura kudi zai automatic renewal amma after 2 days of payment idan ni banje nayi activation ba.to after two days sai yayi automatically renewal.",
+          "timestamp": 1795721004185,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795721004257-jmpsnr",
+          "role": "assistant",
+          "content": "To madalla, wannan tsari na \"Stealth Tracking\" da kuma \"Conditional Auto-Renewal\" yana nuna cewa kana so ka bawa Organization Admin cikakken iko ba tare da bata lokaci ba, amma kuma kana son ka riƙe \"Master Override\" na tsawon kwanaki biyu.\n\nGa yadda za mu tsara waɗannan abubuwan a fannin fasaha:\n\n### 1. Stealth Background Tracking (The \"Shadow\" Protocol)\nDon bin diddigin ma'aikata ba tare da sun san ba,za mu yi amfani da **\"Silent Geolocation Sync\"**:\n\n*   **Background Geolocation:** Zamu yi amfani da wani *Library* a cikin Android/iOS wanda yake gudu a matsayin \"Foreground Service\" (don kada system ɗin wayar ya kashe shi), amma ba zai nuna wani \"icon\"ko \"notification\" ba ga user ɗin a saman wayarsa (sai dai idan tsarin wayar/Android ya tilasta hakan saboda dokokin tsaro).\n*   **Data Payload:** Duk lokacin da app ɗinya nuna *GPS Coordinates*, za a tura su zuwa *Encrypted API* na ƙungiyar (Tenant-specific endpoint) a matsayin *Hidden Metadata*.\n*   **Audit Logic:** Ma'aikaciba zai ga wani menu na \"Tracking\" ba, amma Admin a cikin Dashboard ɗinsa zai ga wani \"Map View\" na duk inda ma'aikatan suke a lokacin da suke amfani da app ɗin (musamman lokacin da suke tura reports ko forms).\n\n### 2. Subscription \"Two-Day Buffer\" (The Master Override)\nWannan logic ɗin yana da kyau don ƙara maka ƙwaringwiwa (peace of mind). Ga yadda za mu tsara shi a cikin *Subscription Engine*:\n\n*   **PaymentTrigger:** Da zarar an tura kuɗi, *Payment Gateway* ɗinmu zai ba da \"Payment Confirmed\" status.\n*   **The 48-Hour Lock:** System ɗin zai shigarda status ɗin a matsayin `PENDING_ACTIVATION`.\n    *   A cikin waɗannan sa'o'i 48, kai (M2 Master) za ka iya shiga *Control Panel* ɗinkaka danna `Approve`.\n    *   **Fallback Logic:** Za mu saita wani *Automated Cron Job* (wato wani ƙaramin shiri da yake gudu a background na server) wanda yake duba: *\"Idan wannan payment ɗin ya wuce awa 48 (kwanaki 2) kuma har yanzu status ɗin bai zama 'Active' ba, to ka canza shi zuwa 'Active' automatically.\"*\n*   **Notification:** Idan kwanaki 2 ɗin suka cika, system ɗinzai tura maka *Notification* cewa \"Wannan subscription ɗin ya yi auto-renew,\" don kasan me ke faruwa.\n\n### Issues da za su iya tasowa (Engineering Challenges):\n1.  **Privacy Regulations:** Wasu ƙasashe suna da dokokin da suka hana \"secret tracking.\" Ko da yake M2 Master ne, yana da kyau mu tsara *Terms of Service* (ToS) na app ɗin inda organization ɗin zai sa hannu cewa sun yarda da dokokin bin diddigin ma'aikatansu. Wannan zai kareka daga kowace matsala ta shari'a.\n2.  **Battery Drain:** Tracking na GPS yanacin baturi. Don gujewa ma'aikata su koka ko su kashe GPS ɗin,za mu saita app ɗin ya riƙa ɗaukar *Location* ne kawai a lokacinda suke tura wani *Form* ko kuma a wani tazara (misali kowane minti 30),ba kowane dakika ba.\n3.  **Connectivity Failures:** Idan ma'aikaci yana wurimara saurin intanet, tracking ɗin zai *queue* a cikin wayar (local storage) kuma zai tura duka lokacin da ya samu intanet. Wannan zai tabbatar da cewa ba za a rasabayanan ba.\n\nM2 Master, game da wannan *Auto-Renewal* na bayan kwanaki 2,kana son in gina wani \"Alert System\" inda idan aka samu kudin, zaka riƙa samun *SMS* ko *Email* nan take, ko kuma kana so ka riƙa shiga Dashboard ɗinka kawai ne?",
+          "timestamp": 1795721006201,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 8861,
+            "tokenUsage": {
+              "promptTokens": 81,
+              "completionTokens": 815,
+              "totalTokens": 896
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795721716287-d1cihu",
+          "role": "user",
+          "content": "Na farko tracking,\nKada ayi tracking sai idan user yayi aiki ya kare to idan zai tura aikin acikin m2 collect , to sai ya fito da gps coordinator, sai user ya dannashi sannan ya bada damar tura aikin nasa\nDaga nan sai admin ya ga lokacin da kuma wuri da aka turo aikin.\n\nSannan gameda subscription ina so idan aka yi auto rewanel to ya bani sms alart cewa organisation kaza sun tura kudi rana kaz kuma system dinsu yayi auto renewal a yau kokuma lokaci kaza domin sanin real time activities",
+          "timestamp": 1795721716287,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795721716361-nri04t",
+          "role": "assistant",
+          "content": "To madalla, M2 Master. Wannan tsarin na \"Conditional Tracking\" yana da kyausosai, kuma ya fi dacewa da fannin tsaro (privacy) da kuma tanadin baturi(battery efficiency) tunda ba a bin diddigin ma'aikaci a kowane lokaci, sai kawai lokacin da ya kammala aikin (Form Submission).\n\nGa yadda za mu tsara waɗannan abubuwan a fannin fasaha:\n\n### 1. Conditional Geolocation Capture (M2 Collect)\nTunda ka ce sai lokacin da user zai tura aikin (submit) zai ga GPS coordinator, gatsarin da za mu bi:\n\n*   **Trigger Mechanism:** A cikin *M2 Collect* module, idan user ya danna \"Submit,\" app ɗin zai fara *Fetching* na GPS Coordinates ta hanyar `FusedLocationProvider` (Android).\n*   **User Interaction:** Za mu nuna wa user cewa \"Getting Location...\" (don ya gani), sannan lokacin da ya samu *Fix* ɗin, za mu nuna masa coordinates ɗin a matsayin *Confirmation* (wataƙila ma za mu ba shi damar \"refresh\" idan ya ga wurin bai yi daidai ba).\n*   **Embedded Metadata:** Bayan ya danna Submit, za mu ƙara wannan `Latitude` da `Longitude` tare da `Timestamp` (lokacin da aka tura aikin) a cikin *JSON payload* na form ɗin kafin ya tafiserver.\n*   **Admin View:** Admin zai ga cikakken bayani: \"Form Name,\" \"UserID,\" \"Time Submitted,\" da kuma \"Map Link\" wanda idan ya danna, zai buɗeGoogle Maps ya nuna masa inda ma'aikacin yake a wancan lokacin.\n\n### 2. Real-Time SMS Alert System (Subscription & Renewal)\nDon samun labari a kan lokaci a kan abinda ke faruwa a cikin organization, za mu haɗa *SMS Gateway* (kamar Twilio, Termii, ko wani local provider na Nigeria):\n\n*   **The Notification Engine:** Za mu ƙirƙiri wani *Event Listener* a cikin server ɗinmu.\n*   **Trigger:** Lokacin da kwanaki 2 ɗin suka cika (ko lokacin da aka yi *Manual Activation*), tsarin zai tura SMS zuwa wayarka kai tsaye:\n    > *\"M2 Master Alert: Organization [Name] tasabunta subscription (Renewal). Date: [Date]. Status: [Auto/Manual].\"*\n*   **Real-time Activity:** Wannan zai ba ka damar sanin cewa \"Organization X\" ta shiga sabon wa'adi ba tare da ka shiga Dashboard ɗinka ba.\n\n### Muhimman abubuwan lura kafin mu matsa gaba:\n\n1.  **Offline Support:** Idan ma'aikaci yanawurin da babu intanet lokacin da ya danna \"Submit,\" app ɗin ya kamata yaajiye (cache) aikin da kuma *GPS coordinates* ɗin a cikin wayar, sannan ya tura suduka da zarar ya samu intanet. Wannan zai tabbatar da cewa Admin zai ga ainihin lokacin da aka kammala aikin, ba lokacin da aka tura shi server ba.\n2.  **SMS Cost Efficiency:** Tunda kana so ka dinga samun SMS, za mu saita shi ya kasance yanatura SMS ne kawai ga mahimman abubuwa (Renewal da Payment), don gujewa kashe kuɗi barkatai akan kowane ƙaramin aiki.\n\n**M2 Master,** kana son mu faratattauna **\"Workflow na User Registration\"**? Wato yadda Admin ɗin ƙungiya zai farasamun login details ɗinsa daga gare ka, sannan ya fara ƙirƙirar (generate) ma'aikatansa? Ko kuma kana so mu duba yadda **\"Data Export/Printing\"** zai kasance a cikin M2 Report?",
+          "timestamp": 1795721719093,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "sources": [
+              {
+                "title": "Semi-Supervised Visual Tracking of Marine Animals using Autonomous Underwater Vehicles — arXiv",
+                "uri": "http://arxiv.org/abs/2302.07344v1"
+              },
+              {
+                "title": "Relating Eye-Tracking Measures With Changes In Knowledge on Search Tasks — arXiv",
+                "uri": "http://arxiv.org/abs/1805.02399v1"
+              },
+              {
+                "title": "Visual Object Tracking with Discriminative Filters and Siamese Networks: A Survey and Outlook — arXiv",
+                "uri": "http://arxiv.org/abs/2112.02838v1"
+              },
+              {
+                "title": "Poverty Headcount ($1.90 a day) [1.0.HCount.1.90usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.0.HCount.1.90usd"
+              },
+              {
+                "title": "Poverty Headcount ($2.50 a day) [1.0.HCount.2.5usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.0.HCount.2.5usd"
+              },
+              {
+                "title": "Backstepping Controller Applied to a Foldable Quadrotor for 3D Trajectory Tracking — crossref",
+                "uri": "https://doi.org/10.5220/0009890205370544"
+              },
+              {
+                "title": "Flight-Path Tracking Control of an Aircraft Using Backstepping Controller — crossref",
+                "uri": "https://doi.org/10.11591/tijee.v15i2.1539"
+              }
+            ],
+            "isThinking": false,
+            "latencyMs": 9641,
+            "tokenUsage": {
+              "promptTokens": 123,
+              "completionTokens": 738,
+              "totalTokens": 860
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795722039546-rj363n",
+          "role": "user",
+          "content": "Sannan kuma company admin shine zai rika tura aikin zuwa saver din Da sukayi subscription,\nMisali saver login din da na basu shine zai rika tura aikin da user ke turowa , sai ya duba ya bada damar zuwan aikin ga saver, kuma admin zai iya saka automatic ya zama user da sun tura to zai wuce ga saver,\n\nSannan nikuma suoer admin nine wanda zan dinga shirya m2 collect forms wanda organisation zasuyi anfani dashi,\nSaboda haka organisation zasu bani description na data din da suke son karba domin su hadata,\nIdan user suka gama tura data dinsu to company admin zai iya yin download na data din gaba daya alokaci guda domin yin analysis da kuma aikin da zaiyi da ita,",
+          "timestamp": 1795722039546,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795722039615-qnbcja",
+          "role": "assistant",
+          "content": "Wannan tsari ya kara bayyana mani yadda iko yake rarraba a tsakanin kai (Super Admin), Organization Admin, da kuma Users. Wannan tsarin \"Manual-vs-Automatic Approval\" yana dakyau don bawa Organization Admin cikakken iko akan bayanan da suke shiga server ɗinsu.\n\nGa yadda wannan \"Data Flow\" ɗin zai kasance:\n\n### 1. Super Admin (KaiM2 Master) - The Architect\n*   **Form Creation:** Kai ne kake da \"Form Builder\" abangarenka. Za ka karɓi *requirements* daga wajen ƙungiyoyi (misali: sunaye, lambobi, hotuna, ko GPS coordinates da suke son a tattara).\n*   **Deployment:** Bayan ka gina form ɗin, za ka \"Publish\" shi zuwa ga *Organization* ɗin da ya dace. Wannan yana sa form ɗin ya bayyana a cikin app ɗin ma'aikatan waccan ƙungiyar kawai.\n\n### 2. Organization Admin - The Gatekeeper\n*   **Data Staging:** Duk lokacin da ma'aikaci ya tura bayanai, ba za su tafi *Server* (Permanent Storage) kai tsaye ba (idan an saita shi a \"Manual Approval Mode\"). Za su shiga wani \"Staging Area\" (kamar inbox na musamman).\n*   **Approval/Rejection:** Admin ɗinƙungiyar zai duba bayanan (data verification). Idan sun yi daidai, zai danna \"Approve\" (wanda zai tura su zuwa *Permanent Server*). Idan kuma akwai kuskure, zai iya aiko da \"Feedback\" zuwa ga ma'aikacin cewa ya sakeyi.\n*   **Automation:** Kaman yadda ka ce, Admin ɗin zai iya zaɓar\"Auto-Approve\" (wanda zai sa duk wani aikin da aka tura ya wuce *Staging Area* kai tsaye zuwa *Server* ba tare da dubawa ba).\n\n### 3. DataExport & Analysis\n*   **Bulk Download:** Admin ɗin ƙungiya zai sami wani button na \"Export Data\" a dashboard ɗinsa.\n    *   **Format:** Zai iya zaba: *CSV, Excel (.xlsx), ko PDF*.\n    *   **Integration:** Wannan zai ba shi damar ɗaukar bayanan yatura zuwa wani software na daban, ko ya yi analysis ɗinsa da kansa.\n\n---\n\n###Issues da zamu kiyaye a wannan tsarin (Engineering/Operational Risks):\n\n1.  **Staging StorageLimit:** Idan ma'aikata da yawa suka tura bayanai kuma Admin ɗin bai shigaya yi *Approval* ba, *Staging Area* ɗin na iya cika. Za mu saka \"Notification\" ga Admin ɗin cewa: *\"Kuna da bayanai 100 da ke jiran amincewarka (pending approval).\"*\n2.  **Versioning:** Idan kai (Super Admin) ka canza tsarin form (misali ka ƙara wani filin bayani), dole mu tabbatar da cewatsohon bayanin da aka riga aka tura ba zai lalace ba. Za mu yi amfanida \"Form Versioning\" (v1.0, v1.1).\n3.  **Audit Trail:** Dominkare kanka, duk lokacin da Admin ɗin ƙungiya ya danna \"Approve\" ko \"Reject,\" systemɗin zai adana wannan a matsayin \"Log\" (wanda ya yi, kuma yaushe).Idan wani abu ya faru, za ka iya gani a cikin *Super Admin Panel* ɗinka.\n\n**M2 Master,** kana da wani bayani kan yadda kake son mu riƙa rarraba \"Form Builder\" ɗin nan? Shin kana son ya zama *Drag-and-Drop*form builder ne, ko kuma kana son ka riƙa shigar da *JSON configuration* ne don kowane organization? \n\nKuma, a lokacin da Admin ya yi *Download* na data ɗin, kana soa yi masa *Encryption* (ma'ana da password zai buɗe fayil ɗin) don ƙarin tsaro?",
+          "timestamp": 1795722041053,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 9505,
+            "tokenUsage": {
+              "promptTokens": 166,
+              "completionTokens": 747,
+              "totalTokens": 913
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795722643387-q0ivjl",
+          "role": "user",
+          "content": "Na farko ina son forms din abani wani guri acikin control pannel dina wanda zan riga yin table na fitara da Quasilinear one by one , sai nayi savin kuma na turashi zuwa m2 collect na wannan kungiyar tareda bani damar zabar kungiyar da zaa turamshi,\nKinga kenan saver dinsu itace zata dauki wannan forms din tayi managing nashi,\n\nIdan admin yayi download na data a tanbayeshi idan yana son saka password a data dinshi to sai ya fitar dashi a m2-sunan aikin-zip,.\nIdan kuma yace aa excell ko pdf ko wani format yakeso, to shi basai an saka password ba",
+          "timestamp": 1795722643387,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795722643444-utkj1d",
+          "role": "assistant",
+          "content": "Wannan tsarin da ka tsara na **Super Admin Form Builder** tare da **Flexible Export Security** ya nuna cewa kana da cikakken iko akan yadda bayanan suke gudana. Ga yadda za mu tsara wannan \"workflow\" ɗin a fannin fasaha (SystemDesign):\n\n### 1. Super Admin Form Builder (The Pipeline)\nA cikin Control Panel ɗinka, zamu gina wani **Centralized Form Management Interface**:\n*   **Table-Based Builder:** Za ka ga wani tableinda za ka riƙa ƙara *Fields* (misali: Text, Number, GPS, Dropdown, Date).\n*   **Tenant Mapping (Deployment):** Bayan ka gama, za ka ga \"Organization Selector\" (dropdown). Da zarar ka zaɓi ƙungiya ɗaya ko fiye, ka danna \"Publish,\" system ɗin zaitura *JSON Configuration* ɗin form ɗin zuwa cikin server ɗin waccan ƙungiyar.\n*   **Version Control:** Kowane form zai sami `FormID` da `VersionID`. Wannan zai tabbatar da cewa ko da ka sabunta form ɗin a wajenka, ma'aikatan waccan ƙungiyar za su ga sabon tsarin lokacin da suka buɗe M2 Collect.\n\n###2. Intelligent Data Export & Security\nWannan tsarin da ka fito da shi na bambanta tsakanin \"Encrypted ZIP\" da \"Standard Export\" kyakkyawan mataki ne na kare sirrin bayanai:\n*   **The Export Dialog:** Lokacin da Admin ɗin ƙungiya ya danna \"Download,\" za mu nuna masa\"Security Options\":\n    *   **Option A (Secure ZIP):** Idan ya zaɓa, system ɗin zaiƙirƙiri wani ZIP file, ya shigar da bayanan (Excel/PDF), sannan ya yi*AES-256 Encryption*. Dole ya saka password kafin ya sauke shi. Wannan yana da kyau don bayanan da suke da matuƙar sirri (highly sensitive).\n    *   **Option B (Standard):** Zai iya zazzage su a matsayin *Excel* (.xlsx) ko *PDF* ba tare da password ba, don sauƙaƙe amfani da su wajen *analysis* da ba su da matuƙar haɗari.\n*   **Traceability:** Duk lokacin da aka yi download, za mu adana *Log*a cikin server ɗin ƙungiyar (misali: \"Admin downloaded 500 records on [Date] at [Time]\").\n\n### 3. Server Management (The Organization's Server)\nTun da ka ce server ɗin ƙungiyarita ce za ta yi *managing* na form ɗin da aka tura mata:\n*   **SyncLogic:** App ɗin M2 Collect na ma'aikatan ƙungiyar zai riƙa yin \"Polling\" (duba sabbin bayanai) daga server ɗin ƙungiyar su (ba daga wajenka ba). Wannan yana sa komai ya zama *Independent*—idan har ma server ɗinka (Super Admin) ta samumatsala, bayanan ƙungiyar da ma'aikatansu ba za su tsaya ba.\n\n### Issuesda za mu kiyaye (Technical Requirements):\n1.  **Form Validation:** Dole mu tabbatar da cewa duk*Field* da ka ƙirƙira a Control Panel ɗinka, yana da \"Validation Rule\" (misali: idan ka sa `Phone Number`, dole ya zama lambobi 11). Wannan zai hana user tura *corrupt data*.\n2.  **Schema Migration:** Idan ka canza form ɗin agit (Control Panel), dole server ɗin ƙungiyar ta iya gane cewa \"akwai sabon version\" ta yadda zata tura wa ma'aikatan (Push Notification/Sync).\n3.  **Large File Handling:** Idan data ɗin da za a yi download tana da yawa, za mu yi amfani da **\"Background Job\"** don samar da fayil ɗin, sannan mu tura wa Admin ɗin\"Download Link\" (kamar yadda bankuna suke yi).\n\n**M2 Master,** kana sonmu fara tattaunawa akan **\"Database Schema\"** na yadda za mu ajiye waɗannan bayanan forms ɗin (JSON structure), ko kuma kana son mu duba **\"Payment Gateway Integration\"** neda zai haɗa kowane organization da subscription ɗinsu?",
+          "timestamp": 1795722646209,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 12627,
+            "tokenUsage": {
+              "promptTokens": 138,
+              "completionTokens": 819,
+              "totalTokens": 956
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795723040880-0sw5od",
+          "role": "user",
+          "content": "Tukunna dai,\n\nAbu na gaba idan admin ya fitar da zip file to bazaa iya unzipping nashiba sai an saka wadanna password kalma hudu da ya saka ,\nSannan idan anyi unzipping to ya koma normal excell sheet",
+          "timestamp": 1795723040880,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795723040934-eecv8y",
+          "role": "assistant",
+          "content": "Wannan tsari na \"4-Digit Password Protection\" yana da kyau sosai saboda yana da sauƙin tunawa ga Admin ɗin ƙungiya amma kuma yana ba da kariya ta musamman. Ga yadda za mu aiwatar da wannan a fannin fasaha (TechnicalImplementation):\n\n### 1. The ZIP Encryption Logic (Security Implementation)\nDon tabbatar da cewa ba za a iya buɗe file ɗin ba tare da kalmar sirri ba, za mu yi amfani da **\"Password-Protected Archive\"** (AES-256 standard):\n\n*   **Workflow:**\n    1.  Admin ɗin ƙungiya yana latsa \"Download\" -> System ɗin yana nuna \"Export Settings\".\n    2.  Admin yana zaɓar \"Secure ZIP\" -> System yana tambayarsa ya saka \"4-Digit PIN/Password\".\n    3.  Server ɗin ƙungiyar tana tara dukkan bayanan (Excel/PDFs) a cikin wani *temporary folder*.\n    4.  System ɗin yana amfani da `ZipArchive` library (tare da encryption support) don haɗa su cikin fayil ɗaya mai suna `M2-Work-Data.zip`, sannan ya kulle shi da wancan 4-digit password ɗin.5.  Zazzagewa (Download) yana faruwa.\n\n### 2. Unzipping Experience\n*Lokacin da Admin ɗin ya sauke fayil ɗin, idan ya yi ƙoƙarinbuɗe shi (ta Windows, Mac, ko Linux), tsarin zai nuna masa \"Prompt\" cewa:*Wannan fayil ɗin yana da kalmar sirri*.\n*   Da zarar ya saka shif4-digit ɗin, fayil ɗin zai \"extract\" -> Sannan zai gafayilolin Excel ko PDF ɗinsa yadda ya kamata (normal format).\n\n### 3. Tsaro na Musamman (Security Protocol)\nDon tabbatar da cewa ba a manta da wannan password ɗinba ko kuma aka sace shi:\n*   **No Server-Side Storage:** Ba za mu taɓa ajiye wannan 4-digit password ɗin a cikin database ɗinmu ba (hash-based security). Da zarar Admin ya shigar da shi lokacin export, za mu yi amfani da shi nan take don kulle fayil ɗin, sannan mu share shi daga RAM (memory).\n*   **One-Time Password:** IdanAdmin ɗin ya sake yin download bayan minti biyar, za mu sake tambayarsa ya saka wani password ɗin ko kuma ya yi amfani da wanda yake so. Wannan yana ba shi damar canza tsaro a kowane lokaci.\n\n### Issue da ya kamata mu kiyaye:\n*   **Recovery:** Tun da ba mu ajiye password ɗin a server ba, idan Admin ɗin ƙungiya ya manta \"4-digit PIN\" ɗin da ya saka, **ba mu da ikon buɗe masa fayil ɗin**.Za mu saka gargaɗi (Warning) a cikin app ɗin cewa: *\"Don Allah ka kiyayewannan PIN ɗin, domin idan ka manta, ba za a iya buɗe fayil ɗin ba.\"*Wannan tsarin yana da matuƙar ƙarfi kuma yana ba da amana ga ƙungiyoyin cewa su ne kaɗai suke da ikon buɗe bayanan su. \n\n**M2 Master,** a matsayinka na wanda yake kula da \"Super Admin Control Panel,\" kana so kowane Organization ya riƙa ganin *Log* na wanda ya yi download na wane file, don su san idan ma'aikacinsu ya saci bayanai ko ya fitar da su waje?",
+          "timestamp": 1795723042895,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 10902,
+            "tokenUsage": {
+              "promptTokens": 50,
+              "completionTokens": 662,
+              "totalTokens": 711
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795723369127-5evbtp",
+          "role": "user",
+          "content": "Eh abaida wanna damar na ganin log,\n\nSannan nimuma super admin abani watabdama da zan iya ganin  total user na kowane organisation,\nDomin in dinga sanin adadin users dake anfani da app dina da kuma adadin organisation dake aiki dashi",
+          "timestamp": 1795723369127,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795723369188-dyn0jt",
+          "role": "assistant",
+          "content": "To madalla, M2 Master. Wannan wani muhimmin abu ne da zai sa ka riƙa ganin yadda kasuwancinka yake bunkasa a zahiri. Ta fannin fasaha, za mu aiwatar da wannan ta hanyoyi guda biyu:\n\n### 1. Super Admin Dashboard (TheMaster Overview)\nDon ka riƙa ganin adadin da kake bukata, za mu ƙirƙiri wani **Global Analytics Board** a cikin Control Panel ɗinka:\n*   **Organization Table:** Zaka gajerin sunayen duk ƙungiyoyin da suke amfani da app ɗin. Kusada kowane sunan ƙungiya, za a sami ginshiƙi (column) na \"Active Users Count.\"\n*   **Real-Time Counter:** System ɗin zai riƙa ƙidaye `TenantID` na kowace ƙungiya. Misali:\n    *   *Kano Health Board:* 150 Users\n    *   *Zamfara Tech Hub:* 45 Users\n    *   *Total ActiveOrgs:* 12\n    *   *Total Active Users:* 1,200\n*   **Trend Graphs:** Zamu ƙara waɗannan lambobin a cikin wani \"Line Chart\" domin ka dinga ganin yadda adadin users da ƙungiyoyi suke ƙaruwa wata-wata.\n\n### 2. Audit &Access Logs (The Security/Trust Layer)\nDon samar da damar da kake so na ganin logs (su wasuka yi download, su wa suka shiga), za mu gina **Centralized Audit Trail**:\n*   **Organization Admin Logs:** Kowane Admin na ƙungiya zai iya ganin \"Download History\" na ma'aikatansa (wanene ya yi download, menene lokacin, kuma wane fayil ne).\n*   **SuperAdmin Access:** Kai kuma a matsayinka na Super Admin, kana da \"Read-Only\" access zuwa duk waɗannan logs ɗin na kowace ƙungiya. Wannan zai ba ka damar taimaka musu idan sun samu matsala, kuma zai ba ka cikakken iko na bincike (investigation) idan aka samu wani kuskure ko zargi a cikin ƙungiyar.\n\n### 3. Subscription& User Limits Enforcement\nTunda ka saita subscription (misali wani ya biya na users 50, wanina 100), za mu yi amfani da **\"Constraint Validation\"**:\n*   Idan Admin naƙungiya ya tashi ƙara \"User ID\" na 51, amma ƙungiyar tana da limitna 50, system ɗin zai hana shi kuma ya ba shi gargaɗi cewa: *\"Yourplan limit reached. Please upgrade to add more users.\"*\n*   Wannan zai sa ka riƙaganin *potential revenue*—wato ƙungiyoyin da suke so su ƙara users amma sun kaiiyaka.\n\n### Muhimman abubuwan lura (Technical Considerations):\n1.  **Privacy/Compliance:** Ko da yake kai ne Super Admin, dokokin tsare bayanai (data privacy) suna son mu tabbatar da cewa ba ka \"edit\" na bayanan ƙungiyoyin ba, ka tsaya kawai a matsayin mai \"monitoring\" da \"system support.\"\n2.  **Dashboard Latency:** Tunda za mu riƙa ƙidaye users na dubban mutane, za mu saita \"Caching\" don kada dashboard ɗinkaya riƙa ɗaukar lokaci kafin ya bude (loading speed).\n\n**M2 Master,** a yanzu mun tattauna abubuwa da dama:\n*   Modular Architecture (M2 Report, Collect, Analysis).\n*   Multi-tenant (Organization isolation).\n*   Subscription da Auto-renewal.\n*   Security (Encryption) da Tracking.\n*   Super Admin Control Panel (Monitoring & Logs).\n\nA ganinka, shin munkusa kammala \"Requirements Analysis\" ɗin, ko akwai wani abu da kake son mu ƙara ko mugyara kafin mu fara maganar **Database Schema** (yadda za mu ajiye bayanan acikin database ɗin)?",
+          "timestamp": 1795723370752,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 18930,
+            "tokenUsage": {
+              "promptTokens": 59,
+              "completionTokens": 751,
+              "totalTokens": 809
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795723837655-9wcs42",
+          "role": "user",
+          "content": "Abu guda da bakeso mu kara shine UI simplicity,\n\nIna nufin ,kowanne role tun daga user har admin har super admin ni,\nYazama UI din mu yana da saukin muamula kada acikashi da yawan rubuce rubuce,\nKawai function button kadai zamu gani, idan muna vukatar bayanin anfaninsa wannan button din to idan munzo da cosor dinmu akasa to sai yayimana bayanin.",
+          "timestamp": 1795723837655,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795723837721-o8e1mg",
+          "role": "assistant",
+          "content": "To madalla, M2 Master. Wannan shawara ta **\"Minimalist UI\"** ita ce mafi kyawun abin da za mu iya yi don ganin app ɗinmu ya zama na kwarai (world-class). Wato, za mu bi tsarin **\"Invisible Interface\"**—inda aikin ne zai zama gaba, ba kallon rubuce-rubuce ba.\n\nGa yadda za mu aiwatar da wannan \"Simplicity\" ɗin a kowane mataki:\n\n### 1. Icon-Driven Interface (Function-First)\n*   **No Clutter:** Maimakon mu rubuta \"Add New User\" a fili, za mu sanya *Icon* (misali: alamar `+` da wani ɗan mutum).\n*   **Contextual Tooltips:** Wannan shi ne abin da kake bukata; duk lokacin da user ko admin ya kai \"cursor\" ɗinsa (ko ya danna/riƙe idan a waya ne) kan button ɗin, sai wani ɗan ƙaramin akwati ya bayyana (Tooltip) yana cewa: *\"Ƙara sabon ma'aikaci\"* ko *\"Zazzage bayanan da aka amince da su\"*.\n*   **Visual Hierarchy:** Zamu yi amfani da launuka (Colors) don bambanta ayyuka:\n    *   **Kore (Green):** Don \"Approve\" ko \"Submit\".\n    *   **Ja (Red):** Don \"Delete\" ko \"Reject\".\n    *   **Blue:** Don \"Generate/Export\".\n\n### 2. Role-Based Simplification\n*   **User Interface (M2 Collect):** Wannan zai zama mafi sauki. Button ɗaya kawai zasu gani: \"Start New Form\". Babu wani sauran menu da zai damu su.\n*   **Organization Admin (Dashboard):** Nan kuma zasu ga button guda 4 kawai:\n    1.  `+` (Don ƙara users).\n    2.  `List` (Don ganin ma'aikata).\n    3.  `Map/Pin` (Don ganin tracking/location).\n    4.  `Export` (Don zazzage bayanai).\n*   **Super Admin (Control Panel):** Wannan zai zama kamar \"Control Tower\". Button ɗin za su nuna waɗanne organizations ne suke aiki, da kuma wane form ne kake son turawa.\n\n### 3. Progressive Disclosure (The Secret of Simplicity)\nWannan shi ne tsarin da muke ɓoye abubuwan da ba a buƙata sai lokacin da aka buƙace su:\n*   Idan Admin bai danna button ɗin \"Export\" ba, ba zai ga zaɓin \"Password\" ko \"Excel/PDF\" ba. Wannan yana sa UI ɗin ya kasance fari ko tsab (Clean UI).\n*   Zamu yi amfani da **\"Slide-out Drawers\"** ko **\"Modals\"**. Duk wani bayani ko *settings* zasu riƙa fitowa ne gefe ko tsakiya kawai idan an danna button.\n\n### 4. User Empowerment\nWannan UI ɗin zai ba ma'aikata damar gudanar da aikin ba tare da sun kira \"Support\" ba. Idan ma'aikaci ya kasa gane button, kawai zai duba *Tooltip* ɗin ne.\n\n**M2 Master,** muna da sauran wani abu da kake ganin ya kamata mu sa a cikin \"Design Philosophy\" ɗinmu, ko kuwa wannan ya isa mu fara duba yadda **Database Schema** zai kasance (yadda za mu haɗa tables ɗin Users, Organizations, Forms, da Logs)?",
+          "timestamp": 1795723845846,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "sources": [
+              {
+                "title": "TA-DA: a Tool for Astrophysical Data Analysis — arXiv",
+                "uri": "http://arxiv.org/abs/1210.1850v1"
+              },
+              {
+                "title": "GUDA: Counterfactual Group-wise Training Data Attribution for Diffusion Models via Unlearning — arXiv",
+                "uri": "http://arxiv.org/abs/2601.22651v2"
+              },
+              {
+                "title": "On the relationship between the invariance and conservation laws of differential equations — arXiv",
+                "uri": "http://arxiv.org/abs/1810.09556v1"
+              },
+              {
+                "title": "Poverty Headcount ($1.90 a day) [1.0.HCount.1.90usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.0.HCount.1.90usd"
+              },
+              {
+                "title": "Poverty Headcount ($2.50 a day) [1.0.HCount.2.5usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.0.HCount.2.5usd"
+              }
+            ],
+            "isThinking": false,
+            "latencyMs": 8782,
+            "tokenUsage": {
+              "promptTokens": 87,
+              "completionTokens": 622,
+              "totalTokens": 709
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795725863491-g0gmnp",
+          "role": "user",
+          "content": "Amma kinsan akwai bukatar karamin dashboard a kowane role da admin da kuma user wanda acikinsabe user zai ga total report dinsa da total send da total un send da sauransu\nHakama admin shima domin sanin total user dinsa da kuma total abubuwan dake faruwa a organisation",
+          "timestamp": 1795725863491,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795725863585-8sm3pp",
+          "role": "assistant",
+          "content": "To madalla, M2 Master. Wannan ra'ayin naka na \"Mini-Dashboard\" kyakkyawan tunani ne, domin yana ba kowa damar gane matsayin aikinsa akallo ɗaya (**at-a-glance status**). \n\nDon mu kiyaye tsarin **UI Simplicity** da muka amince da shi, ba za mu cika dashboard ɗin da rubutu ba. Za mu yi amfani da **\"Circular Gauges\"** ko **\"Donut Charts\"** (kananan da'irori masu launin bambanci) waɗanda suke nuna waɗannan alkaluman.\n\nGa yadda kowane dashboard zai kasance:\n\n### 1. User Dashboard (M2 Collect)\nAsaman app ɗin, za mu sanya kananan akwatuna guda huɗu (kamar *cards*):\n*   **Total Reports:** Jimlar ayyukan da ya kammala.\n*   **Sent:** Waɗanda aka riga aka tura zuwa server.\n*   **Pending (Unsent):** Waɗanda kejiran intanet (za su zama *Yellow* ko *Orange*).\n*   **Drafts:** Waɗandaya fara amma bai gama ba.\n*   *Interaction:* Idan user ya danna kowane *card*, zai buɗe list ɗin ayyukan da suka shafi wancan ɓangaren kawai.\n\n### 2. Organization Admin Dashboard\nShi ma zai ga abubuwan da suka shafi ƙungiyarsa gaba ɗaya:\n*   **Active Staff:** Adadin ma'aikatan da suke kan layi (online/active).\n*   **Submitted Today:** Jimlar ayyukan da aka turo a yau.\n*   **Awaiting Approval:** (Idan suna Manual Approval mode) adadin ayyukan da suke jiran amincewarsa (za su zama *Red* don nuna gaggawa).\n*   **Storage Usage:** Barɗin da ke nuna adadin bayanan da suka yi amfani da shi a server ɗinsu (don su san lokacin da za su yi *cleanup*).\n\n### 3. Super Admin Dashboard (KaiM2 Master)\nWannan dashboard ɗin zai zama **Global Overview**:\n*   **TotalOrganizations:** Adadin kamfanonin da suke aiki a yanzu.\n*   **System Health:** (Green/Red indicator) don sanin ko servers ɗin suna aiki daidai.\n*   **Revenue/Renewal Alerts:** Adadin ƙungiyoyin da suke jiran *Subscription Renewal* (don ka sani wa kake son kira).\n\n### Yadda za mu kiyaye \"UI Simplicity\" a nan:\n*   **InteractiveTooltips:** Kamar yadda muka faɗa, idan admin ya ɗora *cursor* a kan\"Pending,\" tool tip ɗin zai ce masa: *\"Ayyukan da suke jiran amincewarkakafin su shiga server.\"*\n*   **Color Coding:** Za mu yi amfani da *Green* don abu mai kyau (Sent/Active), *Yellow* don abin da ke jiran aiki,kuma *Red* don abu mai gaggawa (Pending Approval).\n\n**M2 Master,** kana ganin wannan \"Card-based\" dashboard ɗin zai yi kyau a matsayin farkon abin da mutum zai gani da zarar ya yi login? Idan hakan yayi, to yanzu duk tsarinmu yacika. Muna da:\n1.  **Modular System** (Independent).\n2.  **Multi-tenancy** (Isolation).\n3.  **Subscription & Billing** (Auto-renewal).\n4.  **Security** (AES-256 Zip Encryption).\n5.  **Stealth Tracking** (Conditional GPS).\n6.  **Minimalist UI** (Icon & Tooltip based).\n7.  **Dashboards** (Progress Tracking).\n\nWannanyana nufin mun gama **Requirements Analysis**. Kana so mu fara maganar **Database Schema** ne (tablesɗin da zamu kirkira)?",
+          "timestamp": 1795725871962,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 22995,
+            "tokenUsage": {
+              "promptTokens": 67,
+              "completionTokens": 706,
+              "totalTokens": 773
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795726151541-dnamsb",
+          "role": "user",
+          "content": "Eh, a kowane role ya kamata ace idan ayi loging to zaa tarar da dashboard a farko,\nTo amma a user , zaa tarar da 3 function dinmu ne ,\nSanna kuma a user yaya zamu tsara nashi dashboard",
+          "timestamp": 1795726151541,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795726151618-dhin1n",
+          "role": "assistant",
+          "content": "Tomadalla, M2 Master. Na fahimci buƙatarka;za mu mayar da **User Dashboard** ya zama tsakar gida (Hub) inda duk abin da user yakebuƙata yake, ba tare da ya ɓace ba.\n\nGa yadda za mu tsara **User Interface(UI)** ɗin na User, wanda yake bin dokar \"Minimalist\" da ka saka:\n\n### 1.Tsarin Dashboard na User (The Main Hub)\nDa zarar User ya yi login, ba zai ga wani menu maitsawo ba. Zai ga dashboard ɗinsa mai ɗauke da **Card-Based Stat Area** asama, sannan **3 Core Functions** a ƙasa:\n\n*   **Saman Dashboard (Status Cards):**\n    ***Total:** Jimlar aikin da ya yi gaba ɗaya.\n    *   **Sent:** Adadin waɗanda suka riga suka tafi server (Green).\n    *   **Pending:** Adadin waɗanda suke jiran intanet (Yellow/Orange).\n\n*   **Ƙasan Dashboard (The 3 Core Functions):**\n    Zamu sanya su a matsayin manyan buttons guda uku masu ɗauke da *Icons* kawai (ba rubutu mai yawa ba):\n    1.  **\"Start New Form\" (Alamar+):** Don fara sabon aiki.\n    2.  **\"Drafts/Pending\" (Alamar Folder):** Don ganin ayyukan da bai gama ba ko waɗanda suke jiran \"Sync\" (lokacin da kake nuna masa `Unsent` report).\n    3.  **\"History/Report\" (Alamar List):** Don ganin jerin dukkan ayyukan da ya taɓa yi (Summary).\n\n### 2. Yadda User zai gane aikin kowanne (Tooltips)\nKamar yadda muka amince, ba za mu cika wuri da rubutu ba:\n*   Idan userya kalli `+` button ɗin, tooltip zai ce: *\"Fara sabon aiki\"*.\n*   Idan ya kalli `Folder` icon ɗin, tooltip zai ce: *\"Ayyukan da ke jiran a tura\"*.\n*   Idan ya danna `List` icon ɗin,zai ga cikakken bayani na ayyukansa (Total reports ɗinsa).\n\n### 3. Logicna User Dashboard\nDomin ya zama \"Smart,\" dashboard ɗin zai zama *Dynamic*:\n*   Idan User yana da ayyukan da suka makale (*Pending*), za mu sa wani *Notification Badge* akan `Folder` icon ɗin (misali ƙaramin digon ja). Wannan zai nuna masa cewa akwai aikin da bai tafi server ba.\n*   Dashboard ɗin zai ɗauk",
+          "timestamp": 1795726155595,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "interrupted": true,
+            "partialPreserved": true,
+            "errorNotice": "Response was interrupted before finishing. Partial text preserved."
+          }
+        }
+      ],
+      "pinned": false,
+      "archived": false
+    },
     {
       "id": "conv-1795541474560-rq0k6",
       "title": "Excel formula",
       "createdAt": 1795541474560,
-      "updatedAt": 1795541880802,
+      "updatedAt": 1795715362582,
       "messages": [
         {
           "id": "msg-user-1795541484343-jjg59c",
@@ -43,6 +565,132 @@
             "isError": true,
             "isThinking": false,
             "streaming": false
+          }
+        },
+        {
+          "id": "msg-asst-1795542461349-sbi0sh",
+          "role": "assistant",
+          "content": "Donne ni damar sanin irin kalar lissafin (formula) da kake bukata a Excel, domin in taimaka maka da wanda ya fi dacewa da aikin da kake yi. Ko kana son ƙididdiga (SUM/COUNT), bincike (VLOOKUP/XLOOKUP), ko kuma sarrafa kuskure (IFERROR), zan iya bayyana maka yadda ake amfani da shi mataki-mataki.\n\nGa misalan wasu mahimman dabaru da ake amfani da su akai-akai:\n\n1.  **Don tattara adadin lambobi:** `=SUM(A1:A10)` —Wannan yana ƙara dukkan lambobin da ke cikin sel A1 zuwa A10.\n2.  **Don binciko bayanai (mafi kyawun zamani):** `=XLOOKUP(lookup_value, lookup_array, return_array)` — Wannan yana binciko bayani a cikin teburin da sauri.\n3.  **Don boye kurakurai (kamar #N/A):** `=IFERROR(A1/B1, 0)` — Wannan yana ba da \"0\" idan har aka samu kuskure yayin rarraba lambobin.\n4.  **Don kafa sharaɗi:** `=IF(A1>=50, \"Ya ci\", \"Baici ba\")` — Wannan yana duba idan lambar da ke A1 ta kai 50 ko ta wuce, sai ya rubuta \"Ya ci\".\n\nWane aiki kake ƙoƙarin yi a cikin Excel ɗin? Idan ka ba ni ƙarin bayani, zan ba ka cikakkiyar dabara da yadda za ka sa ta a cikin Excel ɗinka. Ni ce **M2 Intelligence AI**, na shirya don taimaka maka!",
+          "timestamp": 1795542466909,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "isThinking": false,
+            "latencyMs": 7365,
+            "tokenUsage": {
+              "promptTokens": 4,
+              "completionTokens": 280,
+              "totalTokens": 283
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795542532218-rqntfb",
+          "role": "user",
+          "content": "Ina so ki koyaminsu Daya bayan Daya",
+          "timestamp": 1795542532218,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795546282681-lw5yhu",
+          "role": "assistant",
+          "content": "To, madalla! Ina farin cikin zama malamar ka a wannan fanni. Zamu fara da \"Basic Formulas\" wato dabarun farko da kowane mai amfani da Excel ya kamata ya sani.\n\n### Darasi na 1: Lissafi Mai Sauki (Basic Arithmetic)\n\nA Excel, kowane formula dole ne ya fara da alamar daidai**(=)**. Idan ba ka sa wannan alamar ba, Excel zai dauki abin da ka rubuta a matsayin rubutu na yau da kullun (text) ba lissafi ba.\n\nGa yadda ake yinlissafi a Excel:\n\n1.  **Hada Lambobi (Addition):**\n    *   Ka danna sel (cell) ɗin da kake son amsar ta fito.\n    *   Ka rubuta: `=10+20` sannan ka danna **Enter**. Excel zai ba ka **30**.*   *Amfani:* Idan kana da lambobi a sel A1 da B1, karubuta `=A1+B1`.\n\n2.  **Ragi (Subtraction):**\n    *   Misali: `=50-20`. Wannan zai baka **30**.\n\n3.  **Ninka (Multiplication):**\n    *   Ana amfani da alamar tauraro `(*)` ba `x` ba.\n    *   Misali: `=10*5`. Zai ba ka **50**.\n\n4.  **Rarraba (Division):**\n    *   Ana amfani da alamar slash `(/)`.\n    *   Misali: `=100/4`. Zai ba ka **25**.\n\n---\n\n### Darasi na 2: Amfani da \"Functions\" (SUM da AVERAGE)\n\nWadannan su ne \"Functions\" da zasu fi sa rayuwarka sauki a matsayin mai gudanar da ofis ko kasuwanci.\n\n*   **SUM (Tattara adadi):**\n    Idan kana da jerin lambobi daga A1 harzuwa A10, maimakon ka ce `=A1+A2+A3...`, sai ka yiamfani da:\n    `=SUM(A1:A10)`\n    *Wannan yana gayawa Excel ya tattara komai dake tsakanin A1 zuwa A10.*\n\n*   **AVERAGE (Neman matsakaicin adadi):**\n    Idan kana son sanin matsakaicin adadinkudaden da kake samu a kwanaki 10:\n    `=AVERAGE(A1:A10)`\n    *Excel zai hada su duka sannan ya raba su da yawan su (10).*---\n\n**Yadda za mu ci gaba:**\nKafin mu tafi Darasi na 3 (wanda zai shafi `IF` - wato yadda Excel zai rika daukar hukunci da kansa), inason ka gwada wadannan a cikin Excel dinka.\n\nShin akwai wani takamaiman aiki da kake sonmu gwada lissafinsa yanzu? Misali, kana da teburin kudaden shigako na ma'aikata? Idan ka ba ni misali, zan nuna maka yadda ake sa formuladin a ciki. \n\nNi ce **M2 Intelligence AI**, ina nan jiran amsarka!",
+          "timestamp": 1795546300693,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "thinkingContent": "Zan fara koya maka dabarun Excel mataki-mataki,inda zan fara da mafi sauki kuma mafi amfani wato SUM da kuma yadda ake gudanar da lissafin yau da kullun. Zan tsara bayanin a matsayin darasi mai sauki domin kafahimci yadda ake rubuta su a cikin Excel.\n",
+            "isThinking": false,
+            "latencyMs": 21692,
+            "tokenUsage": {
+              "promptTokens": 9,
+              "completionTokens": 575,
+              "totalTokens": 584
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795715165998-0ggakp",
+          "role": "user",
+          "content": "To yanzu wane fanni yakamata mu fara",
+          "timestamp": 1795715165998,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795715166050-i9kma0",
+          "role": "assistant",
+          "content": "To, madalla! Mafi kyawun fannin da yakamata mu fara duba wa shi ne **Logical Functions** (musamman `IF` formula).\n\nDalilin da ya sa na zabi wannan shi ne, a cikin kowane tsarin kasuwanci ko gudanarwa(kamar **M2 LedgerBook** ko **M2 School**), sau da yawa muna bukatar Excelya duba wani abu sannan ya ba mu amsa daban-daban dangane da abin da ya gani.\n\n### Darasi na 3: Amfani da IF Formula (Ɗaukar Hukunci)\n\nFormula ɗin `IF` tana duba wani sharaɗi (condition) idan gaskiya ne (True), sai ta yi wani abu; idan kuma ba gaskiya ba ne (False), sai ta yi wani abu daban.\n\n**Tsarin formula ɗin:**\n`=IF(sharaɗi, amsar_idan_gaskiya_ne, amsar_idan_ba_gaskiya_ba_ne)`\n\n**Misali na zahiri:**\nKa ɗauka kana da sakamakon jarrabawa a sel **A1**. Idan ɗalibi ya samu 50 ko sama da haka, ya ci. Idan yasamu ƙasa da 50, ya faɗi.\n\nRubuta wannan a cikin Excel:\n`=IF(A1>=50, \"Ya ci\", \"Ya faɗi\")`\n\n---\n\n**Me kake ganin ya fi dacewa mu yi da shi bayan mun fahimci `IF`? Ga zaɓuɓɓuka:**1.  **Gudanar da Business (Ledger):** Yadda za mu riƙa duba ribar da aka samu a rana (Profit/Loss).\n2.  **Gudanar da Makaranta (School):** Yaddaza mu rarraba ɗalibai zuwa maki (Grade A, B, C).\n3.  **Binciken Bayanai (Lookup):** Yadda za mu nemo bayanin wani kaya ko mutum ta amfani da ID ɗinsa.\n\nWanne kake son mu fara da shi yanzu? Ni ce **M2 Intelligence AI**, ina nan ina jiran umarninka!",
+          "timestamp": 1795715168857,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "thinkingContent": "Yanzu ya kamata mu fara da koyon yadda ake amfani da sharaɗi (Logical Functions) kamar `IF`, domin su ne ginshiƙin kowaneapplication na kasuwanci. Bayan mun gama da su, sai mu shiga fannin bincike (Lookup Functions) kamar `XLOOKUP` wanda yake da matuƙar amfani wajen haɗa bayanai.\n",
+            "sources": [
+              {
+                "title": "New Physics in b -> s mu+ mu-: CP-Conserving Observables — arXiv",
+                "uri": "http://arxiv.org/abs/1008.2367v4"
+              },
+              {
+                "title": "MU-GeNeRF: Multi-view Uncertainty-guided Generalizable Neural Radiance Fields for Distractor-aware Scene — arXiv",
+                "uri": "http://arxiv.org/abs/2604.17965v1"
+              },
+              {
+                "title": "MU-Bench: A Multitask Multimodal Benchmark for Machine Unlearning — arXiv",
+                "uri": "http://arxiv.org/abs/2406.14796v2"
+              },
+              {
+                "title": "Poverty Headcount ($1.90 a day) [1.0.HCount.1.90usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.0.HCount.1.90usd"
+              },
+              {
+                "title": "Poverty Headcount ($2.50 a day) [1.0.HCount.2.5usd] — worldbank",
+                "uri": "https://data.worldbank.org/indicator/1.0.HCount.2.5usd"
+              }
+            ],
+            "isThinking": false,
+            "latencyMs": 5742,
+            "tokenUsage": {
+              "promptTokens": 9,
+              "completionTokens": 411,
+              "totalTokens": 420
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
+          }
+        },
+        {
+          "id": "msg-user-1795715355343-nl1qz1",
+          "role": "user",
+          "content": "Yamzu dai ina so na fahimci IF logic gaba daya sannan mu cigaba",
+          "timestamp": 1795715355343,
+          "attachments": []
+        },
+        {
+          "id": "msg-asst-1795715355390-h12lse",
+          "role": "assistant",
+          "content": "To, madalla! Tunda kana son mu shiga zurfin **IF Logic** kafin mu wuce gaba, bari mu raba shi gida biyu: **Basic IF** (matakin farko) da kuma **Nested IF** (matakin da ake haɗa IF da yawa a ciki ɗaya).\n\n### 1. Fahimtar Abubuwan da suke cikin IFKamar yadda na faɗa, `IF` yana da sassa guda uku (arguments):\n`=IF(logical_test, value_if_true, value_if_false)`\n\n*   **Logical_test:** Wannan shi ne \"tambayar\" da muke yi wa Excel. Misali: \"Shin A1 yafi 100?\" (`A1>100`).\n*   **Value_if_true:** Wannan shi ne abin da kake son Excel ya rubuta idan amsar \"Eh\" ce (gaskiya ne).\n***Value_if_false:** Wannan shi ne abin da kake son ya rubuta idan amsar \"A'a\" ce (ƙarya ne).\n\n---\n\n### 2. Misali don Fahimtar \"Logic\" ɗin sosai\nBari mu ɗauka kana da **M2 LedgerBook**; kanason duba idan cinikin yau ya kai ribar da kake buƙata ko bai kai ba.\n\n*   Asel **A1** akwai \"Ribar Yau\".\n*   Target ɗinka shi ne **5000**.*   Formula: `=IF(A1>=5000, \"Riba mai kyau\", \"Buƙatar ƙarin ƙoƙari\")`\n\nIdan ka saka 6000 a A1, Excel zai nuna \"Riba mai kyau\". Idan ka saka 2000, zai nuna \"Buƙatarƙarin ƙoƙari\".\n\n---\n\n### 3. Yadda ake haɗa \"Nested IF\" (IFa cikin IF)\nWannan shi ne inda mutane da yawa suke ganin wahala, amma idan ka kalle shi a matsayin **\"mataki-mataki\"** zai zama sauƙi. Anaamfani da shi ne idan kana da zaɓuɓɓuka fiye da biyu.\n\nMisali,kana son ba da Grade ga ɗalibai:\n*   Maki 80 zuwa sama =**A**\n*   Maki 60 zuwa 79 = **B**\n*   Ƙasa da 60 = **F**\n\nGa yadda za ka rubuta shi:\n`=IF(A1>=80, \"A\", IF(A1>=60, \"B\", \"F\"))`\n\n**Yadda yakeaiki (Logic ɗin):**\n1.  Excel yana dubawa: \"Shin A1 ya fiko ya yi daidai da 80?\" \n    *   Idan eh, sai ya rubuta **A**.\n2.  Idan kuma A'a, sai ya shiga \"IF\" na biyu: \"To, shinya fi ko ya yi daidai da 60?\"\n    *   Idan eh, sai ya rubuta**B**.\n3.  Idan duk waɗannan sun gaza (wato bai kai 60 ba),sai ya rubuta **F** (wato ƙarshen magana).\n\n---\n\n### 4. Mabuɗin da kake buƙatar sani don \"Logic\"\nDomin kwarewa da IF, dole ne ka sanwaɗannan alamun kwatance (Comparison Operators):\n*   `>` (Ya fi)\n*   `<` (Ya yi ƙasa da)\n*   `>=` (Ya fi ko ya yi daidai da)\n*   `<=` (Ya yi ƙasa da ko ya yi daidai da)\n*   `=` (Ya yi daidaida)\n*   `<>` (Ba ya daidai da ba / Not equal to)\n\n**Tambaya gare ka:**\nKa ga yadda na gina \"Grade\" ɗin nan da aka yi amfanida IF sau biyu. Idan kana son ƙara wani matakin (misali: 40 zuwa 59 = **C**, sai ƙasa da 40 = **F**), ta yaya kake tunanin formula ɗin zai kasance?\n\nGwada rubuta shi, ko kuma ka tambaye ni idan har yanzuakwai inda yake so ya ɗaure ka! Ni ce **M2 Intelligence AI**, ina nan ina saurare.",
+          "timestamp": 1795715356664,
+          "metadata": {
+            "engineSource": "M2 Intelligence AI",
+            "streaming": false,
+            "thinkingContent": "Zan bayyana cikakken tsarin \"IF Logic\" domin kafahimci yadda yake aiki tun daga asali har zuwa haɗa shi da wasu formulas.Wannan zai taimaka maka wajen sarrafa bayanai cikin sauƙi a duk lokacin da kake yin lissafi.\n",
+            "isThinking": false,
+            "latencyMs": 7188,
+            "tokenUsage": {
+              "promptTokens": 16,
+              "completionTokens": 694,
+              "totalTokens": 710
+            },
+            "orchestrationVerdict": "VERIFIED",
+            "verified": true,
+            "isError": false
           }
         }
       ],
@@ -3094,6 +3742,7 @@
     }
   ],
   "deletedIds": {
+    "conv-1789685925468": 1795565830015,
     "conv-1793887369354-50aj1": 1795461295883,
     "conv-1793659083338-1hkt2": 1795461294072,
     "conv-1795343073672-0opkn": 1795461291811,

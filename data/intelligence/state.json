@@ -1,30 +1,55 @@
 {
   "runtimeVersion": "2.4.0",
-  "knowledgePackVersion": "2026.11.24-r1",
+  "knowledgePackVersion": "2026.12.01-r1",
   "autoUpdateEnabled": true,
   "autoApplyUpdates": true,
   "backgroundResearchEnabled": true,
   "adaptiveLearningEnabled": true,
   "researchIntervalMinutes": 15,
   "updateIntervalMinutes": 30,
-  "lastResearchAt": 1795460883896,
-  "lastUpdateCheckAt": 1795542263311,
-  "lastUpdateAppliedAt": 1795540196074,
+  "lastResearchAt": 1796119640664,
+  "lastUpdateCheckAt": 1796119638168,
+  "lastUpdateAppliedAt": 1796119638168,
   "researchTopics": [
     "Latest artificial intelligence and LLM advancements and developer tools",
     "Modern TypeScript, React, and full-stack web engineering best practices",
     "Global technology news, cybersecurity advisories, and cloud platforms",
     "Mobile, edge AI, and real-time voice/multimodal assistant innovations",
-    "React Server Components architecture and implementation",
-    "React Server Components architecture and patterns",
-    "2026 advancements in autonomous agent frameworks",
-    "Kotlin Clean Architecture for business apps",
     "Advanced TypeScript 5 features and patterns",
     "Vite 6 and Rolldown bundler integration",
-    "Transactional deployment strategies for complex pipelines"
+    "Transactional deployment strategies for complex pipelines",
+    "Software application development lifecycle and architecture",
+    "Artificial Intelligence applications and terminology",
+    "Software development project architecture",
+    "Kano State historical and economic development",
+    "Fundamentals of quantum computing",
+    "Geopolitics and administration of Kano State",
+    "Offline-first mobile application architecture"
   ],
-  "nextTopicIndex": 6,
+  "nextTopicIndex": 12,
   "updateHistory": [
+    {
+      "id": "upd-1796119638168",
+      "version": "2.4.0",
+      "previousVersion": "2.4.0",
+      "knowledgePackVersion": "2026.12.01-r1",
+      "title": "Knowledge & Intelligence Pack 2026.12.01-r1",
+      "summary": "Synced fresh knowledge brief (\"Kano State historical and economic development\") with 11 verified web sources.",
+      "appliedAt": 1796119638168,
+      "mode": "automatic",
+      "status": "applied"
+    },
+    {
+      "id": "upd-1795714179036",
+      "version": "2.4.0",
+      "previousVersion": "2.4.0",
+      "knowledgePackVersion": "2026.11.26-r1",
+      "title": "Knowledge & Intelligence Pack 2026.11.26-r1",
+      "summary": "Synced fresh knowledge brief (\"Advanced TypeScript 5 features and patterns\") with 12 verified web sources.",
+      "appliedAt": 1795714179036,
+      "mode": "automatic",
+      "status": "applied"
+    },
     {
       "id": "upd-1795540196074",
       "version": "2.4.0",
@@ -71,8 +96,7 @@
     }
   ],
   "researchStatus": {
-    "running": true,
-    "currentTopic": "2026 advancements in autonomous agent frameworks"
+    "running": false
   },
   "updateStatus": {
     "checking": false

@@ -1,18 +1,13 @@
 /**
- * M2 INTELLIGENCE AI — FINAL GLOBAL 3-THEME SYSTEM
- * Centralized theme-token/variable system.
- * 
- * EXACTLY THREE GLOBAL THEMES:
- * 1. MODERN ORANGE ('modern_orange')
- * 2. DARK BLUE ('dark_blue')
- * 3. EMERALD NEURAL GLASS ('emerald_neural_glass')
- * 
- * Centralized persistence across restarts/sessions.
- * Immediate runtime switching without reloading.
- * Unifies Authentication, Navigation, Studios, Dashboard, and App Shell.
+ * M2 INTELLIGENCE AI — GLOBAL THEME SYSTEM
+ *
+ * Clean, distraction-free theme presets:
+ * 1. DEFAULT ('default') — Current M2 Blue-Ash & Crisp Surface
+ * 2. WHITE ('black_white') — Pure White & Black Monochrome
+ * 3. BLACK ('black') — Pure Black & White Monochrome
  */
 
-export type GlobalThemeId = 'jarvis' | 'modern_orange' | 'dark_blue' | 'emerald_neural_glass';
+export type GlobalThemeId = 'default' | 'black_white' | 'black';
 
 export type TextReadabilityMode = 'balanced' | 'high_contrast' | 'large_print';
 export type TextScale = 'compact' | 'normal' | 'large';
@@ -81,214 +76,164 @@ export interface GlobalThemeMeta {
 
 export const GLOBAL_THEMES: readonly GlobalThemeMeta[] = [
   {
-    id: 'jarvis',
-    name: 'J.A.R.V.I.S. Arc HUD',
-    badge: 'Stark AI Core',
-    tagline: 'Holographic Arc-Reactor HUD & Cybernetic Interface',
-    description: 'Iconic Stark Industries J.A.R.V.I.S. holographic appearance with glowing electric cyan arc reactor rings, tactical HUD brackets, scanlines, and obsidian void surfaces.',
-    primaryColor: '#00f0ff',
-    previewGradient: 'from-cyan-950 via-sky-900 to-blue-950',
-    textColor: 'text-cyan-400',
+    id: 'default',
+    name: 'M2 Current (Blue-Ash)',
+    badge: 'Default',
+    tagline: 'Current soft ash with subtle blue tint',
+    description:
+      'Preserves the standard M2 Intelligence AI appearance with cool blue-tinted ash header, composer, and sent message bubbles.',
+    primaryColor: '#3b82f6',
+    previewGradient: 'from-[#dfe4ec] via-[#93c5fd] to-[#d4e1f4]',
+    textColor: 'text-stone-900',
     tokens: {
-      background: '#020713',
-      backgroundSecondary: '#051329',
-      surface: 'rgba(4, 18, 38, 0.92)',
-      surfaceGlass: 'rgba(6, 24, 52, 0.78)',
-      panel: '#030d1c',
-      card: '#05162e',
-      cardHover: '#0a2347',
-      text: '#e0f7fa',
-      textSecondary: '#7dd3fc',
-      textMuted: '#38bdf8',
-      border: 'rgba(0, 240, 255, 0.35)',
-      borderSubtle: 'rgba(14, 165, 233, 0.2)',
-      borderGlow: 'rgba(0, 240, 255, 0.75)',
-      primaryAccent: '#00f0ff',
-      primaryAccentHover: '#38bdf8',
-      primaryAccentText: '#020713',
-      secondaryAccent: '#fbbf24',
-      secondaryAccentHover: '#f59e0b',
-      buttonPrimaryBg: '#00e5ff',
-      buttonPrimaryText: '#020713',
-      buttonSecondaryBg: 'rgba(0, 240, 255, 0.15)',
-      buttonSecondaryText: '#7dd3fc',
-      inputBg: 'rgba(4, 18, 38, 0.95)',
-      inputBorder: 'rgba(0, 240, 255, 0.4)',
-      inputText: '#e0f7fa',
-      inputPlaceholder: '#0284c7',
-      success: '#00f0ff',
-      warning: '#fbbf24',
-      error: '#f43f5e',
-      focus: 'rgba(0, 240, 255, 0.5)',
-      glow: '0 0 35px rgba(0, 240, 255, 0.4)',
+      background: '#ffffff',
+      backgroundSecondary: '#dfe4ec',
+      surface: '#dfe4ec',
+      surfaceGlass: 'rgba(223, 228, 236, 0.92)',
+      panel: '#f5f7fa',
+      card: '#eef2f8',
+      cardHover: '#e2e9f3',
+      text: '#1c1917',
+      textSecondary: '#44403c',
+      textMuted: '#57534e',
+      border: '#bfd0e6',
+      borderSubtle: '#d6e0ee',
+      borderGlow: 'rgba(59, 130, 246, 0.35)',
+      primaryAccent: '#1c1917',
+      primaryAccentHover: '#292524',
+      primaryAccentText: '#ffffff',
+      secondaryAccent: '#3b82f6',
+      secondaryAccentHover: '#2563eb',
+      buttonPrimaryBg: '#1c1917',
+      buttonPrimaryText: '#ffffff',
+      buttonSecondaryBg: '#e8edf5',
+      buttonSecondaryText: '#1c1917',
+      inputBg: '#dfe4ec',
+      inputBorder: '#bfd0e6',
+      inputText: '#1c1917',
+      inputPlaceholder: '#57534e',
+      success: '#16a34a',
+      warning: '#d97706',
+      error: '#dc2626',
+      focus: 'rgba(59, 130, 246, 0.4)',
+      glow: 'none',
       chart: {
-        primary: '#00f0ff',
-        secondary: '#38bdf8',
-        tertiary: '#fbbf24',
-        quaternary: '#0284c7',
-        quinary: '#67e8f9',
-        grid: 'rgba(0, 240, 255, 0.12)',
-        tooltipBg: '#05162e',
-        tooltipBorder: 'rgba(0, 240, 255, 0.5)',
+        primary: '#1c1917',
+        secondary: '#3b82f6',
+        tertiary: '#64748b',
+        quaternary: '#94a3b8',
+        quinary: '#cbd5e1',
+        grid: 'rgba(100, 116, 139, 0.15)',
+        tooltipBg: '#ffffff',
+        tooltipBorder: '#bfd0e6',
       },
     },
   },
   {
-    id: 'modern_orange',
-    name: 'Modern Orange',
-    badge: 'Modern Orange',
-    tagline: 'Energetic amber & modern warm glass',
-    description: 'Premium orange/amber visual identity with modern frosted glass surfaces, soft glows, and energetic AI appearance.',
-    primaryColor: '#ea580c',
-    previewGradient: 'from-amber-500 via-orange-500 to-rose-500',
-    textColor: 'text-orange-400',
+    id: 'black_white',
+    name: 'White & Black',
+    badge: 'Black & White',
+    tagline: 'Pure crisp white background with black contrast',
+    description:
+      'High-contrast monochrome White & Black mode with clean white surfaces, black borders, and zero color distractions.',
+    primaryColor: '#000000',
+    previewGradient: 'from-white via-neutral-200 to-black',
+    textColor: 'text-black',
     tokens: {
-      background: '#0c0a09',
-      backgroundSecondary: '#1c1917',
-      surface: 'rgba(28, 25, 23, 0.92)',
-      surfaceGlass: 'rgba(41, 37, 36, 0.8)',
-      panel: '#171412',
-      card: '#201a16',
-      cardHover: '#29211c',
-      text: '#fafaf9',
-      textSecondary: '#fed7aa',
-      textMuted: '#fdba74',
-      border: 'rgba(249, 115, 22, 0.25)',
-      borderSubtle: 'rgba(251, 146, 60, 0.15)',
-      borderGlow: 'rgba(249, 115, 22, 0.5)',
-      primaryAccent: '#f97316',
-      primaryAccentHover: '#ea580c',
+      background: '#ffffff',
+      backgroundSecondary: '#f5f5f5',
+      surface: '#f5f5f5',
+      surfaceGlass: 'rgba(255, 255, 255, 0.96)',
+      panel: '#fafafa',
+      card: '#f5f5f5',
+      cardHover: '#ebebeb',
+      text: '#000000',
+      textSecondary: '#171717',
+      textMuted: '#525252',
+      border: '#000000',
+      borderSubtle: '#d4d4d4',
+      borderGlow: 'rgba(0, 0, 0, 0.35)',
+      primaryAccent: '#000000',
+      primaryAccentHover: '#262626',
       primaryAccentText: '#ffffff',
-      secondaryAccent: '#fbbf24',
-      secondaryAccentHover: '#f59e0b',
-      buttonPrimaryBg: '#ea580c',
+      secondaryAccent: '#404040',
+      secondaryAccentHover: '#171717',
+      buttonPrimaryBg: '#000000',
       buttonPrimaryText: '#ffffff',
-      buttonSecondaryBg: 'rgba(249, 115, 22, 0.15)',
-      buttonSecondaryText: '#fed7aa',
-      inputBg: 'rgba(28, 25, 23, 0.95)',
-      inputBorder: 'rgba(249, 115, 22, 0.35)',
-      inputText: '#fafaf9',
-      inputPlaceholder: '#a8a29e',
-      success: '#10b981',
-      warning: '#f59e0b',
-      error: '#ef4444',
-      focus: 'rgba(249, 115, 22, 0.45)',
-      glow: '0 0 25px rgba(249, 115, 22, 0.3)',
+      buttonSecondaryBg: '#f5f5f5',
+      buttonSecondaryText: '#000000',
+      inputBg: '#f5f5f5',
+      inputBorder: '#000000',
+      inputText: '#000000',
+      inputPlaceholder: '#525252',
+      success: '#171717',
+      warning: '#404040',
+      error: '#000000',
+      focus: 'rgba(0, 0, 0, 0.45)',
+      glow: 'none',
       chart: {
-        primary: '#f97316',
-        secondary: '#fbbf24',
-        tertiary: '#ea580c',
-        quaternary: '#fb923c',
-        quinary: '#fed7aa',
-        grid: 'rgba(249, 115, 22, 0.12)',
-        tooltipBg: '#1c1917',
-        tooltipBorder: 'rgba(249, 115, 22, 0.4)',
+        primary: '#000000',
+        secondary: '#404040',
+        tertiary: '#737373',
+        quaternary: '#a3a3a3',
+        quinary: '#d4d4d4',
+        grid: 'rgba(0, 0, 0, 0.12)',
+        tooltipBg: '#ffffff',
+        tooltipBorder: '#000000',
       },
     },
   },
   {
-    id: 'dark_blue',
-    name: 'Dark Blue',
-    badge: 'Dark Blue',
-    tagline: 'Futuristic deep-blue & cybernetic glass',
-    description: 'Premium dark-blue/blue-gradient identity with glass surfaces, subtle neural nodes, and calm professional appearance.',
-    primaryColor: '#0ea5e9',
-    previewGradient: 'from-slate-950 via-blue-950 to-cyan-900',
-    textColor: 'text-cyan-400',
+    id: 'black',
+    name: 'Black & White (Dark)',
+    badge: 'Black & White',
+    tagline: 'Pure deep black background with white text',
+    description:
+      'High-contrast dark Black & White mode with deep black surfaces, crisp white typography, and clean monochrome contrast.',
+    primaryColor: '#111111',
+    previewGradient: 'from-black via-neutral-800 to-white',
+    textColor: 'text-white',
     tokens: {
-      background: '#030712',
-      backgroundSecondary: '#0b1120',
-      surface: 'rgba(11, 17, 32, 0.92)',
-      surfaceGlass: 'rgba(15, 23, 42, 0.8)',
-      panel: '#080e1a',
-      card: '#0f172a',
-      cardHover: '#1e293b',
-      text: '#f8fafc',
-      textSecondary: '#e0f2fe',
-      textMuted: '#94a3b8',
-      border: 'rgba(14, 165, 233, 0.22)',
-      borderSubtle: 'rgba(56, 189, 248, 0.15)',
-      borderGlow: 'rgba(56, 189, 248, 0.45)',
-      primaryAccent: '#0ea5e9',
-      primaryAccentHover: '#0284c7',
-      primaryAccentText: '#ffffff',
-      secondaryAccent: '#38bdf8',
-      secondaryAccentHover: '#7dd3fc',
-      buttonPrimaryBg: '#0284c7',
-      buttonPrimaryText: '#ffffff',
-      buttonSecondaryBg: 'rgba(14, 165, 233, 0.15)',
-      buttonSecondaryText: '#e0f2fe',
-      inputBg: 'rgba(15, 23, 42, 0.95)',
-      inputBorder: 'rgba(14, 165, 233, 0.35)',
-      inputText: '#f8fafc',
-      inputPlaceholder: '#64748b',
-      success: '#10b981',
-      warning: '#f59e0b',
-      error: '#ef4444',
-      focus: 'rgba(14, 165, 233, 0.45)',
-      glow: '0 0 25px rgba(14, 165, 233, 0.3)',
+      background: '#000000',
+      backgroundSecondary: '#0c0c0c',
+      surface: '#111111',
+      surfaceGlass: 'rgba(10, 10, 10, 0.96)',
+      panel: '#0a0a0a',
+      card: '#121212',
+      cardHover: '#1c1c1c',
+      text: '#ffffff',
+      textSecondary: '#e5e5e5',
+      textMuted: '#a3a3a3',
+      border: '#333333',
+      borderSubtle: '#222222',
+      borderGlow: 'rgba(255, 255, 255, 0.3)',
+      primaryAccent: '#ffffff',
+      primaryAccentHover: '#e5e5e5',
+      primaryAccentText: '#000000',
+      secondaryAccent: '#d4d4d4',
+      secondaryAccentHover: '#ffffff',
+      buttonPrimaryBg: '#ffffff',
+      buttonPrimaryText: '#000000',
+      buttonSecondaryBg: '#1a1a1a',
+      buttonSecondaryText: '#ffffff',
+      inputBg: '#111111',
+      inputBorder: '#333333',
+      inputText: '#ffffff',
+      inputPlaceholder: '#a3a3a3',
+      success: '#ffffff',
+      warning: '#d4d4d4',
+      error: '#ffffff',
+      focus: 'rgba(255, 255, 255, 0.4)',
+      glow: 'none',
       chart: {
-        primary: '#0ea5e9',
-        secondary: '#38bdf8',
-        tertiary: '#6366f1',
-        quaternary: '#818cf8',
-        quinary: '#3b82f6',
-        grid: 'rgba(14, 165, 233, 0.12)',
-        tooltipBg: '#0f172a',
-        tooltipBorder: 'rgba(14, 165, 233, 0.4)',
-      },
-    },
-  },
-  {
-    id: 'emerald_neural_glass',
-    name: 'Emerald Neural Glass',
-    badge: 'Emerald Neural Glass',
-    tagline: 'Deep emerald, dark teal panels & mint glow',
-    description: 'Deep emerald surfaces, dark teal-green panels, muted sage backgrounds, mint/teal accents with soft neural glassmorphism.',
-    primaryColor: '#10b981',
-    previewGradient: 'from-emerald-950 via-teal-900 to-emerald-800',
-    textColor: 'text-emerald-400',
-    tokens: {
-      background: '#02140e',
-      backgroundSecondary: '#062319',
-      surface: 'rgba(6, 32, 23, 0.92)',
-      surfaceGlass: 'rgba(6, 40, 29, 0.8)',
-      panel: '#031c14',
-      card: '#08291d',
-      cardHover: '#0d3829',
-      text: '#ecfdf5',
-      textSecondary: '#a7f3d0',
-      textMuted: '#6ee7b7',
-      border: 'rgba(16, 185, 129, 0.25)',
-      borderSubtle: 'rgba(52, 211, 153, 0.15)',
-      borderGlow: 'rgba(52, 211, 153, 0.5)',
-      primaryAccent: '#10b981',
-      primaryAccentHover: '#059669',
-      primaryAccentText: '#ffffff',
-      secondaryAccent: '#2dd4bf',
-      secondaryAccentHover: '#14b8a6',
-      buttonPrimaryBg: '#059669',
-      buttonPrimaryText: '#ffffff',
-      buttonSecondaryBg: 'rgba(16, 185, 129, 0.15)',
-      buttonSecondaryText: '#a7f3d0',
-      inputBg: 'rgba(6, 35, 25, 0.95)',
-      inputBorder: 'rgba(16, 185, 129, 0.35)',
-      inputText: '#ecfdf5',
-      inputPlaceholder: '#047857',
-      success: '#34d399',
-      warning: '#fbbf24',
-      error: '#f87171',
-      focus: 'rgba(16, 185, 129, 0.45)',
-      glow: '0 0 25px rgba(16, 185, 129, 0.3)',
-      chart: {
-        primary: '#10b981',
-        secondary: '#2dd4bf',
-        tertiary: '#34d399',
-        quaternary: '#059669',
-        quinary: '#6ee7b7',
-        grid: 'rgba(16, 185, 129, 0.12)',
-        tooltipBg: '#08291d',
-        tooltipBorder: 'rgba(16, 185, 129, 0.4)',
+        primary: '#ffffff',
+        secondary: '#d4d4d4',
+        tertiary: '#a3a3a3',
+        quaternary: '#737373',
+        quinary: '#404040',
+        grid: 'rgba(255, 255, 255, 0.14)',
+        tooltipBg: '#111111',
+        tooltipBorder: '#444444',
       },
     },
   },
@@ -327,18 +272,18 @@ export class GlobalThemeManager {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         const saved = localStorage.getItem(GLOBAL_THEME_STORAGE_KEY);
-        if (saved === 'jarvis' || saved === 'modern_orange' || saved === 'dark_blue' || saved === 'emerald_neural_glass') {
+        if (saved === 'default' || saved === 'black_white' || saved === 'black') {
           return saved;
         }
-        // Legacy compatibility normalization:
-        if (saved === 'theme_2') return 'modern_orange';
-        if (saved === 'theme_3') return 'dark_blue';
-        if (saved === 'theme_1') return 'jarvis';
+        // Migrate removed Jarvis / skin themes cleanly back to default
+        if (saved) {
+          localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, 'default');
+        }
       }
     } catch (err) {
       console.warn('[GlobalThemeManager] Storage read warning:', err);
     }
-    return 'jarvis';
+    return 'default';
   }
 
   private loadPersistedReadability(): ThemeReadabilityConfig {
@@ -377,30 +322,15 @@ export class GlobalThemeManager {
     const baseTokens = { ...this.getThemeMeta(id).tokens };
     const target = id || this.currentTheme;
 
-    // Apply automatic high-contrast / readability adjustment if enabled
-    if (this.readabilityConfig.autoTextAdjustment) {
-      if (target === 'jarvis') {
+    if (this.readabilityConfig.autoTextAdjustment && this.readabilityConfig.mode === 'high_contrast') {
+      if (target === 'black') {
         baseTokens.text = '#ffffff';
-        baseTokens.textSecondary = '#bae6fd';
-        baseTokens.textMuted = '#7dd3fc';
-      } else if (target === 'modern_orange') {
-        baseTokens.text = '#ffffff';
-        baseTokens.textSecondary = '#f5f5f4';
-        baseTokens.textMuted = '#d6d3d1';
-      } else if (target === 'dark_blue') {
-        baseTokens.text = '#ffffff';
-        baseTokens.textSecondary = '#e2e8f0';
-        baseTokens.textMuted = '#cbd5e1';
-      } else if (target === 'emerald_neural_glass') {
-        baseTokens.text = '#ffffff';
-        baseTokens.textSecondary = '#dcfce7';
-        baseTokens.textMuted = '#a7f3d0';
-      }
-
-      if (this.readabilityConfig.mode === 'high_contrast') {
-        baseTokens.text = '#ffffff';
-        baseTokens.textSecondary = '#f8fafc';
-        baseTokens.textMuted = '#e2e8f0';
+        baseTokens.textSecondary = '#f5f5f5';
+        baseTokens.textMuted = '#d4d4d4';
+      } else {
+        baseTokens.text = '#000000';
+        baseTokens.textSecondary = '#171717';
+        baseTokens.textMuted = '#262626';
       }
     }
 
@@ -479,18 +409,20 @@ export class GlobalThemeManager {
     root.setAttribute('data-readability-mode', this.readabilityConfig.mode);
     root.setAttribute('data-text-scale', this.readabilityConfig.scale);
 
-    // Apply dark class for standard dark-mode utility compatibility
-    root.classList.add('dark');
-    root.classList.remove('theme-jarvis', 'theme-modern-orange', 'theme-dark-blue', 'theme-emerald-neural-glass');
+    root.classList.remove(
+      'dark',
+      'theme-jarvis',
+      'theme-modern-orange',
+      'theme-dark-blue',
+      'theme-emerald-neural-glass',
+      'theme-black-white',
+      'theme-black'
+    );
 
-    if (themeId === 'jarvis') {
-      root.classList.add('theme-jarvis');
-    } else if (themeId === 'modern_orange') {
-      root.classList.add('theme-modern-orange');
-    } else if (themeId === 'dark_blue') {
-      root.classList.add('theme-dark-blue');
-    } else if (themeId === 'emerald_neural_glass') {
-      root.classList.add('theme-emerald-neural-glass');
+    if (themeId === 'black_white') {
+      root.classList.add('theme-black-white');
+    } else if (themeId === 'black') {
+      root.classList.add('theme-black');
     }
 
     const tokens = this.getTokens(themeId);
@@ -524,17 +456,13 @@ export class GlobalThemeManager {
     root.style.setProperty('--theme-error', tokens.error);
     root.style.setProperty('--theme-focus', tokens.focus);
     root.style.setProperty('--theme-glow', tokens.glow);
-    root.style.setProperty('--theme-chart-1', tokens.chart.primary);
-    root.style.setProperty('--theme-chart-2', tokens.chart.secondary);
-    root.style.setProperty('--theme-chart-3', tokens.chart.tertiary);
-    root.style.setProperty('--theme-chart-4', tokens.chart.quaternary);
-    root.style.setProperty('--theme-chart-5', tokens.chart.quinary);
-    root.style.setProperty('--theme-chart-grid', tokens.chart.grid);
-    root.style.setProperty('--theme-chart-tooltip-bg', tokens.chart.tooltipBg);
-    root.style.setProperty('--theme-chart-tooltip-border', tokens.chart.tooltipBorder);
 
-    // Font scaling & optical line-height adjustments
-    const scaleFactor = this.readabilityConfig.scale === 'large' ? '1.14' : this.readabilityConfig.scale === 'compact' ? '0.96' : '1.04';
+    const scaleFactor =
+      this.readabilityConfig.scale === 'large'
+        ? '1.14'
+        : this.readabilityConfig.scale === 'compact'
+          ? '0.96'
+          : '1.04';
     const lineHeight = this.readabilityConfig.mode === 'large_print' ? '1.75' : '1.62';
     root.style.setProperty('--theme-font-scale', scaleFactor);
     root.style.setProperty('--theme-line-height-body', lineHeight);

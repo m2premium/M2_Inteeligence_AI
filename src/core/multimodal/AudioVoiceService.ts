@@ -30,14 +30,31 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
+export function looksLikeHausaSpeech(text: string): boolean {
+  if (!text) return false;
+  if (/[ɓɗƙƴƁƊƘƳ]/.test(text)) return true;
+  const lower = text.toLowerCase();
+  const matches = lower.match(
+    /\b(sannu|yauwa|yawwa|madalla|barka|nagode|na gode|ina|muna|yaya|menene|minene|wace|wane|yanzu|gaskiya|sosai|taimaka|magana|turanci|hausa|kuma|amma|saboda|cikin|akan|don allah|kar ka|kar ki|bari mu|duba|wallahi|kwarai)\b/g
+  );
+  return (matches?.length ?? 0) >= 2 || /\b(sannu|yauwa|yawwa|madalla|menene|minene|taimaka min|don allah|na gode)\b/i.test(lower);
+}
+
 export function cleanTextForSpeech(raw: string): string {
+  const isHausa = looksLikeHausaSpeech(raw);
+  const codeSpokenNote = isHausa
+    ? ' Na saka code ɗin a cikin chat. '
+    : ' I have included the code snippet in the chat. ';
+
   return raw
-    .replace(/```[a-zA-Z0-9_-]*\n[\s\S]*?```/g, ' I have included the code snippet in the chat. ')
+    .replace(/```[a-zA-Z0-9_-]*\n[\s\S]*?```/g, codeSpokenNote)
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^\s*[-*+]\s+/gm, '')
     .replace(/^\s*>\s+/gm, '')
+    .replace(/\|/g, ', ')
     .replace(/[*_~`]+/g, '')
+    .replace(/\s+&\s+/g, isHausa ? ' da ' : ' and ')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\n{2,}/g, '. ')
     .replace(/\n/g, ' ')
@@ -373,6 +390,11 @@ export class AudioVoiceService {
       };
     }
 
+    const isHausaSpeech = looksLikeHausaSpeech(cleanText);
+    const localizedDefaultStyle = isHausaSpeech
+      ? 'Warm, relaxed Northern Nigerian female voice speaking natural conversational Hausa with crisp pronunciation of hooked letters ɓ, ɗ, ƙ, ƴ, friendly human intonation, subtle breath pauses, and effortless Hausa-English code-switching'
+      : 'Warm, relaxed, unhurried female voice speaking like a thoughtful human friend in real conversation—natural contractions, gentle breath pauses, varied pitch and cadence';
+
     const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
     if (isOnline && typeof fetch === 'function' && typeof Audio !== 'undefined') {
       const controller = new AbortController();
@@ -385,7 +407,7 @@ export class AudioVoiceService {
           body: JSON.stringify({
             text: cleanText,
             voiceName,
-            style: options?.style || 'Natural, warm, clear, articulate female conversational voice',
+            style: options?.style?.trim() || localizedDefaultStyle,
           }),
           signal: controller.signal,
         });
@@ -457,6 +479,7 @@ export class AudioVoiceService {
         try {
           window.speechSynthesis.cancel();
           const utterance = new SpeechSynthesisUtterance(cleanText);
+          utterance.lang = isHausaSpeech ? 'ha-NG' : 'en-NG';
           utterance.rate = Math.max(0.5, Math.min(2.0, rate));
           utterance.pitch = Math.max(0.5, Math.min(1.5, options?.pitch ?? 1.0));
           utterance.volume = Math.max(0.0, Math.min(1.0, options?.volume ?? 1.0));
@@ -467,7 +490,9 @@ export class AudioVoiceService {
               /(female|samantha|victoria|karen|moira|tessa|fiona|zira|aria|jenny|ava|allison|hazel|susan|libby|sonia|emma|nathalie|amelie|google uk english female|google us english)/i;
             const malePattern =
               /\b(male|david|mark|daniel|alex|fred|george|arthur|ryan|thomas|oliver|guy|andrew|eric|christopher|roger|steffan|brian|william)\b/i;
+            const langPrefix = isHausaSpeech ? 'ha' : 'en';
             const femaleVoice =
+              voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix) && !malePattern.test(v.name)) ||
               voices.find((v) => femalePattern.test(v.name) && !malePattern.test(v.name)) ||
               voices.find((v) => v.lang.startsWith('en') && !malePattern.test(v.name)) ||
               voices.find((v) => !malePattern.test(v.name));

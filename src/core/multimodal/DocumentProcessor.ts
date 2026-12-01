@@ -55,12 +55,13 @@ export class DocumentProcessor {
 
     if (mimeType.includes('pdf') || lowerName.endsWith('.pdf')) {
       format = 'pdf';
-      const extracted = this.extractPdfTextAndPages(data);
-      textContent = extracted.text;
-      pageCount = extracted.pages;
-      if (isBuffer && sizeBytes <= MAX_INLINE_BINARY_BYTES) {
+      const hasNativeInline = isBuffer && sizeBytes <= MAX_INLINE_BINARY_BYTES;
+      if (hasNativeInline) {
         rawBase64 = `data:application/pdf;base64,${this.arrayBufferToBase64(data as ArrayBuffer)}`;
       }
+      const extracted = this.extractPdfTextAndPages(data, hasNativeInline);
+      textContent = extracted.text;
+      pageCount = extracted.pages;
     } else if (
       lowerName.endsWith('.xlsx') ||
       lowerName.endsWith('.xls') ||
@@ -270,9 +271,10 @@ export class DocumentProcessor {
       }
 
       const pieces: string[] = [`WORD DOCUMENT: ${fileName}`];
-      for (const path of xmlFiles) {
-        const xml = await zip.file(path)!.async('string');
-        const cleaned = this.decodeXmlParagraphs(xml);
+      const decodedXmls = await Promise.all(
+        xmlFiles.map(async (xmlPath) => this.decodeXmlParagraphs(await zip.file(xmlPath)!.async('string')))
+      );
+      for (const cleaned of decodedXmls) {
         if (cleaned) pieces.push(cleaned);
       }
 
@@ -301,11 +303,12 @@ export class DocumentProcessor {
         });
 
       const sections: string[] = [`POWERPOINT PRESENTATION: ${fileName} (${slidePaths.length} slides)`];
-      for (let i = 0; i < slidePaths.length; i++) {
-        const slideXml = await zip.file(slidePaths[i])!.async('string');
-        const text = this.decodeXmlParagraphs(slideXml);
-        if (text) {
-          sections.push(`\n--- Slide ${i + 1} ---\n${text}`);
+      const slideTexts = await Promise.all(
+        slidePaths.map(async (slidePath) => this.decodeXmlParagraphs(await zip.file(slidePath)!.async('string')))
+      );
+      for (let i = 0; i < slideTexts.length; i++) {
+        if (slideTexts[i]) {
+          sections.push(`\n--- Slide ${i + 1} ---\n${slideTexts[i]}`);
         }
       }
 
@@ -351,39 +354,76 @@ export class DocumentProcessor {
 
   private arrayBufferToBase64(buffer: ArrayBuffer): string {
     const bytes = new Uint8Array(buffer);
-    let binary = '';
+    const chunks: string[] = [];
     const chunkSize = 8192;
     for (let i = 0; i < bytes.length; i += chunkSize) {
-      binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)));
+      chunks.push(String.fromCharCode(...bytes.subarray(i, i + chunkSize)));
     }
-    return btoa(binary);
+    const binary = chunks.join('');
+    return typeof btoa !== 'undefined' ? btoa(binary) : Buffer.from(binary, 'binary').toString('base64');
   }
 
   /**
-   * PDF text extraction fallback alongside native PDF inlineData.
+   * Fast PDF inspection: when native inlineData is sent to Gemini (<=15 MB), skips expensive
+   * full-buffer BT...ET regex backtracking on multi-megabyte streams and estimates pages instantaneously.
    */
-  private extractPdfTextAndPages(data: ArrayBuffer | string): { text: string; pages: number } {
+  private extractPdfTextAndPages(data: ArrayBuffer | string, hasNativeInline = false): { text: string; pages: number } {
+    const MAX_SCAN_BYTES = 512 * 1024;
     let rawString = '';
     if (data instanceof ArrayBuffer) {
       const bytes = new Uint8Array(data);
-      let binaryStr = '';
-      const chunkSize = 8192;
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        binaryStr += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)));
+      const decoder = typeof TextDecoder !== 'undefined' ? new TextDecoder('latin1') : null;
+      if (hasNativeInline && bytes.length > MAX_SCAN_BYTES) {
+        // Sample head & tail blocks to estimate page count cleanly in <2ms
+        const head = bytes.subarray(0, 262144);
+        const tail = bytes.subarray(Math.max(262144, bytes.length - 131072));
+        const sample = decoder
+          ? decoder.decode(head) + decoder.decode(tail)
+          : String.fromCharCode(...head.subarray(0, 8192));
+        const countMatch = sample.match(/\/Count\s+(\d+)/);
+        const pageMatches = sample.match(/\/Type\s*\/Page[^s]/g);
+        const pages = countMatch
+          ? Math.max(1, parseInt(countMatch[1], 10))
+          : Math.max(1, pageMatches?.length || 1);
+        return {
+          text: `PDF document (${pages} page(s), ${Math.round(bytes.length / 1024)} KB) attached natively for direct multimodal reading.`,
+          pages,
+        };
       }
-      rawString = binaryStr;
+      const bounded = bytes.length > 3 * 1024 * 1024 ? bytes.subarray(0, 3 * 1024 * 1024) : bytes;
+      if (decoder) {
+        rawString = decoder.decode(bounded);
+      } else {
+        const chunks: string[] = [];
+        for (let i = 0; i < bounded.length; i += 8192) {
+          chunks.push(String.fromCharCode(...bounded.subarray(i, i + 8192)));
+        }
+        rawString = chunks.join('');
+      }
     } else {
-      rawString = data;
+      rawString = data.slice(0, 3 * 1024 * 1024);
     }
 
+    const countMatch = rawString.match(/\/Count\s+(\d+)/);
     const pageMatches = rawString.match(/\/Type\s*\/Page[^s]/g);
-    const pageCount = pageMatches ? Math.max(1, pageMatches.length) : 1;
+    const pageCount = countMatch
+      ? Math.max(pageMatches?.length || 1, parseInt(countMatch[1], 10))
+      : pageMatches
+      ? Math.max(1, pageMatches.length)
+      : 1;
+
+    if (hasNativeInline && rawString.length > 256 * 1024) {
+      return {
+        text: `PDF document (${pageCount} page(s)) attached natively for direct multimodal reading.`,
+        pages: pageCount,
+      };
+    }
 
     const textPieces: string[] = [];
-    const btRegex = /BT[\s\S]*?ET/g;
+    const btRegex = /BT[\s\S]{1,16000}?ET/g;
     let match: RegExpExecArray | null;
 
-    while ((match = btRegex.exec(rawString)) !== null) {
+    while ((match = btRegex.exec(rawString)) !== null && textPieces.length < 2000) {
       const block = match[0];
       const parenRegex = /\(([^)]+)\)\s*(?:Tj|'|")/g;
       let textMatch: RegExpExecArray | null;
@@ -403,15 +443,7 @@ export class DocumentProcessor {
       }
     }
 
-    let text = textPieces.join(' ').replace(/\\([()\\])/g, '$1').replace(/\s+/g, ' ').trim();
-    if (!text && rawString.length > 0) {
-      const asciiStrings: string[] = rawString.match(/[\x20-\x7E]{4,}/g) ?? [];
-      text = asciiStrings
-        .filter((s: string) => !s.startsWith('/') && !s.includes('obj') && !s.includes('endobj'))
-        .slice(0, 100)
-        .join(' ');
-    }
-
+    const text = textPieces.join(' ').replace(/\\([()\\])/g, '$1').replace(/\s+/g, ' ').trim();
     return {
       text: text || `PDF document (${pageCount} page(s)) attached with native binary payload for full inspection.`,
       pages: pageCount,

@@ -7,7 +7,8 @@
 export interface MasterAuthState {
   loaded: boolean;
   configured: boolean;
-  source: 'env' | 'vault' | 'unclaimed';
+  immutable: boolean;
+  source: 'env' | 'vault' | 'locked' | 'unclaimed';
   authorized: boolean;
   expiresAt: number | null;
   lockedUntil: number | null;
@@ -26,7 +27,8 @@ export interface MasterAuditEntryView {
 export interface SettingsAuthState {
   loaded: boolean;
   configured: boolean;
-  source: 'env' | 'vault' | 'unclaimed';
+  immutable: boolean;
+  source: 'env' | 'vault' | 'locked' | 'unclaimed';
   authorized: boolean;
   expiresAt: number | null;
   lockedUntil: number | null;
@@ -39,8 +41,9 @@ export class MasterAuthClient {
   private settingsToken: string | null = null;
   private state: MasterAuthState = {
     loaded: false,
-    configured: false,
-    source: 'unclaimed',
+    configured: true,
+    immutable: true,
+    source: 'locked',
     authorized: false,
     expiresAt: null,
     lockedUntil: null,
@@ -49,8 +52,9 @@ export class MasterAuthClient {
   };
   private settingsState: SettingsAuthState = {
     loaded: false,
-    configured: false,
-    source: 'unclaimed',
+    configured: true,
+    immutable: true,
+    source: 'locked',
     authorized: false,
     expiresAt: null,
     lockedUntil: null,
@@ -115,7 +119,8 @@ export class MasterAuthClient {
         this.state = {
           loaded: true,
           configured: Boolean(data.configured),
-          source: data.source || 'unclaimed',
+          immutable: data.immutable !== false,
+          source: data.source || 'locked',
           authorized: isAuth,
           expiresAt: data.expiresAt || null,
           lockedUntil: data.lockedUntil || null,
@@ -142,13 +147,14 @@ export class MasterAuthClient {
       });
       const data = await res.json();
       if (!res.ok || !data?.success || !data?.token) {
-        return { success: false, error: data?.error || 'Could not claim M2 Master authorization key.' };
+        return { success: false, error: data?.error || 'M2 Master Core Brain protection key is permanently locked.' };
       }
       this.bearerToken = String(data.token);
       this.state = {
         loaded: true,
         configured: true,
-        source: data.source || 'vault',
+        immutable: true,
+        source: data.source || 'locked',
         authorized: true,
         expiresAt: data.expiresAt || null,
         lockedUntil: null,
@@ -181,6 +187,7 @@ export class MasterAuthClient {
       this.state = {
         loaded: true,
         configured: true,
+        immutable: data.immutable !== false,
         source: data.source || this.state.source,
         authorized: true,
         expiresAt: data.expiresAt || null,
@@ -310,7 +317,8 @@ export class MasterAuthClient {
         this.settingsState = {
           loaded: true,
           configured: Boolean(data.configured),
-          source: data.source || 'unclaimed',
+          immutable: data.immutable !== false,
+          source: data.source || 'locked',
           authorized: isAuth,
           expiresAt: data.expiresAt || null,
           lockedUntil: data.lockedUntil || null,
@@ -334,13 +342,14 @@ export class MasterAuthClient {
       });
       const data = await res.json();
       if (!res.ok || !data?.success || !data?.token) {
-        return { success: false, error: data?.error || 'Could not configure Settings PIN.' };
+        return { success: false, error: data?.error || 'Settings access PIN is permanently locked.' };
       }
       this.settingsToken = String(data.token);
       this.settingsState = {
         loaded: true,
         configured: true,
-        source: data.source || 'vault',
+        immutable: true,
+        source: data.source || 'locked',
         authorized: true,
         expiresAt: data.expiresAt || null,
         lockedUntil: null,
@@ -372,6 +381,7 @@ export class MasterAuthClient {
       this.settingsState = {
         loaded: true,
         configured: true,
+        immutable: data.immutable !== false,
         source: data.source || this.settingsState.source,
         authorized: true,
         expiresAt: data.expiresAt || null,

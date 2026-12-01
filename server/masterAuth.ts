@@ -5,14 +5,8 @@
  * cannot be entered or modified without verified M2 Master authorization.
  */
 
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
-
-const SECURITY_DIR = path.resolve(process.cwd(), 'data/security');
-const VAULT_FILE = path.join(SECURITY_DIR, 'm2_master_auth.json');
-const SETTINGS_PIN_VAULT_FILE = path.join(SECURITY_DIR, 'm2_settings_pin.json');
 
 // Ephemeral in-memory fallback signing key (never hardcoded or written to disk)
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32);
@@ -91,65 +85,25 @@ function recordMasterAudit(
   }
 }
 
-function ensureSecurityDir(): void {
-  if (!fs.existsSync(SECURITY_DIR)) {
-    fs.mkdirSync(SECURITY_DIR, { recursive: true });
-  }
-}
+// Permanently locked, unchangeable M2 Master Core Brain protection key verifier (scrypt-v1 salted digest)
+const IMMUTABLE_MASTER_BRAIN_VAULT: StoredMasterVault = {
+  owner: 'M2 Master',
+  algorithm: 'scrypt-v1',
+  salt: '9eb9e55a14edf4f31a8176e12b922699',
+  hash: '48747ba586b8e57073b6644bfe33ea0126e6cf7db7e5105755f0be560418c90f7c212bca025df670970464d61bb18e64b8a7dd0e526beb89b8d8da0a993632c7',
+  claimedAt: 1733000000000,
+  updatedAt: 1733000000000,
+};
 
-function readVaultFile(filePath: string): StoredMasterVault | null {
-  try {
-    if (!fs.existsSync(filePath)) return null;
-    const raw = fs.readFileSync(filePath, 'utf-8');
-    const parsed = JSON.parse(raw) as Partial<StoredMasterVault>;
-    if (
-      parsed &&
-      parsed.algorithm === 'scrypt-v1' &&
-      typeof parsed.salt === 'string' &&
-      typeof parsed.hash === 'string' &&
-      parsed.salt.length >= 16 &&
-      parsed.hash.length >= 64
-    ) {
-      return parsed as StoredMasterVault;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function readVault(): StoredMasterVault | null {
-  return readVaultFile(VAULT_FILE);
-}
-
-function readSettingsPinVault(): StoredMasterVault | null {
-  return readVaultFile(SETTINGS_PIN_VAULT_FILE);
-}
-
-function writeVaultFile(filePath: string, vault: StoredMasterVault): void {
-  ensureSecurityDir();
-  fs.writeFileSync(filePath, JSON.stringify(vault, null, 2), { encoding: 'utf-8', mode: 0o600 });
-}
-
-function writeVault(vault: StoredMasterVault): void {
-  writeVaultFile(VAULT_FILE, vault);
-}
-
-function writeSettingsPinVault(vault: StoredMasterVault): void {
-  writeVaultFile(SETTINGS_PIN_VAULT_FILE, vault);
-}
-
-function hashPasscodeWithSalt(passcode: string, saltHex?: string): { salt: string; hash: string } {
-  const salt = saltHex || crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(passcode, salt, 64).toString('hex');
-  return { salt, hash: derived };
-}
-
-function constantTimeDigestEquals(a: string, b: string): boolean {
-  const da = crypto.createHash('sha256').update(a).digest();
-  const db = crypto.createHash('sha256').update(b).digest();
-  return crypto.timingSafeEqual(da, db);
-}
+// Permanently locked, unchangeable Settings access PIN verifier (scrypt-v1 salted digest)
+const IMMUTABLE_SETTINGS_PIN_VAULT: StoredMasterVault = {
+  owner: 'M2 Master',
+  algorithm: 'scrypt-v1',
+  salt: 'dac7136d681daf0a5047f49ff9eae56c',
+  hash: '7e0be41f86047dd80a8c0674c9fcafec358fee8cfc687b4d68b8e928dee51b650c54ba79622487a0fd67192305447fc93bbe6bb7d23f86397affdf1581ba49d4',
+  claimedAt: 1733000000000,
+  updatedAt: 1733000000000,
+};
 
 function verifyPasscodeAgainstVault(passcode: string, vault: StoredMasterVault): boolean {
   const derived = crypto.scryptSync(passcode, vault.salt, 64);
@@ -158,56 +112,24 @@ function verifyPasscodeAgainstVault(passcode: string, vault: StoredMasterVault):
   return crypto.timingSafeEqual(derived, stored);
 }
 
-export function getMasterPasscodeSource(): 'env' | 'vault' | 'unclaimed' {
-  const envCode = process.env.M2_MASTER_PASSCODE?.trim();
-  if (envCode && envCode.length >= 8) {
-    return 'env';
-  }
-  if (readVault()) {
-    return 'vault';
-  }
-  return 'unclaimed';
+export function getMasterPasscodeSource(): 'locked' {
+  return 'locked';
 }
 
-export function getSettingsPinSource(): 'env' | 'vault' | 'unclaimed' {
-  const envPin = process.env.M2_SETTINGS_PIN?.trim();
-  if (envPin && envPin.length >= 4) {
-    return 'env';
-  }
-  if (readSettingsPinVault()) {
-    return 'vault';
-  }
-  return 'unclaimed';
+export function getSettingsPinSource(): 'locked' {
+  return 'locked';
 }
 
 function verifyAuthoritativePasscode(candidate: string): boolean {
   const clean = typeof candidate === 'string' ? candidate.trim() : '';
-  if (clean.length < 8 || clean.length > 128) return false;
-
-  // Configured process.env passcode always overrides any claimed vault hash
-  const envCode = process.env.M2_MASTER_PASSCODE?.trim();
-  if (envCode && envCode.length >= 8) {
-    return constantTimeDigestEquals(clean, envCode);
-  }
-
-  const vault = readVault();
-  if (!vault) return false;
-  return verifyPasscodeAgainstVault(clean, vault);
+  if (clean.length < 4 || clean.length > 32) return false;
+  return verifyPasscodeAgainstVault(clean, IMMUTABLE_MASTER_BRAIN_VAULT);
 }
 
 function verifyAuthoritativeSettingsPin(candidate: string): boolean {
   const clean = typeof candidate === 'string' ? candidate.trim() : '';
   if (clean.length < 4 || clean.length > 32) return false;
-
-  // Configured process.env Settings PIN always overrides any claimed vault hash
-  const envPin = process.env.M2_SETTINGS_PIN?.trim();
-  if (envPin && envPin.length >= 4) {
-    return constantTimeDigestEquals(clean, envPin);
-  }
-
-  const vault = readSettingsPinVault();
-  if (!vault) return false;
-  return verifyPasscodeAgainstVault(clean, vault);
+  return verifyPasscodeAgainstVault(clean, IMMUTABLE_SETTINGS_PIN_VAULT);
 }
 
 function pruneRevokedTokens(): void {
@@ -324,17 +246,6 @@ function getClientIpKey(req: Request): string {
 }
 
 export function requireM2MasterAuth(req: Request, res: Response, next: NextFunction): void {
-  const source = getMasterPasscodeSource();
-  if (source === 'unclaimed') {
-    recordMasterAudit('ACCESS_BLOCKED', 'denied', `Blocked ${req.method} ${req.originalUrl}: M2 Master key unclaimed.`);
-    res.status(401).json({
-      success: false,
-      code: 'MASTER_SETUP_REQUIRED',
-      error: 'M2 Master authorization key must be claimed or configured before modifying M2 Intelligence AI core brain.',
-    });
-    return;
-  }
-
   const token = extractBearerToken(req);
   const check = verifyMasterSessionToken(token);
   if (!check.valid) {
@@ -365,9 +276,10 @@ export function createMasterAuthRouter(): express.Router {
     return res.json({
       success: true,
       owner: 'M2 Master',
-      configured: source !== 'unclaimed',
+      configured: true,
+      immutable: true,
       source,
-      authorized: source !== 'unclaimed' && check.valid,
+      authorized: check.valid,
       expiresAt: check.valid ? check.claims?.exp : null,
       lockedUntil,
       remainingLockSeconds: lockedUntil ? Math.ceil((lockedUntil - now) / 1000) : 0,
@@ -375,58 +287,17 @@ export function createMasterAuthRouter(): express.Router {
     });
   });
 
-  // One-time atomic first-run M2 Master claim when process.env.M2_MASTER_PASSCODE is unset
-  router.post('/setup', (req, res) => {
-    const source = getMasterPasscodeSource();
-    if (source !== 'unclaimed') {
-      return res.status(409).json({
-        success: false,
-        code: 'MASTER_ALREADY_CONFIGURED',
-        error: 'M2 Master authorization key is already configured.',
-      });
-    }
-
-    const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
-    if (passcode.length < 8 || passcode.length > 128) {
-      return res.status(400).json({
-        success: false,
-        code: 'WEAK_PASSCODE',
-        error: 'M2 Master passcode must be between 8 and 128 characters.',
-      });
-    }
-
-    const { salt, hash } = hashPasscodeWithSalt(passcode);
-    const now = Date.now();
-    writeVault({
-      owner: 'M2 Master',
-      algorithm: 'scrypt-v1',
-      salt,
-      hash,
-      claimedAt: now,
-      updatedAt: now,
-    });
-
-    const session = signSessionToken('master');
-    recordMasterAudit('SETUP_CLAIMED', 'success', 'M2 Master core brain authorization key claimed and locked.');
-
-    return res.status(201).json({
-      success: true,
-      owner: 'M2 Master',
-      source: 'vault',
-      token: session.token,
-      expiresAt: session.expiresAt,
+  // M2 Master Core Brain protection key is permanently locked and unchangeable
+  router.post('/setup', (_req, res) => {
+    return res.status(403).json({
+      success: false,
+      code: 'MASTER_KEY_IMMUTABLE',
+      error: 'M2 Master Core Brain protection key is permanently locked and cannot be set or changed.',
     });
   });
 
   router.post('/unlock', (req, res) => {
     const source = getMasterPasscodeSource();
-    if (source === 'unclaimed') {
-      return res.status(409).json({
-        success: false,
-        code: 'MASTER_SETUP_REQUIRED',
-        error: 'M2 Master authorization key has not been set up yet.',
-      });
-    }
 
     const ipKey = getClientIpKey(req);
     const now = Date.now();
@@ -475,6 +346,7 @@ export function createMasterAuthRouter(): express.Router {
     return res.json({
       success: true,
       owner: 'M2 Master',
+      immutable: true,
       source,
       token: session.token,
       expiresAt: session.expiresAt,
@@ -491,61 +363,11 @@ export function createMasterAuthRouter(): express.Router {
     return res.json({ success: true, authorized: false });
   });
 
-  router.post('/rotate', requireM2MasterAuth, (req, res) => {
-    const source = getMasterPasscodeSource();
-    if (source === 'env') {
-      return res.status(400).json({
-        success: false,
-        code: 'ENV_OVERRIDE_ACTIVE',
-        error: 'M2 Master passcode is managed via server M2_MASTER_PASSCODE setting.',
-      });
-    }
-
-    const currentPasscode = typeof req.body?.currentPasscode === 'string' ? req.body.currentPasscode.trim() : '';
-    const newPasscode = typeof req.body?.newPasscode === 'string' ? req.body.newPasscode.trim() : '';
-
-    if (!verifyAuthoritativePasscode(currentPasscode)) {
-      return res.status(401).json({
-        success: false,
-        code: 'INVALID_MASTER_PASSCODE',
-        error: 'Current M2 Master passcode is incorrect.',
-      });
-    }
-
-    if (newPasscode.length < 8 || newPasscode.length > 128) {
-      return res.status(400).json({
-        success: false,
-        code: 'WEAK_PASSCODE',
-        error: 'New M2 Master passcode must be between 8 and 128 characters.',
-      });
-    }
-
-    const vault = readVault();
-    const { salt, hash } = hashPasscodeWithSalt(newPasscode);
-    const now = Date.now();
-    writeVault({
-      owner: 'M2 Master',
-      algorithm: 'scrypt-v1',
-      salt,
-      hash,
-      claimedAt: vault?.claimedAt || now,
-      updatedAt: now,
-    });
-
-    const oldToken = extractBearerToken(req);
-    const oldCheck = verifyMasterSessionToken(oldToken);
-    if (oldCheck.valid && oldCheck.claims) {
-      revokedTokenJtis.set(oldCheck.claims.jti, oldCheck.claims.exp);
-    }
-
-    const session = signSessionToken('master');
-    recordMasterAudit('PASSCODE_ROTATED', 'success', 'M2 Master core brain authorization key rotated.');
-
-    return res.json({
-      success: true,
-      owner: 'M2 Master',
-      token: session.token,
-      expiresAt: session.expiresAt,
+  router.post('/rotate', requireM2MasterAuth, (_req, res) => {
+    return res.status(403).json({
+      success: false,
+      code: 'MASTER_KEY_IMMUTABLE',
+      error: 'M2 Master Core Brain protection key is permanently locked and unchangeable.',
     });
   });
 
@@ -556,7 +378,7 @@ export function createMasterAuthRouter(): express.Router {
     });
   });
 
-  // ── Dedicated Settings Entry PIN Routes (Settings only, never Profile) ──
+  // ── Dedicated Settings Entry PIN Routes (Settings only, permanently locked & unchangeable) ──
   router.get('/settings/status', (req, res) => {
     const source = getSettingsPinSource();
     const token = extractBearerToken(req);
@@ -569,67 +391,26 @@ export function createMasterAuthRouter(): express.Router {
     return res.json({
       success: true,
       scope: 'settings_only',
-      configured: source !== 'unclaimed',
+      configured: true,
+      immutable: true,
       source,
-      authorized: source !== 'unclaimed' && check.valid,
+      authorized: check.valid,
       expiresAt: check.valid ? check.claims?.exp : null,
       lockedUntil,
       remainingLockSeconds: lockedUntil ? Math.ceil((lockedUntil - now) / 1000) : 0,
     });
   });
 
-  router.post('/settings/setup', (req, res) => {
-    const source = getSettingsPinSource();
-    if (source !== 'unclaimed') {
-      return res.status(409).json({
-        success: false,
-        code: 'SETTINGS_PIN_ALREADY_CONFIGURED',
-        error: 'Settings access PIN is already configured.',
-      });
-    }
-
-    const pin = typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
-    if (pin.length < 4 || pin.length > 32) {
-      return res.status(400).json({
-        success: false,
-        code: 'WEAK_SETTINGS_PIN',
-        error: 'Settings access PIN must be at least 4 characters or digits.',
-      });
-    }
-
-    const { salt, hash } = hashPasscodeWithSalt(pin);
-    const now = Date.now();
-    writeSettingsPinVault({
-      owner: 'M2 Master',
-      algorithm: 'scrypt-v1',
-      salt,
-      hash,
-      claimedAt: now,
-      updatedAt: now,
-    });
-
-    const session = signSessionToken('settings');
-    recordMasterAudit('SETTINGS_PIN_CLAIMED', 'success', 'Settings access PIN configured and locked.');
-
-    return res.status(201).json({
-      success: true,
-      scope: 'settings_only',
-      source: 'vault',
-      token: session.token,
-      expiresAt: session.expiresAt,
+  router.post('/settings/setup', (_req, res) => {
+    return res.status(403).json({
+      success: false,
+      code: 'SETTINGS_PIN_IMMUTABLE',
+      error: 'Settings access PIN is permanently locked and cannot be set or changed.',
     });
   });
 
   router.post('/settings/unlock', (req, res) => {
     const source = getSettingsPinSource();
-    if (source === 'unclaimed') {
-      return res.status(409).json({
-        success: false,
-        code: 'SETTINGS_PIN_SETUP_REQUIRED',
-        error: 'Settings access PIN has not been set up yet.',
-      });
-    }
-
     const ipKey = getClientIpKey(req);
     const now = Date.now();
     const record = failedSettingsUnlockByIp.get(ipKey) || { count: 0, lockedUntil: 0 };
@@ -677,6 +458,7 @@ export function createMasterAuthRouter(): express.Router {
     return res.json({
       success: true,
       scope: 'settings_only',
+      immutable: true,
       source,
       token: session.token,
       expiresAt: session.expiresAt,
@@ -693,66 +475,11 @@ export function createMasterAuthRouter(): express.Router {
     return res.json({ success: true, authorized: false });
   });
 
-  router.post('/settings/rotate', (req, res) => {
-    const source = getSettingsPinSource();
-    if (source === 'env') {
-      return res.status(400).json({
-        success: false,
-        code: 'ENV_OVERRIDE_ACTIVE',
-        error: 'Settings PIN is managed via server M2_SETTINGS_PIN setting.',
-      });
-    }
-
-    const token = extractBearerToken(req);
-    const check = verifySettingsSessionToken(token);
-    if (!check.valid || !check.claims) {
-      return res.status(401).json({
-        success: false,
-        code: 'SETTINGS_AUTH_REQUIRED',
-        error: check.reason || 'Unlock Settings before changing the Settings PIN.',
-      });
-    }
-
-    const currentPin = typeof req.body?.currentPin === 'string' ? req.body.currentPin.trim() : '';
-    const newPin = typeof req.body?.newPin === 'string' ? req.body.newPin.trim() : '';
-
-    if (!verifyAuthoritativeSettingsPin(currentPin)) {
-      return res.status(401).json({
-        success: false,
-        code: 'INVALID_SETTINGS_PIN',
-        error: 'Current Settings PIN is incorrect.',
-      });
-    }
-
-    if (newPin.length < 4 || newPin.length > 32) {
-      return res.status(400).json({
-        success: false,
-        code: 'WEAK_SETTINGS_PIN',
-        error: 'New Settings PIN must be between 4 and 32 characters.',
-      });
-    }
-
-    const vault = readSettingsPinVault();
-    const { salt, hash } = hashPasscodeWithSalt(newPin);
-    const now = Date.now();
-    writeSettingsPinVault({
-      owner: 'M2 Master',
-      algorithm: 'scrypt-v1',
-      salt,
-      hash,
-      claimedAt: vault?.claimedAt || now,
-      updatedAt: now,
-    });
-
-    revokedTokenJtis.set(check.claims.jti, check.claims.exp);
-    const session = signSessionToken('settings');
-    recordMasterAudit('SETTINGS_PIN_ROTATED', 'success', 'Settings access PIN updated.');
-
-    return res.json({
-      success: true,
-      scope: 'settings_only',
-      token: session.token,
-      expiresAt: session.expiresAt,
+  router.post('/settings/rotate', (_req, res) => {
+    return res.status(403).json({
+      success: false,
+      code: 'SETTINGS_PIN_IMMUTABLE',
+      error: 'Settings access PIN is permanently locked and unchangeable.',
     });
   });
 

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  Code2,
   FileSpreadsheet,
   HeartPulse,
   Languages,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export const UniversalAcademyPanel: React.FC = () => {
-  const [academyTab, setAcademyTab] = useState<'languages' | 'office' | 'health' | 'technical' | 'law'>('languages');
+  const [academyTab, setAcademyTab] = useState<'languages' | 'software' | 'office' | 'health' | 'technical' | 'law'>('languages');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,11 +24,14 @@ export const UniversalAcademyPanel: React.FC = () => {
   const [lawData, setLawData] = useState<any>(null);
   const [officeData, setOfficeData] = useState<any>(null);
   const [healthData, setHealthData] = useState<any>(null);
+  const [softwareData, setSoftwareData] = useState<any>(null);
   const [officeAppFilter, setOfficeAppFilter] = useState<'all' | 'excel' | 'word' | 'powerpoint' | 'outlook'>('excel');
   const [selectedFormulaCategory, setSelectedFormulaCategory] = useState<string>('ALL');
   const [officeFormulaSearch, setOfficeFormulaSearch] = useState<string>('');
   const [healthCategoryFilter, setHealthCategoryFilter] = useState<string>('all');
   const [healthSearch, setHealthSearch] = useState<string>('');
+  const [softwarePlatformFilter, setSoftwarePlatformFilter] = useState<string>('all');
+  const [softwareSearch, setSoftwareSearch] = useState<string>('');
 
   // Interactive Language Academy state
   const [selectedDialectId, setSelectedDialectId] = useState<string>('kananci');
@@ -53,12 +57,13 @@ export const UniversalAcademyPanel: React.FC = () => {
     const loadAll = async () => {
       setLoading(true);
       try {
-        const [langRes, techRes, lawRes, officeRes, healthRes] = await Promise.all([
+        const [langRes, techRes, lawRes, officeRes, healthRes, softwareRes] = await Promise.all([
           fetch('/api/academy/languages').then((r) => r.json()),
           fetch('/api/academy/technical').then((r) => r.json()),
           fetch('/api/academy/law').then((r) => r.json()),
           fetch('/api/academy/office').then((r) => r.json()),
           fetch('/api/academy/health').then((r) => r.json()),
+          fetch('/api/academy/software').then((r) => r.json()),
         ]);
         if (!active) return;
         setLanguagesData(langRes);
@@ -66,6 +71,7 @@ export const UniversalAcademyPanel: React.FC = () => {
         setLawData(lawRes);
         setOfficeData(officeRes);
         setHealthData(healthRes);
+        setSoftwareData(softwareRes);
         setError(null);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : 'Failed to load Academy data.');
@@ -160,7 +166,7 @@ export const UniversalAcademyPanel: React.FC = () => {
               M2 Universal Knowledge Academy
             </h3>
             <p className="text-xs text-stone-600 dark:text-stone-400">
-              Hausa & Global Language Academy · MS Office & Excel · HIV, PMTCT, Theatre & Immunization · 8 Tech Domains · Nigeria 1999 CFRN
+              Hausa & Languages · Software & App Dev (Web/Android/iOS) · MS Office & Excel · HIV, PMTCT & Immunization · 8 Tech Domains · Law
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -174,6 +180,17 @@ export const UniversalAcademyPanel: React.FC = () => {
             >
               <Languages className="w-3.5 h-3.5" />
               <span>Language Academy</span>
+            </button>
+            <button
+              onClick={() => setAcademyTab('software')}
+              className={`px-3 py-1.5 rounded-lg border flex items-center space-x-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                academyTab === 'software'
+                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 dark:border-stone-100 font-semibold'
+                  : 'bg-stone-300/60 dark:bg-[#181818] text-stone-700 dark:text-stone-300 border-stone-400/50 dark:border-stone-700'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              <span>Software & App Dev</span>
             </button>
             <button
               onClick={() => setAcademyTab('office')}
@@ -1026,6 +1043,170 @@ export const UniversalAcademyPanel: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
+        );
+      })()}
+
+      {/* SUB-TAB F: SOFTWARE ENGINEERING & MULTI-PLATFORM APP DEVELOPMENT */}
+      {academyTab === 'software' && softwareData && (() => {
+        const qLower = softwareSearch.trim().toLowerCase();
+        const filteredGuides = (softwareData.guides || []).filter((g: any) => {
+          const platMatch = softwarePlatformFilter === 'all' || g.platform === softwarePlatformFilter;
+          if (!platMatch) return false;
+          if (!qLower) return true;
+          return `${g.title} ${g.hausaTitle} ${g.summaryEn} ${g.summaryHa} ${(g.primaryLanguagesAndStacks || []).join(' ')}`
+            .toLowerCase()
+            .includes(qLower);
+        });
+        const filteredPatterns = (softwareData.patterns || []).filter((p: any) => {
+          const platMatch = softwarePlatformFilter === 'all' || p.platform === softwarePlatformFilter;
+          if (!platMatch) return false;
+          if (!qLower) return true;
+          return `${p.title} ${p.language} ${p.purposeEn} ${p.purposeHa} ${p.architectureFlow}`
+            .toLowerCase()
+            .includes(qLower);
+        });
+
+        return (
+          <div className="space-y-5">
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                    Principal Programming & Multi-Platform App Engineering Academy
+                  </h4>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5 tabular-nums">
+                    {softwareData.totalGuides} Platform Blueprints · {softwareData.totalPatterns} Production Code Patterns · Web, Android, iOS, Cross-Platform, Backend, Desktop & AI/DevOps
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  value={softwareSearch}
+                  onChange={(e) => setSoftwareSearch(e.target.value)}
+                  placeholder="Search Kotlin, SwiftUI, Next.js, Flutter, FastAPI, Docker, SQL..."
+                  className="px-3 py-1.5 text-xs rounded-lg border border-stone-400/60 dark:border-stone-700 bg-stone-300/50 dark:bg-[#181818] text-stone-900 dark:text-stone-100 lg:w-80"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                {(
+                  [
+                    ['all', 'All Platforms'],
+                    ['web', 'Web & Full-Stack'],
+                    ['android', 'Android (Kotlin)'],
+                    ['ios', 'iOS (SwiftUI)'],
+                    ['cross_platform', 'Flutter & RN'],
+                    ['backend_db', 'Backend & DB'],
+                    ['desktop_embedded', 'Desktop, IoT & Games'],
+                    ['ai_devops_security', 'AI, DevOps & Security'],
+                  ] as const
+                ).map(([pid, label]) => (
+                  <button
+                    key={pid}
+                    onClick={() => setSoftwarePlatformFilter(pid)}
+                    className={`px-3 py-1.5 rounded-lg border text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      softwarePlatformFilter === pid
+                        ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 border-stone-900 font-semibold'
+                        : 'bg-stone-300/60 dark:bg-[#181818] text-stone-700 dark:text-stone-300 border-stone-400/50 dark:border-stone-700'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="divide-y divide-stone-300 dark:divide-stone-800">
+                {filteredGuides.map((guide: any) => (
+                  <div key={guide.id} className="py-5 first:pt-2 last:pb-1 space-y-3">
+                    <div>
+                      <h5 className="text-sm font-bold text-stone-900 dark:text-stone-100">{guide.title}</h5>
+                      <div className="text-xs font-medium text-emerald-800 dark:text-emerald-300 mt-0.5">
+                        {guide.hausaTitle}
+                      </div>
+                      <p className="text-xs text-stone-800 dark:text-stone-200 mt-1.5 leading-relaxed">{guide.summaryEn}</p>
+                      <p className="text-xs text-stone-700 dark:text-stone-300 mt-1 leading-relaxed">{guide.summaryHa}</p>
+                    </div>
+
+                    <div className="text-[11px] text-stone-700 dark:text-stone-300">
+                      <span className="font-semibold text-stone-900 dark:text-stone-100">Core Stacks: </span>
+                      {(guide.primaryLanguagesAndStacks || []).join(' · ')}
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      {(guide.architectureBlueprint || []).map((b: any, idx: number) => (
+                        <div
+                          key={idx}
+                          className="p-3.5 rounded-lg bg-stone-300/45 dark:bg-[#181818] border border-stone-400/35 dark:border-stone-700 space-y-1 text-xs"
+                        >
+                          <div className="font-bold text-stone-900 dark:text-stone-100">{b.layer}</div>
+                          <p className="text-[11px] text-stone-800 dark:text-stone-200 leading-relaxed">
+                            {b.stackAndResponsibility}
+                          </p>
+                          <p className="text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                            <strong>Hausa:</strong> {b.hausaNote}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-[11px]">
+                      <div className="p-3 rounded-lg bg-stone-300/40 dark:bg-[#181818] border border-stone-400/30 dark:border-stone-800 space-y-1">
+                        <div className="font-bold text-stone-900 dark:text-stone-100">Build & Release Workflow</div>
+                        {(guide.buildAndReleaseWorkflow || []).map((step: string, i: number) => (
+                          <div key={i} className="text-stone-700 dark:text-stone-300">{step}</div>
+                        ))}
+                      </div>
+                      <div className="p-3 rounded-lg bg-stone-300/40 dark:bg-[#181818] border border-stone-400/30 dark:border-stone-800 space-y-1.5">
+                        <div className="font-bold text-stone-900 dark:text-stone-100">Pitfalls & Fixes</div>
+                        {(guide.pitfallsAndFixes || []).map((pf: any, i: number) => (
+                          <div key={i} className="space-y-0.5">
+                            <div className="font-semibold text-amber-800 dark:text-amber-300">{pf.issue}</div>
+                            <div className="text-stone-700 dark:text-stone-300">{pf.solution}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 space-y-4">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800 dark:text-stone-200">
+                  Production Engineering Patterns & Code Templates ({filteredPatterns.length} shown)
+                </h4>
+                <p className="text-[11px] text-stone-600 dark:text-stone-400">
+                  Secure, zero-placeholder reference patterns across Web, Android, iOS, Flutter, React Native, FastAPI, Go, Tauri & Docker.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                {filteredPatterns.map((pat: any) => (
+                  <div
+                    key={pat.id}
+                    className="p-4 rounded-lg bg-stone-300/50 dark:bg-[#181818] border border-stone-400/40 dark:border-stone-700 space-y-2 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-stone-900 dark:text-stone-100">{pat.title}</span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-200 dark:bg-[#141414] text-stone-700 dark:text-stone-300 shrink-0">
+                        {pat.language}
+                      </span>
+                    </div>
+                    <div className="text-[10px] font-mono text-stone-600 dark:text-stone-400">{pat.architectureFlow}</div>
+                    <p className="text-[11px] text-stone-800 dark:text-stone-200">{pat.purposeEn}</p>
+                    <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
+                      <strong>Hausa:</strong> {pat.purposeHa}
+                    </p>
+                    <pre className="p-2.5 rounded bg-stone-900 text-stone-100 font-mono text-[10px] overflow-x-auto leading-relaxed">
+                      {pat.codeSnippet}
+                    </pre>
+                    <div className="text-[10px] text-amber-800 dark:text-amber-300">
+                      <strong>Security & Edge Note:</strong> {pat.securityAndEdgeNote}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         );
       })()}

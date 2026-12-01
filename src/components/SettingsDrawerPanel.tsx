@@ -59,6 +59,7 @@ import {
   FileArchive,
   Music,
   Film,
+  LifeBuoy,
 } from 'lucide-react';
 import { SettingsManager, type SystemSettings } from '../core/settings/SettingsManager.js';
 import { AccountManager } from '../core/auth/AccountManager.js';
@@ -69,14 +70,17 @@ import { PackageArchiveInspector } from '../core/multimodal/PackageArchiveInspec
 import { M2MasterGate } from './security/M2MasterGate.js';
 import { SettingsPinGate } from './security/SettingsPinGate.js';
 import {
-  GlobalThemeManager,
-  type GlobalThemeId,
   type TextReadabilityMode,
   type TextScale,
 } from '../core/theme/GlobalThemeManager.js';
 import { useGlobalTheme } from '../core/theme/useGlobalTheme.js';
-import { ThemeSelector } from './auth/ThemeSelector.js';
+import {
+  useTheme,
+  THEME_COLOR_PRESETS,
+  type ThemeColors,
+} from '../core/theme/ThemeContext.js';
 import { M2ChildTrackingConnectorPanel } from './settings/M2ChildTrackingConnectorPanel.js';
+import { SupportCenterPanel } from './SupportCenterPanel.js';
 import {
   reloadAndOptimizeSystem,
   clearAllSystemCaches,
@@ -155,6 +159,7 @@ interface SettingsDrawerPanelProps {
 
 type SettingsSection =
   | 'themes'
+  | 'support'
   | 'foundation'
   | 'ai'
   | 'memory'
@@ -180,6 +185,14 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
     setReadabilityConfig,
     themes,
   } = useGlobalTheme();
+  const {
+    theme: customColors,
+    setTheme: setCustomColors,
+    updateColor,
+    customEnabled,
+    setCustomEnabled,
+    resetThemeColors,
+  } = useTheme();
   const [settings, setSettings] = useState<SystemSettings>(settingsManager.getSettings());
   const [activeSection, setActiveSection] = useState<SettingsSection>('themes');
   const [savedBanner, setSavedBanner] = useState(false);
@@ -212,7 +225,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
     };
   }, [isOpen]);
 
-  const isBrainProtectedSection = activeSection !== 'themes' && activeSection !== 'about';
+  const isBrainProtectedSection = activeSection !== 'themes' && activeSection !== 'about' && activeSection !== 'support';
 
   const brainFileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -357,6 +370,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
 
   const navItems: { id: SettingsSection; label: string; icon: React.ReactNode }[] = [
     { id: 'themes', label: 'Themes & Text', icon: <Palette className="w-4 h-4 text-amber-500" /> },
+    { id: 'support', label: 'Support & Channels', icon: <LifeBuoy className="w-4 h-4 text-[#0f766e] dark:text-teal-400" /> },
     { id: 'foundation', label: 'Foundation & Layers', icon: <Layers className="w-4 h-4 text-emerald-500" /> },
     { id: 'ai', label: 'AI & Intelligence', icon: <Cpu className="w-4 h-4 text-sky-500" /> },
     { id: 'memory', label: 'Memory & Learning', icon: <Brain className="w-4 h-4 text-purple-500" /> },
@@ -417,9 +431,9 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   ];
 
   return (
-    <div className="absolute inset-0 z-20 bg-stone-200 dark:bg-[#141414] flex flex-col animate-in slide-in-from-right duration-200">
+    <div className="m2-nav-surface absolute inset-0 z-20 bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] flex flex-col animate-in slide-in-from-right duration-200">
       {/* Header */}
-      <div className="px-4 py-3.5 border-b border-stone-300 dark:border-stone-800 bg-stone-300/70 dark:bg-[#111111] flex items-center justify-between">
+      <div className="px-4 py-3.5 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/35 dark:bg-[#131b28]/60 flex items-center justify-between">
         <button
           onClick={onBack}
           className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white cursor-pointer"
@@ -479,17 +493,17 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
           )}
 
           {/* Navigation Pills */}
-          <div className="flex overflow-x-auto p-2 border-b border-stone-300 dark:border-stone-800 bg-stone-300/50 dark:bg-[#111111] gap-1 scrollbar-none">
+          <div className="flex overflow-x-auto p-2 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/25 dark:bg-[#131b28]/45 gap-1 scrollbar-none">
             {navItems.map((item) => {
-              const lockedSection = item.id !== 'themes' && item.id !== 'about' && !masterAuth.authorized;
+              const lockedSection = item.id !== 'themes' && item.id !== 'about' && item.id !== 'support' && !masterAuth.authorized;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveSection(item.id)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer ${
                     activeSection === item.id
-                      ? 'bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700'
-                      : 'text-stone-700 dark:text-stone-400 hover:bg-stone-300 dark:hover:bg-[#1c1c1c]'
+                      ? 'bg-stone-900 text-white dark:bg-[#223047] dark:text-white border border-stone-800 dark:border-[#3c5273]'
+                      : 'text-stone-800 dark:text-stone-300 hover:bg-white/50 dark:hover:bg-[#1b2638]'
                   }`}
                 >
                   {item.icon}
@@ -514,38 +528,49 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
               />
             )}
 
+        {/* Support & Instant Channels */}
+        {activeSection === 'support' && (
+          <div id="settings-support-section">
+            <SupportCenterPanel compact />
+          </div>
+        )}
+
         {/* 0. Themes & Automatic Text Readability */}
         {activeSection === 'themes' && (
           <div className="space-y-5" id="settings-themes-section">
             <div>
               <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
-                <Palette className="w-4 h-4 text-amber-500" />
-                Themes & Visual Appearance
+                <Palette className="w-4 h-4 text-stone-700 dark:text-stone-300" />
+                Themes &amp; Visual Appearance
               </h3>
               <p className="text-[11px] text-stone-500 mt-0.5">
-                Switch between the 3 unified global themes across all studios, panels, and chats.
+                Use the current Blue-Ash color style or switch to pure Black &amp; White.
               </p>
             </div>
 
-            {/* 3 Unified Theme Cards */}
+            {/* Clean Theme Cards (Current + Black & White) */}
             <div className="grid grid-cols-1 gap-2.5">
               {themes.map((t) => {
-                const isActive = themeId === t.id;
+                const isActive = themeId === t.id && !customEnabled;
                 return (
                   <button
                     key={t.id}
-                    onClick={() => setTheme(t.id)}
+                    type="button"
+                    onClick={() => {
+                      setCustomEnabled(false);
+                      setTheme(t.id);
+                    }}
                     className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between relative ${
                       isActive
-                        ? 'border-amber-600/80 dark:border-amber-500/80 bg-stone-300/85 dark:bg-[#1e1e1e] shadow-xs ring-1 ring-amber-500/40'
+                        ? 'border-stone-900 dark:border-white bg-stone-300/85 dark:bg-[#1e1e1e] shadow-xs ring-1 ring-stone-900/25 dark:ring-white/25'
                         : 'border-stone-400/60 dark:border-stone-800 hover:border-stone-500 dark:hover:border-stone-700 bg-stone-300/55 dark:bg-[#181818]'
                     }`}
                   >
-                    <div className={`h-3 w-full rounded-md bg-gradient-to-r ${t.previewGradient} mb-2.5 opacity-90`} />
+                    <div className={`h-3 w-full rounded-md bg-gradient-to-r ${t.previewGradient} mb-2.5 border border-black/15 dark:border-white/15`} />
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span
-                          className="w-3 h-3 rounded-full shrink-0 shadow-2xs"
+                          className="w-3 h-3 rounded-full shrink-0 border border-black/20"
                           style={{ backgroundColor: t.primaryColor }}
                         />
                         <span className="font-semibold text-stone-900 dark:text-stone-100 text-xs">
@@ -553,7 +578,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                         </span>
                       </div>
                       {isActive ? (
-                        <span className="text-[10px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-500/20 dark:bg-amber-950/60 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="text-[10px] font-semibold text-stone-900 dark:text-white bg-stone-900/10 dark:bg-white/15 px-2 py-0.5 rounded-full flex items-center gap-1">
                           <Check className="w-2.5 h-2.5" />
                           Active
                         </span>
@@ -569,6 +594,164 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
               })}
             </div>
 
+            {/* Custom Surface Color Studio (Header, Chat Background, Nav Bar) */}
+            <div
+              id="settings-custom-surface-colors"
+              className="pt-4 border-t border-stone-300 dark:border-stone-800 space-y-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-stone-900 dark:text-stone-100 text-xs flex items-center gap-1.5">
+                    <Sliders className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                    Custom Surface Colors
+                  </div>
+                  <div className="text-[11px] text-stone-600 dark:text-stone-400">
+                    Manage Header, Chat Background, and Nav Bar colors directly
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    id="themes-reset-colors-btn"
+                    onClick={resetThemeColors}
+                    title="Reset to default Blue-Ash theme"
+                    className="px-2 py-1 rounded-md border border-stone-400/60 dark:border-stone-700 text-[10px] font-medium hover:bg-white/60 dark:hover:bg-[#222f43] transition cursor-pointer flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-2.5 h-2.5" />
+                    Reset
+                  </button>
+                  <input
+                    id="themes-custom-colors-toggle"
+                    type="checkbox"
+                    checked={customEnabled}
+                    onChange={(e) => setCustomEnabled(e.target.checked)}
+                    aria-label="Enable custom surface colors"
+                    className="w-4 h-4 accent-sky-600 rounded cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {/* Mini Layout Preview Card (No inline styles — driven by CSS vars) */}
+              <div
+                data-preserve-surface="true"
+                className="rounded-xl border border-stone-400/60 dark:border-stone-700 overflow-hidden shadow-xs"
+              >
+                <div className="m2-preview-header h-5 px-2 flex items-center justify-between border-b border-black/15">
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white">
+                    Header ({customColors.headerColor})
+                  </span>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/25 text-white">
+                    {customEnabled ? 'Active' : 'Preview'}
+                  </span>
+                </div>
+                <div className="flex h-12">
+                  <div className="m2-preview-navbar w-1/3 p-1.5 border-r border-black/15 flex items-end">
+                    <span className="text-[8px] font-semibold px-1 py-0.5 rounded bg-black/30 text-white truncate">
+                      Nav Bar
+                    </span>
+                  </div>
+                  <div className="m2-preview-chart flex-1 p-1.5 flex items-end justify-end">
+                    <span className="text-[8px] font-semibold px-1.5 py-0.5 rounded bg-black/30 text-white">
+                      Chat Area
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Individual Color Pickers */}
+              <div className="space-y-2">
+                {(
+                  [
+                    {
+                      key: 'headerColor',
+                      label: 'Header Color',
+                      subtitle: 'Top navigation bar',
+                      inputId: 'theme-color-header',
+                    },
+                    {
+                      key: 'chartBgColor',
+                      label: 'Chat / Chart Background',
+                      subtitle: 'Main chat & workspace area',
+                      inputId: 'theme-color-chart',
+                    },
+                    {
+                      key: 'navBarColor',
+                      label: 'Nav Bar Color',
+                      subtitle: 'Left sidebar & settings drawer',
+                      inputId: 'theme-color-navbar',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const currentValue = customColors[item.key];
+                  return (
+                    <label
+                      key={item.key}
+                      htmlFor={item.inputId}
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-800 bg-white/50 dark:bg-[#182233]/80 hover:border-sky-500/60 transition cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-xs text-stone-900 dark:text-stone-100">
+                          {item.label}
+                        </div>
+                        <div className="text-[10px] text-stone-600 dark:text-stone-400 truncate">
+                          {item.subtitle}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-black/10 dark:bg-white/10 text-stone-900 dark:text-stone-100 uppercase">
+                          {currentValue}
+                        </span>
+                        <input
+                          id={item.inputId}
+                          type="color"
+                          value={currentValue}
+                          onChange={(e) => updateColor(item.key as keyof ThemeColors, e.target.value)}
+                          className="w-8 h-7 rounded-md border border-black/20 dark:border-white/20 cursor-pointer bg-transparent p-0"
+                        />
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+
+              {/* Quick Palettes */}
+              <div>
+                <div className="text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                  Quick Surface Palettes
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {THEME_COLOR_PRESETS.map((preset) => {
+                    const matches =
+                      customEnabled &&
+                      customColors.headerColor.toLowerCase() === preset.colors.headerColor.toLowerCase() &&
+                      customColors.chartBgColor.toLowerCase() === preset.colors.chartBgColor.toLowerCase() &&
+                      customColors.navBarColor.toLowerCase() === preset.colors.navBarColor.toLowerCase();
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        id={`theme-preset-${preset.id}`}
+                        onClick={() => setCustomColors(preset.colors)}
+                        className={`p-2 rounded-lg border text-left transition cursor-pointer ${
+                          matches
+                            ? 'border-sky-600 dark:border-sky-400 bg-sky-500/15 ring-1 ring-sky-500/30'
+                            : 'border-stone-400/60 dark:border-stone-800 bg-white/45 dark:bg-[#182233]/65 hover:border-sky-500/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-semibold truncate">{preset.name}</span>
+                          {matches && <Check className="w-3 h-3 text-sky-600 dark:text-sky-400 shrink-0" />}
+                        </div>
+                        <div className="text-[9px] font-mono opacity-75 truncate mt-0.5">
+                          {preset.colors.headerColor} · {preset.colors.navBarColor}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             {/* Automatic Text Readability Adjustment Controls */}
             <div className="pt-4 border-t border-stone-300 dark:border-stone-800 space-y-3.5">
               <div className="flex items-center justify-between">
@@ -578,7 +761,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                     Automatic Text Adjustment
                   </div>
                   <div className="text-[11px] text-stone-600 dark:text-stone-400">
-                    Auto-calibrates contrast, leading, and luminance per theme skin for easy reading
+                    Auto-calibrates contrast, leading, and luminance for easy reading
                   </div>
                 </div>
                 <input
@@ -668,7 +851,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                     Autonomous Multi-Engine Intelligence v2.3
                   </h4>
                   <p className="text-[11px] text-stone-800 dark:text-stone-200 leading-relaxed">
-                    M2 Intelligence AI automatically calibrates typography, contrast ratios, and optical line spacing for effortless reading across every theme skin.
+                    M2 Intelligence AI automatically calibrates typography, contrast ratios, and optical line spacing for effortless reading.
                   </p>
                   <div className="font-mono text-[10px] text-stone-600 dark:text-stone-400 pt-1">
                     Telemetry: 0ms latency · Contrast: {readabilityConfig.mode === 'high_contrast' ? '12.4:1' : '8.6:1'} · Verified

@@ -24,8 +24,18 @@ import {
   ExternalLink,
   Globe,
   Terminal,
+  Hammer,
+  Download,
+  FileText,
+  FileSpreadsheet,
 } from 'lucide-react';
 import type { GroundingSource } from '../core/contracts/neural.js';
+import {
+  downloadAsExcel,
+  downloadAsPdf,
+  hasStructuredDownloadableContent,
+  parseMarkdownForExport,
+} from '../utils/chatFileExporter.js';
 
 interface MessageRendererProps {
   content: string;
@@ -36,11 +46,15 @@ interface MessageRendererProps {
   isStreaming?: boolean;
   isInterrupted?: boolean;
   errorNotice?: string;
+  showDownloadLinks?: boolean;
+  downloadTitleHint?: string;
   onExpandVisualization?: (type: 'code' | 'table' | 'json', content: string, title: string) => void;
   onRetry?: () => void;
   onSpeak?: () => void;
   isSpeaking?: boolean;
   onEdit?: () => void;
+  onOpenInAppBuilder?: (code: string, language: string) => void;
+  onSendToDevEnv?: (content: string, language?: string, titleHint?: string) => void;
 }
 
 function isCmdInstructionBlock(language: string, body: string): boolean {
@@ -114,17 +128,36 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   isStreaming,
   isInterrupted,
   errorNotice,
+  showDownloadLinks,
+  downloadTitleHint,
   onExpandVisualization,
   onRetry,
   onSpeak,
   isSpeaking,
   onEdit,
+  onOpenInAppBuilder,
+  onSendToDevEnv,
 }) => {
   const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
   const [copiedResponse, setCopiedResponse] = useState(false);
   const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
   const [isThoughtOpen, setIsThoughtOpen] = useState(true);
   const [collapsedCmdCards, setCollapsedCmdCards] = useState<Record<number, boolean>>({});
+  const [downloadedFormat, setDownloadedFormat] = useState<'pdf' | 'excel' | null>(null);
+
+  const handleTriggerFileDownload = (format: 'pdf' | 'excel') => {
+    try {
+      if (format === 'pdf') {
+        downloadAsPdf(content, downloadTitleHint);
+      } else {
+        downloadAsExcel(content, downloadTitleHint);
+      }
+      setDownloadedFormat(format);
+      setTimeout(() => setDownloadedFormat((prev) => (prev === format ? null : prev)), 3000);
+    } catch (err) {
+      console.error(`[M2 File Export] Failed generating ${format}:`, err);
+    }
+  };
 
   const toggleCmdCollapse = (idx: number) => {
     setCollapsedCmdCards((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -241,6 +274,18 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
                   </>
                 )}
               </button>
+              {onSendToDevEnv && (
+                <button
+                  type="button"
+                  onClick={() => onSendToDevEnv(codeContent, 'cmd', heading)}
+                  className="px-2.5 py-1.5 rounded-lg bg-stone-950 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-950 inline-flex items-center gap-1.5 transition cursor-pointer text-xs font-bold"
+                  title="Send CMD instruction to Development Environment"
+                  aria-label="Send CMD instruction to Development Environment"
+                >
+                  <Hammer className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden xs:inline">Send to Dev Env</span>
+                </button>
+              )}
               {onExpandVisualization && (
                 <button
                   type="button"
@@ -259,7 +304,12 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           {!isCollapsed && (
             <div className="p-4 sm:p-5 text-sm text-stone-800 dark:text-stone-100">
               {bodyText ? (
-                <FormattedText text={bodyText} isUser={false} onExpand={onExpandVisualization} />
+                <FormattedText
+                  text={bodyText}
+                  isUser={false}
+                  onExpand={onExpandVisualization}
+                  onDownloadFormat={handleTriggerFileDownload}
+                />
               ) : (
                 <p className="text-xs text-stone-500 dark:text-stone-400 italic">Preparing instruction steps...</p>
               )}
@@ -295,6 +345,23 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
                 </>
               )}
             </button>
+            {(onSendToDevEnv || onOpenInAppBuilder) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onSendToDevEnv) {
+                    onSendToDevEnv(codeContent, language, `${language.toUpperCase()} Snippet`);
+                  } else if (onOpenInAppBuilder) {
+                    onOpenInAppBuilder(codeContent, language);
+                  }
+                }}
+                className="px-2 py-1 rounded-md hover:bg-stone-800 text-stone-200 hover:text-white inline-flex items-center gap-1 transition cursor-pointer text-xs font-semibold"
+                title="Send to Development Environment"
+              >
+                <Hammer className="w-3.5 h-3.5" />
+                <span>Send to Dev Env</span>
+              </button>
+            )}
             {onExpandVisualization && (
               <button
                 type="button"
@@ -330,7 +397,13 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
     if (match.index > lastIndex) {
       const textChunk = content.substring(lastIndex, match.index);
       elements.push(
-        <FormattedText key={`txt-${blockIndex}`} text={textChunk} isUser={isUser} onExpand={onExpandVisualization} />
+        <FormattedText
+          key={`txt-${blockIndex}`}
+          text={textChunk}
+          isUser={isUser}
+          onExpand={onExpandVisualization}
+          onDownloadFormat={!isUser ? handleTriggerFileDownload : undefined}
+        />
       );
     }
 
@@ -345,12 +418,28 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   if (lastIndex < content.length) {
     const trailing = content.substring(lastIndex);
     elements.push(
-      <FormattedText key="txt-tail" text={trailing} isUser={isUser} onExpand={onExpandVisualization} />
+      <FormattedText
+        key="txt-tail"
+        text={trailing}
+        isUser={isUser}
+        onExpand={onExpandVisualization}
+        onDownloadFormat={!isUser ? handleTriggerFileDownload : undefined}
+      />
     );
   }
 
+  const shouldShowDownloadLinks =
+    !isUser &&
+    !isStreaming &&
+    content.trim().length > 0 &&
+    (Boolean(showDownloadLinks) || hasStructuredDownloadableContent(content));
+
+  const exportFileBase = shouldShowDownloadLinks
+    ? parseMarkdownForExport(content, downloadTitleHint).fileBaseName
+    : 'M2_Export';
+
   return (
-    <div className="space-y-2 group">
+    <div className="space-y-2 group min-w-0 max-w-full">
       {!isUser && thinkingContent && thinkingContent.trim().length > 0 && (
         <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/40 px-3.5 py-2.5">
           <button
@@ -385,7 +474,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
       )}
 
       {(elements.length > 0 || (isStreaming && !isThinking)) && (
-        <div className="space-y-2">
+        <div className="space-y-2 min-w-0 max-w-full">
           {elements}
           {isStreaming && !isThinking && (
             <span className="inline-block w-2 h-4 ml-1 align-middle bg-stone-400 dark:bg-stone-500 animate-pulse rounded-xs" />
@@ -404,6 +493,17 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           >
             {copiedResponse ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
+          {onSendToDevEnv && (
+            <button
+              type="button"
+              onClick={() => onSendToDevEnv(content, undefined, 'User Prompt / Payload')}
+              className="px-2 py-1 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-700/70 transition cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
+              title="Send to Development Environment"
+            >
+              <Hammer className="w-3.5 h-3.5" />
+              <span>Dev Env</span>
+            </button>
+          )}
           {onEdit && (
             <button
               type="button"
@@ -419,12 +519,12 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
 
       {/* Grounded Web Sources */}
       {!isUser && sources && sources.length > 0 && (
-        <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 space-y-1.5">
+        <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800/80 space-y-1.5 min-w-0 max-w-full">
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-stone-500 dark:text-stone-400">
             <Globe className="w-3.5 h-3.5 shrink-0" />
             <span>Sources</span>
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 min-w-0 max-w-full">
             {sources.map((src, idx) => {
               let hostname = src.uri;
               let safeHref: string | null = null;
@@ -439,7 +539,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
                 return (
                   <span
                     key={`${src.uri}-${idx}`}
-                    className="inline-flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400 max-w-xs truncate"
+                    className="inline-flex items-center gap-1 text-xs text-stone-500 dark:text-stone-400 max-w-full min-w-0"
                     title={src.title}
                   >
                     <span className="truncate">{src.title || hostname}</span>
@@ -452,7 +552,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
                   href={safeHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white underline underline-offset-2 decoration-stone-300 dark:decoration-stone-600 max-w-xs truncate"
+                  className="inline-flex items-center gap-1 text-xs text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white underline underline-offset-2 decoration-stone-300 dark:decoration-stone-600 max-w-full min-w-0"
                   title={src.title}
                 >
                   <span className="truncate">{src.title || hostname}</span>
@@ -486,6 +586,61 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               <span>Retry</span>
             </button>
           )}
+        </div>
+      )}
+
+      {/* ChatGPT-Style Clickable PDF & Excel Direct Download Links */}
+      {shouldShowDownloadLinks && (
+        <div className="pt-2.5 min-w-0 max-w-full">
+          <div className="rounded-xl border border-[#bfd0e6] dark:border-[#2e3e57] bg-[#edf3fb]/85 dark:bg-[#172030]/90 px-3 sm:px-3.5 py-2.5 flex flex-col gap-2 min-w-0 max-w-full overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-300 min-w-0">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <Download className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400 shrink-0" />
+                <span className="truncate">Direct Device Download</span>
+              </span>
+              <span className="text-[10px] font-normal text-stone-500 dark:text-stone-400 shrink-0">
+                Tap format to save
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+              <button
+                type="button"
+                onClick={() => handleTriggerFileDownload('pdf')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0f1622] border border-[#bfd0e6] dark:border-[#30425c] hover:border-sky-500 dark:hover:border-sky-400 text-sky-700 dark:text-sky-300 text-xs font-semibold transition cursor-pointer shadow-2xs max-w-full min-w-0 overflow-hidden"
+                title={`Download ${exportFileBase}.pdf`}
+              >
+                <FileText className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+                <span className="inline-flex items-baseline min-w-0 max-w-full underline underline-offset-2">
+                  <span className="truncate">{exportFileBase}</span>
+                  <span className="shrink-0">.pdf</span>
+                </span>
+                {downloadedFormat === 'pdf' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                ) : (
+                  <Download className="w-3 h-3 opacity-75 shrink-0" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTriggerFileDownload('excel')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0f1622] border border-[#bfd0e6] dark:border-[#30425c] hover:border-emerald-500 dark:hover:border-emerald-400 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition cursor-pointer shadow-2xs max-w-full min-w-0 overflow-hidden"
+                title={`Download ${exportFileBase}.xlsx`}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="inline-flex items-baseline min-w-0 max-w-full underline underline-offset-2">
+                  <span className="truncate">{exportFileBase}</span>
+                  <span className="shrink-0">.xlsx</span>
+                </span>
+                {downloadedFormat === 'excel' ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                ) : (
+                  <Download className="w-3 h-3 opacity-75 shrink-0" />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -566,6 +721,18 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           >
             <ThumbsDown className="w-3.5 h-3.5" />
           </button>
+
+          {onSendToDevEnv && (
+            <button
+              type="button"
+              onClick={() => onSendToDevEnv(content, 'markdown', 'Chat Plan / Result')}
+              className="ml-1 px-2.5 py-1 rounded-lg bg-[#e6edf7] dark:bg-[#1e2736] hover:bg-[#d7e3f3] dark:hover:bg-[#273347] border border-[#bfd0e6] dark:border-[#2e3e57] text-stone-900 dark:text-stone-100 transition cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold"
+              title="Send this response to Development Environment"
+            >
+              <Hammer className="w-3.5 h-3.5 shrink-0" />
+              <span>Send to Dev Env</span>
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -577,77 +744,149 @@ export const MessageRenderer = React.memo(MessageRendererComponent);
 /**
  * Formats Markdown paragraphs, headings, lists, bold, italic, strikethrough, inline code, and tables
  */
+const MarkdownTableView: React.FC<{
+  rawTable: string;
+  isUser: boolean;
+  onExpand?: (type: 'table' | 'json', content: string, title: string) => void;
+  onDownloadFormat?: (format: 'pdf' | 'excel') => void;
+}> = ({ rawTable, isUser, onExpand, onDownloadFormat }) => {
+  const tableLines = rawTable
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('|') && l.endsWith('|'));
+
+  if (tableLines.length < 2) return null;
+
+  const headerCols = tableLines[0]
+    .split('|')
+    .slice(1, -1)
+    .map((c) => c.trim());
+  const bodyRows = tableLines.slice(2).map((row) =>
+    row
+      .split('|')
+      .slice(1, -1)
+      .map((c) => c.trim())
+  );
+
+  return (
+    <div className="my-3 space-y-1.5 min-w-0 max-w-full">
+      <div className="flex justify-end items-center text-[11px] text-stone-500 dark:text-stone-400">
+        {onExpand && (
+          <button
+            type="button"
+            onClick={() => onExpand('table', rawTable, 'Table View')}
+            className="hover:text-stone-900 dark:hover:text-stone-100 inline-flex items-center gap-1 text-[11px] cursor-pointer"
+          >
+            <Maximize2 className="w-3 h-3" />
+            <span>Expand</span>
+          </button>
+        )}
+      </div>
+      <div className="overflow-x-auto border border-stone-200 dark:border-stone-800 rounded-xl">
+        <table className="min-w-full divide-y divide-stone-200 dark:divide-stone-800 text-sm">
+          <thead className="bg-stone-50 dark:bg-stone-900/70 font-semibold text-stone-900 dark:text-stone-100">
+            <tr>
+              {headerCols.map((col, cIdx) => (
+                <th key={cIdx} className="px-3.5 py-2 text-left font-semibold text-xs">
+                  {renderInlineMarkdown(col, isUser, onDownloadFormat)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-stone-200/80 dark:divide-stone-800/80 bg-white dark:bg-[#212121]">
+            {bodyRows.map((r, rIdx) => (
+              <tr key={rIdx} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/40">
+                {r.map((cell, cellIdx) => (
+                  <td key={cellIdx} className="px-3.5 py-2 text-stone-900 dark:text-stone-100 font-medium text-xs sm:text-sm">
+                    {renderInlineMarkdown(cell, isUser, onDownloadFormat)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
 const FormattedText: React.FC<{
   text: string;
   isUser: boolean;
   onExpand?: (type: 'table' | 'json', content: string, title: string) => void;
-}> = ({ text, isUser, onExpand }) => {
-  // Check for Markdown table
+  onDownloadFormat?: (format: 'pdf' | 'excel') => void;
+}> = ({ text, isUser, onExpand, onDownloadFormat }) => {
+  // Split mixed prose and contiguous markdown tables so headings/summaries stay visible alongside tables
   if (text.includes('|') && text.includes('\n|') && text.includes('---')) {
-    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-    const tableLines = lines.filter((l) => l.startsWith('|') && l.endsWith('|'));
+    const rawLines = text.split('\n');
+    const segments: Array<{ kind: 'prose' | 'table'; lines: string[] }> = [];
+    let i = 0;
 
-    if (tableLines.length >= 2) {
-      const headerCols = tableLines[0]
-        .split('|')
-        .slice(1, -1)
-        .map((c) => c.trim());
-      const bodyRows = tableLines.slice(2).map((row) =>
-        row
-          .split('|')
-          .slice(1, -1)
-          .map((c) => c.trim())
-      );
+    while (i < rawLines.length) {
+      const currTrim = rawLines[i].trim();
+      const nextTrim = (rawLines[i + 1] || '').trim();
+      const isTableStart =
+        currTrim.startsWith('|') &&
+        currTrim.endsWith('|') &&
+        nextTrim.startsWith('|') &&
+        nextTrim.includes('---');
 
+      if (isTableStart) {
+        const tblLines: string[] = [];
+        while (i < rawLines.length) {
+          const t = rawLines[i].trim();
+          if (t.startsWith('|') && t.endsWith('|')) {
+            tblLines.push(t);
+            i += 1;
+          } else {
+            break;
+          }
+        }
+        segments.push({ kind: 'table', lines: tblLines });
+      } else {
+        const lastSeg = segments[segments.length - 1];
+        if (lastSeg && lastSeg.kind === 'prose') {
+          lastSeg.lines.push(rawLines[i]);
+        } else {
+          segments.push({ kind: 'prose', lines: [rawLines[i]] });
+        }
+        i += 1;
+      }
+    }
+
+    if (segments.some((s) => s.kind === 'table')) {
       return (
-        <div className="my-3 space-y-1.5">
-          <div className="flex justify-end items-center text-[11px] text-stone-500 dark:text-stone-400">
-            {onExpand && (
-              <button
-                type="button"
-                onClick={() => onExpand('table', text, 'Table View')}
-                className="hover:text-stone-900 dark:hover:text-stone-100 inline-flex items-center gap-1 text-[11px] cursor-pointer"
-              >
-                <Maximize2 className="w-3 h-3" />
-                <span>Expand</span>
-              </button>
-            )}
-          </div>
-          <div className="overflow-x-auto border border-stone-200 dark:border-stone-800 rounded-xl">
-            <table className="min-w-full divide-y divide-stone-200 dark:divide-stone-800 text-sm">
-              <thead className="bg-stone-50 dark:bg-stone-900/70 font-semibold text-stone-900 dark:text-stone-100">
-                <tr>
-                  {headerCols.map((col, cIdx) => (
-                    <th key={cIdx} className="px-3.5 py-2 text-left font-semibold text-xs">
-                      {renderInlineMarkdown(col, isUser)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-200/80 dark:divide-stone-800/80 bg-white dark:bg-[#212121]">
-                {bodyRows.map((r, rIdx) => (
-                  <tr key={rIdx} className="hover:bg-stone-50/70 dark:hover:bg-stone-800/40">
-                    {r.map((cell, cellIdx) => (
-                      <td key={cellIdx} className="px-3.5 py-2 text-stone-700 dark:text-stone-200 text-xs sm:text-sm">
-                        {renderInlineMarkdown(cell, isUser)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="space-y-2">
+          {segments.map((seg, segIdx) =>
+            seg.kind === 'table' ? (
+              <MarkdownTableView
+                key={`tbl-${segIdx}`}
+                rawTable={seg.lines.join('\n')}
+                isUser={isUser}
+                onExpand={onExpand}
+                onDownloadFormat={onDownloadFormat}
+              />
+            ) : (
+              <FormattedText
+                key={`prose-${segIdx}`}
+                text={seg.lines.join('\n')}
+                isUser={isUser}
+                onExpand={onExpand}
+                onDownloadFormat={onDownloadFormat}
+              />
+            )
+          )}
         </div>
       );
     }
   }
 
   const lines = text.split('\n');
-  const textColor = 'text-stone-800 dark:text-stone-100';
-  const headingColor = 'text-stone-950 dark:text-white font-semibold';
+  const textColor = 'text-stone-950 dark:text-white font-semibold';
+  const headingColor = 'text-stone-950 dark:text-white font-bold';
 
   return (
-    <div className={`space-y-2 leading-[1.7] text-[15.5px] ${textColor}`}>
+    <div className={`space-y-2 leading-[1.7] text-[15.5px] min-w-0 max-w-full break-words [overflow-wrap:anywhere] ${textColor}`}>
       {lines.map((line, idx) => {
         const trimmed = line.trim();
         if (!trimmed) {
@@ -661,7 +900,7 @@ const FormattedText: React.FC<{
         if (trimmed.startsWith('#### ')) {
           return (
             <h4 key={idx} className={`text-[15px] ${headingColor} pt-2`}>
-              {renderInlineMarkdown(trimmed.replace(/^####\s+/, ''), isUser)}
+              {renderInlineMarkdown(trimmed.replace(/^####\s+/, ''), isUser, onDownloadFormat)}
             </h4>
           );
         }
@@ -669,7 +908,7 @@ const FormattedText: React.FC<{
         if (trimmed.startsWith('### ')) {
           return (
             <h3 key={idx} className={`text-base ${headingColor} pt-2.5 pb-0.5`}>
-              {renderInlineMarkdown(trimmed.replace(/^###\s+/, ''), isUser)}
+              {renderInlineMarkdown(trimmed.replace(/^###\s+/, ''), isUser, onDownloadFormat)}
             </h3>
           );
         }
@@ -677,7 +916,7 @@ const FormattedText: React.FC<{
         if (trimmed.startsWith('## ')) {
           return (
             <h2 key={idx} className={`text-lg ${headingColor} pt-3 pb-0.5`}>
-              {renderInlineMarkdown(trimmed.replace(/^##\s+/, ''), isUser)}
+              {renderInlineMarkdown(trimmed.replace(/^##\s+/, ''), isUser, onDownloadFormat)}
             </h2>
           );
         }
@@ -685,7 +924,7 @@ const FormattedText: React.FC<{
         if (trimmed.startsWith('# ')) {
           return (
             <h1 key={idx} className={`text-xl font-bold ${headingColor} pt-3 pb-1`}>
-              {renderInlineMarkdown(trimmed.replace(/^#\s+/, ''), isUser)}
+              {renderInlineMarkdown(trimmed.replace(/^#\s+/, ''), isUser, onDownloadFormat)}
             </h1>
           );
         }
@@ -697,7 +936,7 @@ const FormattedText: React.FC<{
             <div key={idx} className={`flex items-start gap-2.5 ${indentClass}`}>
               <span className="w-1.5 h-1.5 rounded-full bg-stone-500 dark:bg-stone-400 mt-2.5 shrink-0" />
               <div className="flex-1">
-                {renderInlineMarkdown(trimmed.replace(/^[-*]\s+/, ''), isUser)}
+                {renderInlineMarkdown(trimmed.replace(/^[-*]\s+/, ''), isUser, onDownloadFormat)}
               </div>
             </div>
           );
@@ -711,7 +950,7 @@ const FormattedText: React.FC<{
                 {numMatch[1]}.
               </span>
               <div className="flex-1">
-                {renderInlineMarkdown(numMatch[2], isUser)}
+                {renderInlineMarkdown(numMatch[2], isUser, onDownloadFormat)}
               </div>
             </div>
           );
@@ -723,14 +962,14 @@ const FormattedText: React.FC<{
               key={idx}
               className="rounded-xl bg-stone-100/80 dark:bg-stone-800/60 border border-stone-200/80 dark:border-stone-700/70 px-4 py-2.5 text-stone-700 dark:text-stone-300 italic"
             >
-              {renderInlineMarkdown(trimmed.replace(/^>\s+/, ''), isUser)}
+              {renderInlineMarkdown(trimmed.replace(/^>\s+/, ''), isUser, onDownloadFormat)}
             </blockquote>
           );
         }
 
         return (
           <p key={idx}>
-            {renderInlineMarkdown(trimmed, isUser)}
+            {renderInlineMarkdown(trimmed, isUser, onDownloadFormat)}
           </p>
         );
       })}
@@ -739,12 +978,92 @@ const FormattedText: React.FC<{
 };
 
 /**
- * Handles inline bold italic (***text***), bold (**text**), italic (*text*), strikethrough (~~text~~), and code (`code`)
+ * Handles inline bold italic (***text***), bold (**text**), italic (*text*), strikethrough (~~text~~), code (`code`),
+ * and clickable markdown links including direct PDF/Excel download triggers.
  */
-function renderInlineMarkdown(str: string, _isUser: boolean): React.ReactNode {
-  const parts = str.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|`[^`]+`|~~[^~]+~~|\*[^*\n]+\*)/g);
+function renderInlineMarkdown(
+  str: string,
+  _isUser: boolean,
+  onDownloadFormat?: (format: 'pdf' | 'excel') => void
+): React.ReactNode {
+  const parts = str.split(
+    /(\[[^\]]+\]\([^)]+\)|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|`[^`]+`|~~[^~]+~~|\*[^*\n]+\*|https?:\/\/[^\s<>"'`]+)/g
+  );
 
   return parts.map((part, i) => {
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      const label = linkMatch[1];
+      const href = linkMatch[2].trim();
+      const lowerCombined = `${label} ${href}`.toLowerCase();
+      const isSyntheticDownload = /^(?:sandbox:|m2-download:|attachment:)/i.test(href);
+      const inferredFormat: 'pdf' | 'excel' | null =
+        isSyntheticDownload || /\.(pdf|xlsx?)(?:$|\?)/i.test(href)
+          ? /xlsx?|excel|spreadsheet/i.test(lowerCombined)
+            ? 'excel'
+            : 'pdf'
+          : null;
+
+      if (onDownloadFormat && isSyntheticDownload && inferredFormat) {
+        return (
+          <button
+            key={i}
+            type="button"
+            onClick={() => onDownloadFormat(inferredFormat)}
+            className="inline-flex items-center gap-1 max-w-full min-w-0 text-left text-sky-700 dark:text-sky-400 underline underline-offset-2 font-semibold hover:opacity-80 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]">{label}</span>
+          </button>
+        );
+      }
+
+      try {
+        const parsedUrl = new URL(href);
+        if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
+          return (
+            <a
+              key={i}
+              href={parsedUrl.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline max-w-full break-words [overflow-wrap:anywhere] text-sky-700 dark:text-sky-400 underline underline-offset-2 hover:opacity-80"
+            >
+              {label}
+            </a>
+          );
+        }
+      } catch {
+        // Ignore unsafe/non-http schemes
+      }
+      return label;
+    }
+
+    if (/^https?:\/\/[^\s<>"'`]+$/i.test(part)) {
+      const cleanedRaw = part.replace(/[),.;:!?]+$/, '');
+      const trailingPunct = part.slice(cleanedRaw.length);
+      try {
+        const parsedRawUrl = new URL(cleanedRaw);
+        if (parsedRawUrl.protocol === 'http:' || parsedRawUrl.protocol === 'https:') {
+          return (
+            <React.Fragment key={i}>
+              <a
+                href={parsedRawUrl.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline max-w-full break-all [overflow-wrap:anywhere] text-sky-700 dark:text-sky-400 underline underline-offset-2 hover:opacity-80"
+              >
+                {cleanedRaw}
+              </a>
+              {trailingPunct}
+            </React.Fragment>
+          );
+        }
+      } catch {
+        // Ignore malformed raw URL
+      }
+    }
+
     if (part.startsWith('***') && part.endsWith('***') && part.length > 6) {
       return (
         <strong key={i} className="font-semibold italic text-stone-950 dark:text-white">

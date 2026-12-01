@@ -11,6 +11,9 @@
 
 import type { ChatMessage, IBackupRestoreRollbackEngine } from '../contracts/layers.js';
 
+export const DEV_ENVIRONMENT_CONV_ID = 'm2_default_development_environment';
+export const DEV_ENVIRONMENT_TITLE = 'Development Environment';
+
 export interface SavedConversation {
   id: string;
   title: string;
@@ -22,6 +25,8 @@ export interface SavedConversation {
   pinnedUpdatedAt?: number;
   archived: boolean;
   archivedUpdatedAt?: number;
+  isSystemDefault?: boolean;
+  systemRole?: 'development_environment';
   tags?: string[];
   summary?: string;
 }
@@ -29,6 +34,7 @@ export interface SavedConversation {
 const STORAGE_KEY = 'm2_conversations_v1';
 const ACTIVE_CONV_KEY = 'm2_active_conversation_id_v1';
 const DELETED_CONV_KEY = 'm2_deleted_conversations_v1';
+const RETURN_CHAT_KEY = 'm2_dev_return_chat_id_v1';
 const MAX_DELETED_TOMBSTONES = 1000;
 
 export class ConversationStore {
@@ -36,12 +42,21 @@ export class ConversationStore {
   private conversations: Map<string, SavedConversation> = new Map();
   private deletedIds: Map<string, number> = new Map();
   private activeId: string | null = null;
+  private returnChatId: string | null = null;
   private listeners: Set<() => void> = new Set();
 
   private constructor() {
     this.loadFromStorage();
-    if (this.conversations.size === 0) {
+    this.ensureDevelopmentEnvironmentConversation(false);
+    const nonDevCount = Array.from(this.conversations.values()).filter(
+      (c) => c.id !== DEV_ENVIRONMENT_CONV_ID
+    ).length;
+    if (nonDevCount === 0) {
       this.createDefaultConversation();
+    } else if (!this.activeId || !this.conversations.has(this.activeId)) {
+      const firstNonDev = this.getAllConversations().find((c) => c.id !== DEV_ENVIRONMENT_CONV_ID);
+      this.activeId = firstNonDev ? firstNonDev.id : DEV_ENVIRONMENT_CONV_ID;
+      this.saveToStorage(false);
     }
   }
 
@@ -97,7 +112,13 @@ export class ConversationStore {
       if (savedActive && this.conversations.has(savedActive)) {
         this.activeId = savedActive;
       } else if (this.conversations.size > 0) {
-        this.activeId = this.getAllConversations()[0].id;
+        const firstNonDev = this.getAllConversations().find((c) => c.id !== DEV_ENVIRONMENT_CONV_ID);
+        this.activeId = firstNonDev ? firstNonDev.id : this.getAllConversations()[0].id;
+      }
+
+      const savedReturn = localStorage.getItem(RETURN_CHAT_KEY);
+      if (savedReturn && savedReturn !== DEV_ENVIRONMENT_CONV_ID && this.conversations.has(savedReturn)) {
+        this.returnChatId = savedReturn;
       }
     } catch (err) {
       console.warn('[ConversationStore] Failed to load conversations from storage:', err);
@@ -116,12 +137,86 @@ export class ConversationStore {
       } else {
         localStorage.removeItem(ACTIVE_CONV_KEY);
       }
+      if (this.returnChatId && this.returnChatId !== DEV_ENVIRONMENT_CONV_ID) {
+        localStorage.setItem(RETURN_CHAT_KEY, this.returnChatId);
+      }
       if (notify) {
         this.notifyListeners();
       }
     } catch (err) {
       console.warn('[ConversationStore] Failed to save conversations to storage:', err);
     }
+  }
+
+  public ensureDevelopmentEnvironmentConversation(save = true): SavedConversation {
+    this.deletedIds.delete(DEV_ENVIRONMENT_CONV_ID);
+    const existing = this.conversations.get(DEV_ENVIRONMENT_CONV_ID);
+    const now = Date.now();
+    const enforced: SavedConversation = {
+      id: DEV_ENVIRONMENT_CONV_ID,
+      title: DEV_ENVIRONMENT_TITLE,
+      createdAt: existing?.createdAt || now,
+      updatedAt: existing?.updatedAt || now,
+      messages: [],
+      pinned: true,
+      pinnedUpdatedAt: existing?.pinnedUpdatedAt || now,
+      archived: false,
+      isSystemDefault: true,
+      systemRole: 'development_environment',
+      summary: 'Permanent development & execution workspace for pushed chats, CMD, JSON, code & preview.',
+    };
+    this.conversations.set(DEV_ENVIRONMENT_CONV_ID, enforced);
+    if (save) {
+      this.saveToStorage(false);
+    }
+    return enforced;
+  }
+
+  public isDevelopmentEnvironment(id?: string | null): boolean {
+    return (id ?? this.activeId) === DEV_ENVIRONMENT_CONV_ID;
+  }
+
+  public setReturnChatId(id: string): void {
+    if (!id || id === DEV_ENVIRONMENT_CONV_ID || !this.conversations.has(id)) return;
+    this.returnChatId = id;
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        localStorage.setItem(RETURN_CHAT_KEY, id);
+      } catch {}
+    }
+    this.notifyListeners();
+  }
+
+  public getReturnChatId(): string {
+    if (
+      this.returnChatId &&
+      this.returnChatId !== DEV_ENVIRONMENT_CONV_ID &&
+      this.conversations.has(this.returnChatId)
+    ) {
+      return this.returnChatId;
+    }
+    const candidate = this.getAllConversations().find(
+      (c) => c.id !== DEV_ENVIRONMENT_CONV_ID && !c.archived
+    );
+    if (candidate) {
+      this.returnChatId = candidate.id;
+      return candidate.id;
+    }
+    const created = this.createConversation('New Chat');
+    this.returnChatId = created.id;
+    return created.id;
+  }
+
+  public getReturnChatTitle(): string {
+    const id = this.returnChatId;
+    if (id && id !== DEV_ENVIRONMENT_CONV_ID) {
+      const conv = this.conversations.get(id);
+      if (conv) return conv.title;
+    }
+    const candidate = this.getAllConversations().find(
+      (c) => c.id !== DEV_ENVIRONMENT_CONV_ID && !c.archived
+    );
+    return candidate ? candidate.title : 'New Chat';
   }
 
   public subscribe(listener: () => void): () => void {
@@ -161,15 +256,23 @@ export class ConversationStore {
   }
 
   public getRecentConversations(): SavedConversation[] {
-    return this.getAllConversations().filter((c) => !c.archived && !c.pinned);
+    return this.getAllConversations().filter(
+      (c) => !c.archived && !c.pinned && c.id !== DEV_ENVIRONMENT_CONV_ID
+    );
   }
 
   public getPinnedConversations(): SavedConversation[] {
-    return this.getAllConversations().filter((c) => c.pinned && !c.archived);
+    return this.getAllConversations()
+      .filter((c) => (c.pinned && !c.archived) || c.id === DEV_ENVIRONMENT_CONV_ID)
+      .sort((a, b) => {
+        if (a.id === DEV_ENVIRONMENT_CONV_ID) return -1;
+        if (b.id === DEV_ENVIRONMENT_CONV_ID) return 1;
+        return b.updatedAt - a.updatedAt;
+      });
   }
 
   public getArchivedConversations(): SavedConversation[] {
-    return this.getAllConversations().filter((c) => c.archived);
+    return this.getAllConversations().filter((c) => c.archived && c.id !== DEV_ENVIRONMENT_CONV_ID);
   }
 
   public getDeletedIds(): Record<string, number> {
@@ -184,6 +287,7 @@ export class ConversationStore {
 
     for (const [id, rawTs] of Object.entries(remoteDeletedIds)) {
       if (typeof id !== 'string' || !id.trim()) continue;
+      if (id === DEV_ENVIRONMENT_CONV_ID) continue;
       const ts = Number(rawTs);
       if (!Number.isFinite(ts) || ts <= 0) continue;
 
@@ -197,6 +301,8 @@ export class ConversationStore {
         changed = true;
       }
     }
+
+    this.ensureDevelopmentEnvironmentConversation(false);
 
     if (this.activeId && !this.conversations.has(this.activeId)) {
       const sorted = this.getAllConversations();
@@ -237,6 +343,13 @@ export class ConversationStore {
 
   public selectConversation(id: string): SavedConversation | null {
     if (this.conversations.has(id)) {
+      if (id === DEV_ENVIRONMENT_CONV_ID && this.activeId && this.activeId !== DEV_ENVIRONMENT_CONV_ID) {
+        if (this.conversations.has(this.activeId)) {
+          this.returnChatId = this.activeId;
+        }
+      } else if (id !== DEV_ENVIRONMENT_CONV_ID) {
+        this.returnChatId = id;
+      }
       this.activeId = id;
       this.saveToStorage();
       return this.conversations.get(id)!;
@@ -246,6 +359,7 @@ export class ConversationStore {
 
   public updateActiveMessages(messages: ChatMessage[]): void {
     const active = this.getActiveConversation();
+    if (active.id === DEV_ENVIRONMENT_CONV_ID) return;
     const seen = new Set<string>();
     const deduped: ChatMessage[] = [];
     for (const m of messages) {
@@ -294,12 +408,14 @@ export class ConversationStore {
   }
 
   public renameConversation(id: string, newTitle: string): void {
+    if (id === DEV_ENVIRONMENT_CONV_ID) return;
     const conv = this.conversations.get(id);
-    if (conv && newTitle.trim()) {
+    const cleanedTitle = newTitle.replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (conv && !conv.isSystemDefault && cleanedTitle) {
       const now = Date.now();
       this.conversations.set(id, {
         ...conv,
-        title: newTitle.trim(),
+        title: cleanedTitle,
         titleUpdatedAt: now,
         updatedAt: Math.max(conv.updatedAt || 0, now),
       });
@@ -308,6 +424,10 @@ export class ConversationStore {
   }
 
   public setPinned(id: string, pinned: boolean): void {
+    if (id === DEV_ENVIRONMENT_CONV_ID) {
+      this.ensureDevelopmentEnvironmentConversation(true);
+      return;
+    }
     const conv = this.conversations.get(id);
     if (conv) {
       const now = Date.now();
@@ -322,6 +442,7 @@ export class ConversationStore {
   }
 
   public setArchived(id: string, archived: boolean): void {
+    if (id === DEV_ENVIRONMENT_CONV_ID) return;
     const conv = this.conversations.get(id);
     if (conv) {
       const now = Date.now();
@@ -336,14 +457,16 @@ export class ConversationStore {
   }
 
   public deleteConversation(id: string): void {
-    if (!id) return;
+    if (!id || id === DEV_ENVIRONMENT_CONV_ID) return;
     const existed = this.conversations.delete(id);
     const alreadyTombstoned = this.deletedIds.has(id);
     this.deletedIds.set(id, Date.now());
 
     if (this.activeId === id) {
-      const remaining = this.getAllConversations().map((c) => c.id);
-      this.activeId = remaining.length > 0 ? remaining[0] : null;
+      const remaining = this.getAllConversations()
+        .filter((c) => c.id !== DEV_ENVIRONMENT_CONV_ID)
+        .map((c) => c.id);
+      this.activeId = remaining.length > 0 ? remaining[0] : DEV_ENVIRONMENT_CONV_ID;
     }
 
     if (existed || !alreadyTombstoned) {
@@ -558,6 +681,9 @@ export class ConversationStore {
         updated++;
       }
     }
+
+    // Always keep permanent pinned Development Environment chat intact
+    this.ensureDevelopmentEnvironmentConversation(false);
 
     // Ensure activeId is valid
     if (!this.activeId || !this.conversations.has(this.activeId)) {

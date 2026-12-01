@@ -28,7 +28,7 @@ export interface KnowledgeProvenance {
   originalReference: string;
 }
 
-export type AcademyDomain = 'language' | 'technical' | 'law' | 'office' | 'health';
+export type AcademyDomain = 'language' | 'technical' | 'law' | 'office' | 'health' | 'software';
 
 export interface SafeKnowledgeUpdateProposal {
   id: string;

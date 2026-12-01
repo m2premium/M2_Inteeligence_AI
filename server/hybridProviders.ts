@@ -255,7 +255,7 @@ export class HybridProviderRegistry {
     try {
       const cfg = this.getEnvConfig();
       const constitution = HumanityConstitutionEngine.getInstance();
-      const sys = `${params.systemInstruction || 'You are M2 Intelligence AI (female persona), Humanity-First assistant.'}${constitution.getReasoningSystemAddon()}`;
+      const sys = `${params.systemInstruction || 'You are M2 Intelligence AI (female persona), Humanity-First assistant. Always open/acknowledge with "Ok Master" (or "Ok M2 my Master" when something special or important comes up), and NEVER use "To madalla".'}${constitution.getReasoningSystemAddon()}`;
 
       const startId = params.preferredProvider || this.preferredProvider;
       const orderedCandidates: HybridProviderId[] = Array.from(
