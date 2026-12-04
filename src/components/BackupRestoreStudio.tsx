@@ -34,6 +34,7 @@ import type {
   RestorePlan,
   StorageCapabilityProfile,
 } from '../core/contracts/layers.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface BackupRestoreStudioProps {
   backupEngine: IBackupRestoreRollbackEngine;
@@ -66,7 +67,9 @@ export const BackupRestoreStudio: React.FC<BackupRestoreStudioProps> = ({ backup
   const labelId = useId();
 
   const [settingsService, setSettingsService] = useState<ISettingsBackupRestoreService | null>(null);
-  const [activeSubTab, setActiveSubTab] = useState<'create' | 'restore' | 'storage' | 'history'>('create');
+  const [activeSubTab, setActiveSubTab] = useModuleSubTab<
+    'create' | 'restore' | 'storage' | 'history'
+  >('backup', 'create');
   
   // Create Backup state
   const [backupScope, setBackupScope] = useState<BackupScopeType>('full');

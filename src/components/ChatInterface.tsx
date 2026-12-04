@@ -77,6 +77,8 @@ import { AccountManager } from '../core/auth/AccountManager.js';
 import { SettingsManager } from '../core/settings/SettingsManager.js';
 import { isDownloadIntent } from '../utils/chatFileExporter.js';
 import type { ActiveTab } from './Header.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface ChatInterfaceProps {
   chatEngine: IChatUIEngine;
@@ -254,7 +256,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const imageService = useRef(new ImageUnderstandingService());
   const packageInspector = useRef(new PackageArchiveInspector());
 
-  // Close attachment popover on outside click or Escape
+  // Close attachment popover on outside click (Escape & Back handled centrally by BackNavigationManager)
   useEffect(() => {
     if (!isAttachMenuOpen) return;
 
@@ -262,24 +264,83 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       const target = event.target as Node | null;
       if (attachMenuRef.current && target && !attachMenuRef.current.contains(target)) {
         setIsAttachMenuOpen(false);
-      }
-    };
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsAttachMenuOpen(false);
+        setAttachMenuView('main');
       }
     };
 
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('touchstart', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('touchstart', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
     };
   }, [isAttachMenuOpen]);
+
+  useHistoryOverlay({
+    id: 'popover:chat_attach_menu',
+    isOpen: isAttachMenuOpen,
+    tier: 'popover',
+    label: 'Attachment Menu',
+    onClose: () => {
+      setIsAttachMenuOpen(false);
+      setAttachMenuView('main');
+    },
+  });
+
+  useHistoryOverlay({
+    id: 'popover:chat_attach_plugins',
+    isOpen: isAttachMenuOpen && attachMenuView === 'plugins',
+    tier: 'popover',
+    label: 'Plugins Menu',
+    onClose: () => setAttachMenuView('main'),
+  });
+
+  useHistoryOverlay({
+    id: 'popover:chat_inline_edit',
+    isOpen: editingMsgId !== null,
+    tier: 'popover',
+    label: 'Edit Message',
+    onClose: () => {
+      setEditingMsgId(null);
+      setEditingContent('');
+    },
+    guardCheck: () => {
+      const orig = messages.find((m) => m.id === editingMsgId)?.content ?? '';
+      if (editingContent.trim() && editingContent !== orig) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Discard Message Edit?',
+          message: 'You have unsaved changes to this message. Discard your edits?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard Edit',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
+
+  useHistoryOverlay({
+    id: 'modal:package_inspection',
+    isOpen: Boolean(selectedInspection && selectedInspection.packageInspection),
+    tier: 'modal',
+    label: 'Package Inspection',
+    onClose: () => setSelectedInspection(null),
+  });
+
+  // Restore message stream scroll position when returning from Development Environment or other modules
+  useEffect(() => {
+    if (convStore.isDevelopmentEnvironment(activeConv.id)) return;
+    const saved = BackNavigationManager.getInstance().getScroll(`chat_stream:${activeConv.id}`);
+    if (saved > 0) {
+      requestAnimationFrame(() => {
+        if (messageStreamRef.current) {
+          messageStreamRef.current.scrollTop = saved;
+        }
+      });
+    }
+  }, [activeConv.id, activeTab]);
 
   // Auto-resize textarea smoothly like ChatGPT
   useEffect(() => {
@@ -1030,14 +1091,29 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   const handleOpenDevEnvironment = () => {
     setIsAttachMenuOpen(false);
+    if (messageStreamRef.current) {
+      BackNavigationManager.getInstance().saveScroll(
+        `chat_stream:${activeConv.id}`,
+        messageStreamRef.current.scrollTop
+      );
+    }
     if (!convStore.isDevelopmentEnvironment(activeConv.id)) {
       convStore.setReturnChatId(activeConv.id);
     }
     convStore.selectConversation(DEV_ENVIRONMENT_CONV_ID);
   };
 
-  const routeTaskPackageToDevEnv = (taskPackage: StructuredTaskPackage) => {
+  const routeTaskPackageToDevEnv = (
+    taskPackage: StructuredTaskPackage,
+    sourceMessageId?: string
+  ) => {
     setIsAttachMenuOpen(false);
+    if (messageStreamRef.current) {
+      BackNavigationManager.getInstance().saveScroll(
+        `chat_stream:${activeConv.id}`,
+        messageStreamRef.current.scrollTop
+      );
+    }
     const sourceId = convStore.isDevelopmentEnvironment(activeConv.id)
       ? convStore.getReturnChatId()
       : activeConv.id;
@@ -1045,7 +1121,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     const sourceTitle = sourceConv?.title || convStore.getReturnChatTitle();
     convStore.setReturnChatId(sourceId);
 
-    // Ensure target project routing respects project isolation & ambiguity rules
+    // Ensure target project routing respects project isolation & preserves existing lifecycle stage
     if (taskPackage.projectResolution === 'resolved' && taskPackage.projectId) {
       UnifiedStudioEngine.setActiveProjectId(taskPackage.projectId);
       UnifiedStudioEngine.updateProject(taskPackage.projectId, (cur) => ({
@@ -1064,11 +1140,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       UnifiedStudioEngine.setActiveProjectId(null);
     }
 
-    DevEnvironmentBus.pushTaskPackage({
+    const pushed = DevEnvironmentBus.pushTaskPackage({
       sourceChatId: sourceId,
       sourceChatTitle: sourceTitle,
+      sourceMessageId,
       taskPackage,
     });
+    setRouterNotice(
+      pushed.deduplicated
+        ? `Continued existing task "${pushed.task.title}" (${pushed.task.lifecycleStage}).`
+        : `Sent "${pushed.task.title}" to Development Environment (${pushed.task.lifecycleStage}).`
+    );
     convStore.selectConversation(DEV_ENVIRONMENT_CONV_ID);
   };
 
@@ -1076,6 +1158,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     title: string;
     content: string;
     language?: string;
+    sourceMessageId?: string;
   }) => {
     const taskPackage = M2ChatTaskExtractionEngine.extractTaskPackage({
       messages,
@@ -1085,7 +1168,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       activeProject: UnifiedStudioEngine.getActiveProject(),
       projects: UnifiedStudioEngine.getProjects(),
     });
-    routeTaskPackageToDevEnv(taskPackage);
+    routeTaskPackageToDevEnv(taskPackage, payload.sourceMessageId);
   };
 
   const handleGoBackFromDevEnvironment = () => {
@@ -1412,6 +1495,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                               title: `${language.toUpperCase()} Module`,
                               content: code,
                               language,
+                              sourceMessageId: msg.id,
                             });
                           }
                         : undefined
@@ -1421,6 +1505,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                         title: titleHint || activeConv.title,
                         content,
                         language,
+                        sourceMessageId: msg.id,
                       });
                     }}
                     onRetry={() => handleRegenerateMessage(msg)}
@@ -2133,7 +2218,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedInspection(null)}
+                onClick={() => BackNavigationManager.getInstance().requestBack('modal:package_inspection')}
                 className="text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -2180,7 +2265,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             <div className="px-5 py-3 border-t border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex justify-end">
               <button
                 type="button"
-                onClick={() => setSelectedInspection(null)}
+                onClick={() => BackNavigationManager.getInstance().requestBack('modal:package_inspection')}
                 className="px-4 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-xl text-xs font-semibold cursor-pointer"
               >
                 Close Inspection

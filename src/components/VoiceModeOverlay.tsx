@@ -6,6 +6,8 @@ import {
   type ActiveAudioCapture,
   type GeminiVoiceName,
 } from '../core/multimodal/AudioVoiceService.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface VoiceModeOverlayProps {
   isOpen: boolean;
@@ -223,6 +225,21 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
     startListening();
   };
 
+  useHistoryOverlay({
+    id: 'preview:voice_mode',
+    isOpen,
+    tier: 'preview',
+    label: 'M2 Voice Mode',
+    onClose: () => {
+      stopAllActivity();
+      onClose();
+    },
+  });
+
+  const handleRequestClose = () => {
+    BackNavigationManager.getInstance().requestBack('preview:voice_mode');
+  };
+
   if (!isOpen) return null;
 
   const orbScale =
@@ -287,10 +304,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
           <button
             type="button"
-            onClick={() => {
-              stopAllActivity();
-              onClose();
-            }}
+            onClick={handleRequestClose}
             aria-label="Exit Voice Mode"
             className="p-2.5 rounded-full bg-stone-900 hover:bg-stone-800 border border-stone-700 text-stone-300 hover:text-white transition cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center"
           >
@@ -407,10 +421,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
         <button
           type="button"
-          onClick={() => {
-            stopAllActivity();
-            onClose();
-          }}
+          onClick={handleRequestClose}
           className="px-5 py-3 rounded-full bg-stone-900 hover:bg-stone-800 text-stone-300 font-medium text-sm border border-stone-700 transition cursor-pointer min-h-[44px]"
         >
           Back to Chat

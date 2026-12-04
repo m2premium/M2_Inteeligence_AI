@@ -7,6 +7,10 @@
 
 import type { AppBuilderFile, AppBuilderProject, AppEnvVariable, AppPlatformId } from '../../components/InChatAppBuilder.js';
 import type { DevIntakeKind } from './DevEnvironmentBus.js';
+import {
+  evaluateProjectLifecycle,
+  type LifecycleState,
+} from './LifecycleEngine.js';
 
 export type StudioStage = 'details' | 'execute' | 'preview' | 'deploy' | 'finalize';
 
@@ -168,6 +172,7 @@ export interface UnifiedStudioProject {
   pendingWork?: string[];
   currentTask?: StudioCurrentTaskState;
   currentStage: StudioStage;
+  lifecycle?: LifecycleState;
   executionHistory: StudioExecutionRecord[];
   checkpoints: StudioCheckpoint[];
   versionHistory: ProjectVersionSnapshot[];
@@ -324,16 +329,62 @@ class UnifiedStudioEngineImpl {
     this.load();
   }
 
+  public reloadFromStorage(): void {
+    this.projects.clear();
+    this.activeProjectId = null;
+    this.load();
+    this.notifyAll();
+  }
+
+  public resetForTests(): void {
+    this.projects.clear();
+    this.activeProjectId = null;
+    try {
+      const ls = (globalThis as { localStorage?: Storage }).localStorage;
+      if (ls) {
+        ls.removeItem(LIBRARY_STORAGE_KEY);
+        ls.removeItem(ACTIVE_PROJECT_KEY);
+      }
+    } catch {}
+    this.notifyAll();
+  }
+
+  private getStorage(): Storage | null {
+    try {
+      return (globalThis as { localStorage?: Storage }).localStorage || null;
+    } catch {
+      return null;
+    }
+  }
+
+  private notifyAll(): void {
+    for (const listener of this.listeners) {
+      try {
+        listener();
+      } catch {}
+    }
+  }
+
   private load(): void {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) return;
-      const raw = localStorage.getItem(LIBRARY_STORAGE_KEY);
+      const ls = this.getStorage();
+      if (!ls) return;
+      const raw = ls.getItem(LIBRARY_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           for (const item of parsed) {
             if (item && typeof item.id === 'string') {
-              this.projects.set(item.id, item as UnifiedStudioProject);
+              const proj = item as UnifiedStudioProject;
+              proj.files = (proj.files || []).map((f) => ({
+                ...f,
+                version: typeof f.version === 'number' && f.version >= 1 ? f.version : 1,
+                checksum: f.checksum || computeIntegrityDigest(f.content || ''),
+              }));
+              if (!proj.lifecycle) {
+                proj.lifecycle = evaluateProjectLifecycle(proj);
+              }
+              this.projects.set(proj.id, proj);
             }
           }
         }
@@ -341,7 +392,7 @@ class UnifiedStudioEngineImpl {
 
       // Migrate single legacy workspace if library is empty
       if (this.projects.size === 0) {
-        const legacyRaw = localStorage.getItem(LEGACY_WORKSPACE_KEY);
+        const legacyRaw = ls.getItem(LEGACY_WORKSPACE_KEY);
         if (legacyRaw) {
           const legacy = JSON.parse(legacyRaw) as AppBuilderProject;
           if (legacy && typeof legacy.id === 'string' && typeof legacy.name === 'string') {
@@ -353,7 +404,7 @@ class UnifiedStudioEngineImpl {
         }
       }
 
-      const savedActive = localStorage.getItem(ACTIVE_PROJECT_KEY);
+      const savedActive = ls.getItem(ACTIVE_PROJECT_KEY);
       if (savedActive && this.projects.has(savedActive)) {
         this.activeProjectId = savedActive;
       }
@@ -364,23 +415,21 @@ class UnifiedStudioEngineImpl {
 
   private save(notify = true): void {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) return;
-      const list = Array.from(this.projects.values());
-      localStorage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(list));
-      if (this.activeProjectId && this.projects.has(this.activeProjectId)) {
-        localStorage.setItem(ACTIVE_PROJECT_KEY, this.activeProjectId);
-      } else {
-        localStorage.removeItem(ACTIVE_PROJECT_KEY);
+      const ls = this.getStorage();
+      if (ls) {
+        const list = Array.from(this.projects.values());
+        ls.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(list));
+        if (this.activeProjectId && this.projects.has(this.activeProjectId)) {
+          ls.setItem(ACTIVE_PROJECT_KEY, this.activeProjectId);
+        } else {
+          ls.removeItem(ACTIVE_PROJECT_KEY);
+        }
       }
     } catch (err) {
       console.warn('[UnifiedStudioEngine] Failed to persist project library:', err);
     }
     if (notify) {
-      for (const listener of this.listeners) {
-        try {
-          listener();
-        } catch {}
-      }
+      this.notifyAll();
     }
   }
 
@@ -470,7 +519,13 @@ class UnifiedStudioEngineImpl {
         { key: 'APP_DOMAIN', value: '', description: 'Production HTTPS Domain' },
         { key: 'REAL_API_BASE_URL', value: '', description: 'Real Backend API Endpoint' },
       ],
-      files: initialFiles,
+      files: initialFiles.map((f) => ({
+        ...f,
+        version: 1,
+        updatedAt: now,
+        modifiedBy: 'system',
+        checksum: computeIntegrityDigest(f.content),
+      })),
       previewHtml: `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>${cleanName.replace(/[<>&"]/g, '')}</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#edf2f8;color:#0f172a;padding:24px}.card{max-width:640px;margin:0 auto;background:#fff;border:1px solid #bfd0e6;border-radius:16px;padding:20px}h1{margin:0 0 8px;font-size:20px}p{margin:0;color:#475569;font-size:14px}</style></head><body><div class="card"><h1>${cleanName.replace(/[<>&"]/g, '')}</h1><p>Version ${cleanVersion} · ${APP_TYPE_LABELS[params.platform] || params.platform}</p><p style="margin-top:12px;">Ready for Execution in Stage 2.</p></div></body></html>`,
       requirements: [],
       decisions: [`Initialized project ${cleanName} v${cleanVersion}`],
@@ -530,6 +585,8 @@ class UnifiedStudioEngineImpl {
       createdAt: now,
       updatedAt: now,
     };
+
+    project.lifecycle = evaluateProjectLifecycle(project);
 
     this.projects.set(project.id, project);
     this.activeProjectId = project.id;
@@ -615,6 +672,12 @@ class UnifiedStudioEngineImpl {
     const existing = this.projects.get(projectId);
     if (!existing) return null;
     const updated = updater({ ...existing });
+    updated.files = (updated.files || []).map((f) => ({
+      ...f,
+      version: typeof f.version === 'number' && f.version >= 1 ? f.version : 1,
+      checksum: f.checksum || computeIntegrityDigest(f.content || ''),
+    }));
+    updated.lifecycle = evaluateProjectLifecycle(updated);
     updated.updatedAt = Date.now();
     this.projects.set(projectId, updated);
     this.save();

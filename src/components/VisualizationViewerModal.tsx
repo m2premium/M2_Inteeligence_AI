@@ -4,8 +4,10 @@
  * for tables, charts, AST trees, and code snippets generated in conversation.
  */
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { X, Maximize2, Download, Copy, Check, ArrowLeft } from 'lucide-react';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface VisualizationViewerModalProps {
   isOpen: boolean;
@@ -24,13 +26,17 @@ export const VisualizationViewerModal: React.FC<VisualizationViewerModalProps> =
 }) => {
   const [copied, setCopied] = React.useState(false);
 
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  useHistoryOverlay({
+    id: 'preview:visualization_viewer',
+    isOpen,
+    tier: 'preview',
+    label: title || 'Visualization Preview',
+    onClose,
+  });
+
+  const handleRequestClose = () => {
+    BackNavigationManager.getInstance().requestBack('preview:visualization_viewer');
+  };
 
   if (!isOpen) return null;
 
@@ -45,7 +51,7 @@ export const VisualizationViewerModal: React.FC<VisualizationViewerModalProps> =
     setCopied(true);
     setTimeout(() => {
       setCopied(false);
-      onClose();
+      handleRequestClose();
     }, 350);
   };
 
@@ -64,7 +70,7 @@ export const VisualizationViewerModal: React.FC<VisualizationViewerModalProps> =
       role="dialog"
       aria-modal="true"
       aria-labelledby="vis-modal-title"
-      onClick={onClose}
+      onClick={handleRequestClose}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-stone-950/70 backdrop-blur-xs"
     >
       <div
@@ -76,7 +82,7 @@ export const VisualizationViewerModal: React.FC<VisualizationViewerModalProps> =
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleRequestClose}
               className="px-2.5 py-1.5 rounded-lg bg-stone-200 hover:bg-stone-100 dark:bg-[#1c1c1c] dark:hover:bg-[#282828] border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-100 text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
               title="Back to normal chat"
             >
@@ -113,7 +119,7 @@ export const VisualizationViewerModal: React.FC<VisualizationViewerModalProps> =
             </button>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleRequestClose}
               aria-label="Close and return to chat"
               className="p-2 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 rounded-lg hover:bg-stone-200/80 dark:hover:bg-[#181818] transition cursor-pointer"
             >

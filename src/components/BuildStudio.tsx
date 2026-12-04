@@ -62,6 +62,7 @@ import type {
   BuildLifecycleStage,
 } from '../core/contracts/build.js';
 import type { ProjectPackageInput } from '../core/contracts/developer.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface BuildStudioProps {
   buildEngine: IBuildPackageEngine;
@@ -89,7 +90,9 @@ export const BuildStudio: React.FC<BuildStudioProps> = ({ buildEngine }) => {
   const [outputFormat, setOutputFormat] = useState<PackageOutputFormat>('android_apk');
   const [keyAlias, setKeyAlias] = useState('m2-release-key');
   const [secretPlaceholder, setSecretPlaceholder] = useState('PROTECTED_KEYSTORE_PASSWORD_VAULT_X');
-  const [activeTab, setActiveTab] = useState<'build' | 'platforms' | 'artifacts' | 'integrity' | 'audit'>('build');
+  const [activeTab, setActiveTab] = useModuleSubTab<
+    'build' | 'platforms' | 'artifacts' | 'integrity' | 'audit'
+  >('build', 'build');
 
   // Job tracking
   const [currentJobId, setCurrentJobId] = useState<string | null>(null);

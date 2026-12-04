@@ -52,6 +52,12 @@ import type {
   IntelligentExecutionReport,
   ToolExecutionStatus,
 } from '../core/contracts/tools.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import {
+  useHistoryOverlay,
+  useModuleSubTab,
+  usePreservedScreenState,
+} from '../core/navigation/useBackNavigation.js';
 
 interface ToolStudioProps {
   toolEngine: IToolEngine;
@@ -61,7 +67,7 @@ interface ToolStudioProps {
 type StudioTab = 'core_flow' | 'registry' | 'direct_runner' | 'tasks' | 'audit';
 
 export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav }) => {
-  const [activeTab, setActiveTab] = useState<StudioTab>('core_flow');
+  const [activeTab, setActiveTab] = useModuleSubTab<StudioTab>('tool', 'core_flow');
   const [adapters, setAdapters] = useState<readonly IToolAdapter[]>([]);
   const [tasks, setTasks] = useState<readonly ToolExecutionRecord[]>([]);
   const [isOnline, setIsOnline] = useState<boolean>(true);
@@ -84,10 +90,18 @@ export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav })
   const [isDirectRunning, setIsDirectRunning] = useState<boolean>(false);
 
   // Registry Filter State
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedRisk, setSelectedRisk] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = usePreservedScreenState<string>('tool', 'searchQuery', '');
+  const [selectedCategory, setSelectedCategory] = usePreservedScreenState<string>('tool', 'category', 'all');
+  const [selectedRisk, setSelectedRisk] = usePreservedScreenState<string>('tool', 'risk', 'all');
   const [selectedAdapterDetail, setSelectedAdapterDetail] = useState<IToolAdapter | null>(null);
+
+  useHistoryOverlay({
+    id: 'modal:tool_adapter_detail',
+    isOpen: selectedAdapterDetail !== null,
+    tier: 'modal',
+    label: selectedAdapterDetail?.metadata?.name || 'Tool Adapter Details',
+    onClose: () => setSelectedAdapterDetail(null),
+  });
 
   // Load initial engine state
   useEffect(() => {
@@ -804,7 +818,7 @@ export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav })
                     </div>
                   </div>
                   <button
-                    onClick={() => setSelectedAdapterDetail(null)}
+                    onClick={() => BackNavigationManager.getInstance().requestBack('modal:tool_adapter_detail')}
                     className="text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 text-lg leading-none"
                   >
                     ×
@@ -856,15 +870,15 @@ export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav })
                   <button
                     onClick={() => {
                       setSelectedToolId(selectedAdapterDetail.metadata.id);
+                      BackNavigationManager.getInstance().dismissSafely('modal:tool_adapter_detail');
                       setActiveTab('direct_runner');
-                      setSelectedAdapterDetail(null);
                     }}
                     className="px-4 py-1.5 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-lg text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors"
                   >
                     Open in Invoker
                   </button>
                   <button
-                    onClick={() => setSelectedAdapterDetail(null)}
+                    onClick={() => BackNavigationManager.getInstance().requestBack('modal:tool_adapter_detail')}
                     className="px-4 py-1.5 bg-stone-300/75 dark:bg-[#181818] text-stone-800 dark:text-stone-200 border border-stone-400/50 dark:border-stone-700 rounded-lg text-xs font-medium hover:bg-stone-300 dark:hover:bg-stone-800 transition-colors"
                   >
                     Close

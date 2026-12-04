@@ -85,6 +85,8 @@ import {
   reloadAndOptimizeSystem,
   clearAllSystemCaches,
 } from '../core/bootstrap.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface LearnedInsightView {
   id: string;
@@ -194,7 +196,13 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
     resetThemeColors,
   } = useTheme();
   const [settings, setSettings] = useState<SystemSettings>(settingsManager.getSettings());
-  const [activeSection, setActiveSection] = useState<SettingsSection>('themes');
+  const [activeSection, setActiveSectionState] = useState<SettingsSection>('themes');
+  const [sectionHistory, setSectionHistory] = useState<SettingsSection[]>([]);
+  const setActiveSection = (nextSection: SettingsSection) => {
+    if (nextSection === activeSection) return;
+    setSectionHistory((prev) => [...prev, activeSection]);
+    setActiveSectionState(nextSection);
+  };
   const [savedBanner, setSavedBanner] = useState(false);
   const [isReloading, setIsReloading] = useState(false);
   const [isClearingCaches, setIsClearingCaches] = useState(false);
@@ -210,6 +218,53 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   const [settingsAuth, setSettingsAuth] = useState<SettingsAuthState>(() =>
     MasterAuthClient.getInstance().getSettingsState()
   );
+
+  useHistoryOverlay({
+    id: 'drawer_panel:settings',
+    isOpen,
+    tier: 'drawer_panel',
+    label: 'Settings Panel',
+    onClose: onBack,
+    guardCheck: () => {
+      if (intelBusy) {
+        return {
+          blocked: true,
+          kind: 'transaction',
+          title: 'Learning Task Running',
+          message: 'Please wait for the active M2 Brain learning operation to complete.',
+          allowConfirmLeave: false,
+        };
+      }
+      if (newInsightText.trim() || newTopicText.trim()) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Unsaved Settings Draft',
+          message: 'You have unsaved text entered in Settings. Leave anyway?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard Draft',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
+
+  useHistoryOverlay({
+    id: 'drawer_panel:settings_section_step',
+    isOpen: isOpen && sectionHistory.length > 0,
+    tier: 'drawer_panel',
+    label: `Settings · ${activeSection}`,
+    onClose: () => {
+      setSectionHistory((prev) => {
+        if (prev.length === 0) return prev;
+        const previousSection = prev[prev.length - 1];
+        setActiveSectionState(previousSection);
+        return prev.slice(0, -1);
+      });
+    },
+    dismissOnEscape: false,
+  });
 
   useEffect(() => {
     const client = MasterAuthClient.getInstance();
@@ -435,7 +490,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
       {/* Header */}
       <div className="px-4 py-3.5 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/35 dark:bg-[#131b28]/60 flex items-center justify-between">
         <button
-          onClick={onBack}
+          onClick={() => BackNavigationManager.getInstance().requestBack('drawer_panel:settings')}
           className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
@@ -482,7 +537,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
       </div>
 
       {!settingsAuth.authorized ? (
-        <SettingsPinGate onBack={onBack} />
+        <SettingsPinGate onBack={() => BackNavigationManager.getInstance().requestBack('drawer_panel:settings')} />
       ) : (
         <>
           {savedBanner && (

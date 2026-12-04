@@ -60,6 +60,7 @@ import type {
 import type { IBuildPackageEngine } from '../core/contracts/build.js';
 import { EngineRegistry } from '../core/registry/EngineRegistry.js';
 import { VehicleDeviceControlCard } from './VehicleDeviceControlCard.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface DeploymentStudioProps {
   onOpenNav?: () => void;
@@ -71,7 +72,9 @@ export const DeploymentStudio: React.FC<DeploymentStudioProps> = ({ onOpenNav })
 
   const [devices, setDevices] = useState<readonly DeploymentTargetDevice[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('android-pixel-local');
-  const [activeTab, setActiveTab] = useState<'launcher' | 'devices' | 'health' | 'audit' | 'logs'>('launcher');
+  const [activeTab, setActiveTab] = useModuleSubTab<
+    'launcher' | 'devices' | 'health' | 'audit' | 'logs'
+  >('deployment', 'launcher');
 
   const [operationType, setOperationType] = useState<DeploymentOperationType>('install');
   const [preserveData, setPreserveData] = useState<boolean>(true);

@@ -6,23 +6,45 @@
  */
 
 import type { StructuredTaskPackage } from './M2ChatTaskExtractionEngine.js';
+import { TaskContinuityEngine, type DevelopmentTaskRecord } from './TaskContinuityEngine.js';
+import { UnifiedStudioEngine } from './UnifiedStudioEngine.js';
 
 export type DevIntakeKind = 'cmd' | 'json' | 'code' | 'chat_plan';
 
 export interface DevIntakeItem {
   id: string;
+  taskId?: string;
+  targetProjectId?: string | null;
   sourceChatId: string;
   sourceChatTitle: string;
+  sourceMessageId?: string;
   kind: DevIntakeKind;
   title: string;
   language: string;
   content: string;
   taskPackage?: StructuredTaskPackage;
+  deduplicated?: boolean;
   createdAt: number;
 }
 
 const INTAKE_STORAGE_KEY = 'm2_dev_intake_queue_v1';
 const MAX_INTAKE_ITEMS = 40;
+
+function readStorage(key: string): string | null {
+  try {
+    const ls = (globalThis as { localStorage?: Storage }).localStorage;
+    return ls ? ls.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    const ls = (globalThis as { localStorage?: Storage }).localStorage;
+    if (ls) ls.setItem(key, value);
+  } catch {}
+}
 
 class DevEnvironmentBusImpl {
   private items: DevIntakeItem[] = [];
@@ -32,10 +54,21 @@ class DevEnvironmentBusImpl {
     this.load();
   }
 
+  public reloadFromStorage(): void {
+    this.items = [];
+    this.load();
+    this.notify();
+  }
+
+  public resetForTests(): void {
+    this.items = [];
+    writeStorage(INTAKE_STORAGE_KEY, JSON.stringify([]));
+    this.notify();
+  }
+
   private load(): void {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) return;
-      const raw = localStorage.getItem(INTAKE_STORAGE_KEY);
+      const raw = readStorage(INTAKE_STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
@@ -49,10 +82,11 @@ class DevEnvironmentBusImpl {
   }
 
   private save(): void {
-    try {
-      if (typeof window === 'undefined' || !window.localStorage) return;
-      localStorage.setItem(INTAKE_STORAGE_KEY, JSON.stringify(this.items.slice(0, MAX_INTAKE_ITEMS)));
-    } catch {}
+    writeStorage(INTAKE_STORAGE_KEY, JSON.stringify(this.items.slice(0, MAX_INTAKE_ITEMS)));
+    this.notify();
+  }
+
+  private notify(): void {
     for (const listener of this.listeners) {
       try {
         listener();
@@ -70,6 +104,24 @@ class DevEnvironmentBusImpl {
   }
 
   public pushItem(input: Omit<DevIntakeItem, 'id' | 'createdAt'>): DevIntakeItem {
+    // Prevent duplicate queue entry for the same linked taskId
+    if (input.taskId) {
+      const existingIdx = this.items.findIndex((i) => i.taskId === input.taskId);
+      if (existingIdx >= 0) {
+        const updated: DevIntakeItem = {
+          ...this.items[existingIdx],
+          ...input,
+          createdAt: this.items[existingIdx].createdAt,
+        };
+        this.items = [
+          updated,
+          ...this.items.filter((_, idx) => idx !== existingIdx),
+        ].slice(0, MAX_INTAKE_ITEMS);
+        this.save();
+        return updated;
+      }
+    }
+
     const item: DevIntakeItem = {
       ...input,
       id: `intake_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -83,18 +135,35 @@ class DevEnvironmentBusImpl {
   public pushTaskPackage(params: {
     sourceChatId: string;
     sourceChatTitle: string;
+    sourceMessageId?: string;
     taskPackage: StructuredTaskPackage;
-  }): DevIntakeItem {
+  }): { item: DevIntakeItem; task: DevelopmentTaskRecord; deduplicated: boolean } {
     const pkg = params.taskPackage;
-    return this.pushItem({
+    const project = pkg.projectId ? UnifiedStudioEngine.getProjectById(pkg.projectId) : null;
+    const { task, deduplicated } = TaskContinuityEngine.createOrMergeFromTaskPackage({
+      taskPackage: pkg,
+      project,
       sourceChatId: params.sourceChatId,
       sourceChatTitle: params.sourceChatTitle,
-      kind: pkg.payloadKind,
-      title: pkg.taskTitle,
-      language: pkg.payloadKind,
-      content: pkg.executableInstruction,
-      taskPackage: pkg,
+      sourceMessageId: params.sourceMessageId,
+      initiator: 'user',
     });
+
+    const item = this.pushItem({
+      taskId: task.taskId,
+      targetProjectId: task.projectId,
+      sourceChatId: params.sourceChatId,
+      sourceChatTitle: params.sourceChatTitle,
+      sourceMessageId: params.sourceMessageId,
+      kind: pkg.payloadKind,
+      title: task.title,
+      language: pkg.payloadKind,
+      content: task.executableInstruction,
+      taskPackage: pkg,
+      deduplicated,
+    });
+
+    return { item, task, deduplicated };
   }
 
   public removeItem(id: string): void {
@@ -108,14 +177,18 @@ class DevEnvironmentBusImpl {
     if (lang === 'cmd' || lang === 'm2cmd' || lang === 'command' || /\bM2-CMD-/i.test(body)) {
       return 'cmd';
     }
-    if (lang === 'json' || ((body.startsWith('{') || body.startsWith('[')) && (() => {
-      try {
-        JSON.parse(body);
-        return true;
-      } catch {
-        return false;
-      }
-    })())) {
+    if (
+      lang === 'json' ||
+      ((body.startsWith('{') || body.startsWith('[')) &&
+        (() => {
+          try {
+            JSON.parse(body);
+            return true;
+          } catch {
+            return false;
+          }
+        })())
+    ) {
       return 'json';
     }
     if (lang && lang !== 'text' && lang !== 'markdown') {

@@ -25,6 +25,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { AccountManager } from '../core/auth/AccountManager.js';
+import { useHistoryOverlay, useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 import { MasterAuthClient, type MasterAuthState } from '../core/security/MasterAuthClient.js';
 import { M2MasterGate } from './security/M2MasterGate.js';
 
@@ -105,7 +106,11 @@ export const SupportCenterPanel: React.FC<SupportCenterPanelProps> = ({
   const userProfile = AccountManager.getInstance().getProfile();
   const sessionId = useMemo(() => getOrCreateSupportSessionId(), []);
 
-  const [activeChannel, setActiveChannel] = useState<SupportChannelId>('super_admin_desk');
+  const [activeChannel, setActiveChannel] = useModuleSubTab<SupportChannelId>(
+    'support',
+    'super_admin_desk',
+    'channel'
+  );
   const [channelHealth, setChannelHealth] = useState<{
     aiConfigured: boolean;
     openThreadsCount: number;
@@ -162,6 +167,90 @@ export const SupportCenterPanel: React.FC<SupportCenterPanelProps> = ({
 
   const deskScrollRef = useRef<HTMLDivElement>(null);
   const alphaScrollRef = useRef<HTMLDivElement>(null);
+
+  useHistoryOverlay({
+    id: 'subview:support_admin_console',
+    isOpen: !compact && activeChannel === 'super_admin_desk' && deskMode === 'admin',
+    tier: 'subview',
+    label: 'Support · Admin Reply Console',
+    onClose: () => {
+      setDeskMode('user');
+      setSelectedAdminSessionId(null);
+    },
+    dismissOnEscape: false,
+  });
+
+  useHistoryOverlay({
+    id: 'subview:support_admin_thread',
+    isOpen: !compact && activeChannel === 'super_admin_desk' && deskMode === 'admin' && selectedAdminSessionId !== null,
+    tier: 'subview',
+    label: 'Support · Ticket Thread',
+    onClose: () => setSelectedAdminSessionId(null),
+    guardCheck: () => {
+      if (adminReplySending) {
+        return {
+          blocked: true,
+          kind: 'transaction',
+          title: 'Sending Reply',
+          message: 'Please wait for the support reply to send.',
+          allowConfirmLeave: false,
+        };
+      }
+      if (adminReplyInput.trim().length > 0) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Discard Reply Draft?',
+          message: 'You have an unsent admin reply typed. Discard it?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard Draft',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
+
+  useHistoryOverlay({
+    id: 'subview:support_unsaved_guard',
+    isOpen:
+      !compact &&
+      (emailSending ||
+        deskSending ||
+        alphaLoading ||
+        Boolean(emailSubject.trim() || emailBody.trim() || deskInput.trim())),
+    tier: 'subview',
+    label: 'Support Draft',
+    onClose: () => {
+      setEmailSubject('');
+      setEmailBody('');
+      setDeskInput('');
+    },
+    dismissOnEscape: false,
+    guardCheck: () => {
+      if (emailSending || deskSending || alphaLoading) {
+        return {
+          blocked: true,
+          kind: 'transaction',
+          title: 'Support Submission In Progress',
+          message: 'Please wait for your support message or ticket submission to complete.',
+          allowConfirmLeave: false,
+        };
+      }
+      if (emailSubject.trim() || emailBody.trim() || deskInput.trim()) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Discard Support Draft?',
+          message: 'You have unsent text in your support message. Discard it?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard Draft',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
 
   useEffect(() => {
     const client = MasterAuthClient.getInstance();

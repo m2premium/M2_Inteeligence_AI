@@ -14,6 +14,7 @@ import {
   BackgroundActivityManager,
   type BackgroundTaskItem,
 } from '../core/background/BackgroundActivityManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 export const BackgroundActivityBar: React.FC = () => {
   const manager = BackgroundActivityManager.getInstance();
@@ -24,6 +25,14 @@ export const BackgroundActivityBar: React.FC = () => {
     const unsub = manager.subscribe(setTasks);
     return () => unsub();
   }, [manager]);
+
+  useHistoryOverlay({
+    id: 'popover:background_activity',
+    isOpen: isOpen && tasks.length > 0,
+    tier: 'popover',
+    label: 'Background Activity Center',
+    onClose: () => setIsOpen(false),
+  });
 
   const active = tasks.filter((t) => t.status === 'running');
   if (tasks.length === 0) return null;

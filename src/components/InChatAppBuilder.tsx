@@ -15,7 +15,6 @@ import {
   Rocket,
   PackageCheck,
   Terminal,
-  Upload,
   CheckCircle2,
   AlertTriangle,
   Monitor,
@@ -30,14 +29,11 @@ import {
   Archive,
   ArrowUpCircle,
   MessageSquarePlus,
-  Pencil,
-  Trash2,
-  FileCode2,
 } from 'lucide-react';
 import type { ChatMessage } from '../core/contracts/layers.js';
 import { MasterAuthClient, type MasterAuthState } from '../core/security/MasterAuthClient.js';
 import { M2MasterGate } from './security/M2MasterGate.js';
-import { DevEnvironmentBus, type DevIntakeItem, type DevIntakeKind } from '../core/builder/DevEnvironmentBus.js';
+import { DevEnvironmentBus, type DevIntakeItem } from '../core/builder/DevEnvironmentBus.js';
 import {
   UnifiedStudioEngine,
   APP_TYPE_LABELS,
@@ -49,6 +45,22 @@ import {
   type StudioExecutionRecord,
   type UnifiedStudioProject,
 } from '../core/builder/UnifiedStudioEngine.js';
+import {
+  EditorWorkspaceStore,
+  inferCategoryFromFilePath,
+  inferLanguageFromFilePath,
+  validateSourceCode,
+  type ProjectEditorWorkspaceState,
+} from '../core/builder/EditorWorkspaceStore.js';
+import {
+  TaskContinuityEngine,
+  type DevelopmentTaskRecord,
+} from '../core/builder/TaskContinuityEngine.js';
+import type { EditorLifecycleContext } from '../core/builder/LifecycleEngine.js';
+import { UnifiedWorkspaceEditor } from './builder/UnifiedWorkspaceEditor.js';
+import { LifecycleAndTasksPanel } from './builder/LifecycleAndTasksPanel.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 export type AppPlatformId =
   | 'web_pwa'
@@ -64,6 +76,10 @@ export interface AppBuilderFile {
   language: string;
   category: 'architecture' | 'module_000' | 'module_feature' | 'environment' | 'source' | 'deploy';
   content: string;
+  version?: number;
+  updatedAt?: number;
+  modifiedBy?: 'user' | 'ai' | 'system';
+  checksum?: string;
 }
 
 export interface AppEnvVariable {
@@ -182,7 +198,7 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
   const [showWorkspace, setShowWorkspace] = useState<boolean>(() =>
     Boolean(UnifiedStudioEngine.getActiveProject())
   );
-  const [activeStage, setActiveStage] = useState<StudioStage>(() => {
+  const [activeStage, setActiveStageState] = useState<StudioStage>(() => {
     const newest = DevEnvironmentBus.getItems()[0];
     if (newest?.taskPackage?.executionMode === 'DEPLOYMENT') return 'deploy';
     if (
@@ -195,6 +211,14 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
       ? 'execute'
       : UnifiedStudioEngine.getActiveProject()?.currentStage || 'execute';
   });
+  const [stageHistory, setStageHistory] = useState<StudioStage[]>([]);
+  const setActiveStage = (nextStage: StudioStage) => {
+    setActiveStageState((cur) => {
+      if (cur === nextStage) return cur;
+      setStageHistory((prev) => [...prev, cur]);
+      return nextStage;
+    });
+  };
 
   // Strict Minimal New App Form (App Name, App Version, App Type ONLY)
   const [newName, setNewName] = useState('');
@@ -207,17 +231,14 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
   const [editPlatform, setEditPlatform] = useState<AppPlatformId>('web_pwa');
   const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
-  // Stage 2 Execution state
-  const [execKind, setExecKind] = useState<DevIntakeKind | 'file'>('cmd');
-  const [execTitle, setExecTitle] = useState('Task');
-  const [execPayload, setExecPayload] = useState('');
-  const [editingFilePath, setEditingFilePath] = useState<string | null>(null);
+  // Stage 2 Shared Editor & Task Continuity state
+  const [editorRevision, setEditorRevision] = useState(0);
+  const [projectTasks, setProjectTasks] = useState<DevelopmentTaskRecord[]>(() =>
+    TaskContinuityEngine.getAllTasks()
+  );
   const [showExecAppEditor, setShowExecAppEditor] = useState(false);
   const [confirmDeleteApp, setConfirmDeleteApp] = useState(false);
-  const [showExecFiles, setShowExecFiles] = useState(false);
-  const [confirmDeleteFilePath, setConfirmDeleteFilePath] = useState<string | null>(null);
   const [stagedItemId, setStagedItemId] = useState<string | null>(null);
-  const [showTechnicalPackage, setShowTechnicalPackage] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
   const fileUploadRef = useRef<HTMLInputElement>(null);
 
@@ -245,6 +266,37 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
 
+  const workspaceState: ProjectEditorWorkspaceState | null = useMemo(() => {
+    if (!activeProject) return null;
+    void editorRevision;
+    return EditorWorkspaceStore.ensureProjectState(activeProject);
+  }, [activeProject, editorRevision]);
+
+  const activeCmdPayload = workspaceState?.cmdState.draftCommand || '';
+  const activeCmdTitle = workspaceState?.cmdState.draftTitle || 'Task';
+
+  const applyIntakeItemToWorkspace = (proj: UnifiedStudioProject, item: DevIntakeItem) => {
+    setStagedItemId(item.id);
+    if (item.kind === 'json') {
+      EditorWorkspaceStore.setJsonDraft(proj, item.content);
+      EditorWorkspaceStore.setActiveMode(proj, 'json');
+    } else if (item.kind === 'code') {
+      const targetPath =
+        item.taskPackage?.affectedModules?.[0] ||
+        EditorWorkspaceStore.ensureProjectState(proj).codeState.selectedFilePath ||
+        'modules/001_domain_features/chat_import.ts';
+      if (!proj.files.some((f) => f.path === targetPath)) {
+        EditorWorkspaceStore.createProjectFile(proj, targetPath, item.content);
+      } else {
+        EditorWorkspaceStore.setCodeDraft(proj, targetPath, item.content);
+      }
+      EditorWorkspaceStore.setActiveMode(proj, 'code');
+    } else {
+      EditorWorkspaceStore.setCmdDraft(proj, item.content, item.title);
+      EditorWorkspaceStore.setActiveMode(proj, 'cmd');
+    }
+  };
+
   useEffect(() => {
     const unsubAuth = masterAuthClient.subscribe(setMasterAuth);
     const unsubEngine = UnifiedStudioEngine.subscribe(() => {
@@ -252,15 +304,18 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
       const cur = UnifiedStudioEngine.getActiveProject();
       setActiveProject(cur);
     });
+    const unsubEditor = EditorWorkspaceStore.subscribe(() => {
+      setEditorRevision((v) => v + 1);
+    });
+    const unsubTasks = TaskContinuityEngine.subscribe(() => {
+      setProjectTasks(TaskContinuityEngine.getAllTasks());
+    });
     const unsubBus = DevEnvironmentBus.subscribe(() => {
       const latest = DevEnvironmentBus.getItems();
       setIntakeItems([...latest]);
-      if (latest.length > 0) {
-        const newest = latest[0];
-        setExecKind(newest.kind);
-        setExecTitle(newest.title);
-        setExecPayload(newest.content);
-        setStagedItemId(newest.id);
+      const curProj = UnifiedStudioEngine.getActiveProject();
+      if (latest.length > 0 && curProj) {
+        applyIntakeItemToWorkspace(curProj, latest[0]);
         setActiveStage('execute');
       }
     });
@@ -268,6 +323,8 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
     return () => {
       unsubAuth();
       unsubEngine();
+      unsubEditor();
+      unsubTasks();
       unsubBus();
     };
   }, [masterAuthClient]);
@@ -287,6 +344,16 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
               lastVerifiedOk: false,
             },
           }));
+          const activeTask = TaskContinuityEngine.getActiveTaskForProject(activeProject.id);
+          if (activeTask) {
+            TaskContinuityEngine.recordTaskActivity(activeTask.taskId, {
+              action: 'Preview Runtime Error',
+              actor: 'system',
+              status: 'blocked',
+              detail: msg,
+              markStepsBlocked: [{ stepId: 'step_test_verify', reason: msg }],
+            });
+          }
         }
       }
     };
@@ -309,57 +376,218 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
     setNextUpdateVersion(bumpSemVer(activeProject.version, 'patch'));
     setSelectedDiagnosticFile(activeProject.files[0]?.path || '');
     setPreviewErrors([]);
-    setEditingFilePath(null);
     setShowExecAppEditor(false);
     setConfirmDeleteApp(false);
-    setConfirmDeleteFilePath(null);
+    EditorWorkspaceStore.ensureProjectState(activeProject);
+    setEditorRevision((v) => v + 1);
   }, [activeProject?.id]);
 
-  // Absorb newly pushed chat intake when studio opens
+  // Absorb newly pushed chat intake when studio opens with an active project
   useEffect(() => {
-    if (intakeItems.length > 0 && !execPayload.trim()) {
-      const newest = intakeItems[0];
-      setExecKind(newest.kind);
-      setExecTitle(newest.title);
-      setExecPayload(newest.content);
-      setStagedItemId(newest.id);
+    if (activeProject && intakeItems.length > 0 && !stagedItemId) {
+      applyIntakeItemToWorkspace(activeProject, intakeItems[0]);
     }
-  }, [intakeItems.length]);
+  }, [activeProject?.id, intakeItems.length]);
 
   useEffect(() => {
-    if (!isOpen || !pendingCodeImport) return;
+    if (!isOpen || !pendingCodeImport || !activeProject) return;
     const detected = DevEnvironmentBus.detectKind(pendingCodeImport.language, pendingCodeImport.code);
-    setExecKind(detected);
-    setExecTitle(`Chat ${detected.toUpperCase()}`);
-    setExecPayload(pendingCodeImport.code);
+    if (detected === 'json') {
+      EditorWorkspaceStore.setJsonDraft(activeProject, pendingCodeImport.code);
+      EditorWorkspaceStore.setActiveMode(activeProject, 'json');
+    } else if (detected === 'code') {
+      const target =
+        EditorWorkspaceStore.ensureProjectState(activeProject).codeState.selectedFilePath ||
+        'modules/001_domain_features/chat_import.ts';
+      EditorWorkspaceStore.setCodeDraft(activeProject, target, pendingCodeImport.code);
+      EditorWorkspaceStore.setActiveMode(activeProject, 'code');
+    } else {
+      EditorWorkspaceStore.setCmdDraft(
+        activeProject,
+        pendingCodeImport.code,
+        `Chat ${detected.toUpperCase()}`
+      );
+      EditorWorkspaceStore.setActiveMode(activeProject, 'cmd');
+    }
     setActiveStage('execute');
     onConsumePendingCodeImport?.();
-  }, [isOpen, pendingCodeImport]);
+  }, [isOpen, pendingCodeImport, activeProject?.id]);
 
   const routingDecision = useMemo(
-    () => classifyTask(execPayload, Boolean(activeProject), execKind),
-    [execPayload, activeProject, execKind]
+    () =>
+      classifyTask(
+        activeCmdPayload,
+        Boolean(activeProject),
+        workspaceState?.activeMode || 'cmd'
+      ),
+    [activeCmdPayload, activeProject, workspaceState?.activeMode]
   );
+
+  const editorLifecycleContext: EditorLifecycleContext = useMemo(() => {
+    if (!activeProject || !workspaceState) return {};
+    const dirty = EditorWorkspaceStore.getDirtySummary(activeProject);
+    let syntaxErrs = 0;
+    for (const f of activeProject.files) {
+      const chk = validateSourceCode(f.path, f.content, f.language);
+      if (!chk.ok) syntaxErrs += chk.diagnostics.length;
+    }
+    return {
+      unsavedCount: dirty.dirtyCount,
+      invalidJson: dirty.jsonInvalid,
+      jsonError: workspaceState.jsonState.validation.error,
+      syntaxErrorCount: syntaxErrs,
+      hasSavedCmdOrCode:
+        workspaceState.cmdState.history.length > 0 ||
+        activeProject.files.some((f) => f.modifiedBy === 'user' || (f.version || 1) > 1),
+    };
+  }, [activeProject, workspaceState]);
 
   const deltaPreview = useMemo(() => {
     if (!activeProject) return null;
     return UnifiedStudioEngine.computeVersionDelta(activeProject);
   }, [activeProject]);
 
-  if (!isOpen && !embeddedAsWorkspace) return null;
+  const builderActive = Boolean(isOpen || embeddedAsWorkspace);
+  const exitBuilderCallback = onGoBackToChat || onClose;
+  const builderBusyGuard = (): ReturnType<NonNullable<Parameters<typeof useHistoryOverlay>[0]['guardCheck']>> => {
+    if (isExecuting || isDeploying || isPackaging) {
+      return {
+        blocked: true,
+        kind: 'transaction',
+        title: 'Build / Deployment In Progress',
+        message:
+          'An active execution, deployment, or packaging operation is running. Stay here until it completes safely.',
+        allowConfirmLeave: false,
+      };
+    }
+    if (showWorkspace && activeProject) {
+      const dirty = EditorWorkspaceStore.getDirtySummary(activeProject);
+      if (dirty.hasUnsavedChanges) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Unsaved Workspace Changes',
+          message: `You have ${dirty.dirtyCount} unsaved edit(s) across your workspace. Your drafts remain persisted locally, or save before leaving.`,
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Leave Studio',
+          allowConfirmLeave: true,
+        };
+      }
+    }
+    if (!showWorkspace && entryMode === 'new_app' && newName.trim().length > 0) {
+      return {
+        blocked: true,
+        kind: 'unsaved',
+        title: 'Discard New App Draft?',
+        message: `App details entered for "${newName.trim()}" have not been created yet.`,
+        stayLabel: 'Keep Editing',
+        leaveLabel: 'Discard Draft',
+        allowConfirmLeave: true,
+      };
+    }
+    return null;
+  };
 
-  const handleBackAction = onGoBackToChat || onClose;
+  // Register root builder workspace + layered subviews/popovers/modals in exact priority order
+  useHistoryOverlay({
+    id: 'drawer_panel:inchat_builder',
+    isOpen: builderActive,
+    tier: 'drawer_panel',
+    label: 'Development Environment',
+    onClose: exitBuilderCallback,
+    guardCheck: builderBusyGuard,
+    dismissOnEscape: false,
+  });
+
+  useHistoryOverlay({
+    id: 'drawer_panel:inchat_builder_stage',
+    isOpen: builderActive && showWorkspace && Boolean(activeProject) && stageHistory.length > 0,
+    tier: 'drawer_panel',
+    label: `Builder Stage · ${activeStage}`,
+    onClose: () => {
+      setStageHistory((prev) => {
+        if (prev.length === 0) return prev;
+        const previousStage = prev[prev.length - 1];
+        setActiveStageState(previousStage);
+        return prev.slice(0, -1);
+      });
+    },
+    dismissOnEscape: false,
+  });
+
+  useHistoryOverlay({
+    id: 'drawer_panel:builder_entry_mode',
+    isOpen: builderActive && (!showWorkspace || !activeProject) && entryMode !== 'choose',
+    tier: 'drawer_panel',
+    label: `Builder · ${entryMode}`,
+    onClose: () => setEntryMode('choose'),
+    guardCheck: () => {
+      if (entryMode === 'new_app' && newName.trim().length > 0) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Discard New App Form?',
+          message: `Discard unsaved new app "${newName.trim()}"?`,
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard & Back',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
+
+  useHistoryOverlay({
+    id: 'popover:builder_app_editor',
+    isOpen: builderActive && showExecAppEditor,
+    tier: 'popover',
+    label: 'Inline App Editor',
+    onClose: () => setShowExecAppEditor(false),
+  });
+
+  useHistoryOverlay({
+    id: 'modal:builder_confirm_delete_app',
+    isOpen: builderActive && confirmDeleteApp,
+    tier: 'modal',
+    label: 'Confirm Delete App',
+    onClose: () => setConfirmDeleteApp(false),
+  });
+
+  useHistoryOverlay({
+    id: 'modal:builder_diagnostics',
+    isOpen: builderActive && isDiagnosticsOpen,
+    tier: 'modal',
+    label: 'Studio Diagnostics',
+    onClose: () => setIsDiagnosticsOpen(false),
+  });
+
+  if (!builderActive) return null;
+
+  const handleBackAction = () => {
+    const handled = BackNavigationManager.getInstance().requestBack();
+    if (!handled) {
+      exitBuilderCallback();
+    }
+  };
   const requiresMasterUnlock = masterAuth.configured && !masterAuth.authorized;
 
   const openProjectAtLatestCheckpoint = (proj: UnifiedStudioProject) => {
     UnifiedStudioEngine.setActiveProjectId(proj.id);
+    TaskContinuityEngine.bindUnassignedTasksToProject(proj);
     setActiveProject(proj);
-    // If a task from chat is waiting, land on Stage 2 (Execution); otherwise resume latest verified stage
+    const st = EditorWorkspaceStore.ensureProjectState(proj);
+    if (intakeItems.length > 0) {
+      applyIntakeItemToWorkspace(proj, intakeItems[0]);
+    }
     const resumeStage = intakeItems.length > 0 ? 'execute' : proj.currentStage || 'execute';
     setActiveStage(resumeStage);
     setShowWorkspace(true);
     setEntryMode('choose');
     setErrorBanner(null);
+    setEditorRevision((v) => v + 1);
+    if (st.conflicts.length > 0) {
+      setNoticeBanner(`${st.conflicts.length} conflict(s) await resolution in Stage 2.`);
+    }
   };
 
   const handleCreateNewApp = (e: React.FormEvent) => {
@@ -378,6 +606,11 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
       version: newVersion.trim(),
       platform: newPlatform,
     });
+    TaskContinuityEngine.bindUnassignedTasksToProject(created);
+    EditorWorkspaceStore.ensureProjectState(created);
+    if (intakeItems.length > 0) {
+      applyIntakeItemToWorkspace(created, intakeItems[0]);
+    }
     setNewName('');
     setNewVersion('0.1.0');
     setActiveProject(created);
@@ -395,7 +628,6 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
       return;
     }
     if (projects.length === 1) {
-      // C: If only ONE existing project is available, automatically select & open after confirmation
       setEntryMode('existing_confirm');
       return;
     }
@@ -436,14 +668,27 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
   const handleUploadLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || !activeProject) return;
     try {
       const text = await file.text();
       const lower = file.name.toLowerCase();
-      setExecKind(lower.endsWith('.json') ? 'json' : lower.includes('cmd') ? 'cmd' : 'code');
-      setExecTitle(file.name);
-      setExecPayload(text);
+      if (lower.endsWith('.json')) {
+        EditorWorkspaceStore.setJsonDraft(activeProject, text);
+        EditorWorkspaceStore.setActiveMode(activeProject, 'json');
+      } else if (lower.endsWith('.cmd') || lower.endsWith('.md')) {
+        EditorWorkspaceStore.setCmdDraft(activeProject, text, file.name);
+        EditorWorkspaceStore.setActiveMode(activeProject, 'cmd');
+      } else {
+        const targetPath = `modules/001_domain_features/${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        if (activeProject.files.some((f) => f.path === targetPath)) {
+          EditorWorkspaceStore.setCodeDraft(activeProject, targetPath, text);
+        } else {
+          EditorWorkspaceStore.createProjectFile(activeProject, targetPath, text);
+        }
+        EditorWorkspaceStore.setActiveMode(activeProject, 'code');
+      }
       setErrorBanner(null);
+      setNoticeBanner(`Loaded ${file.name} into workspace buffer.`);
     } catch {
       setErrorBanner('Unable to read selected file.');
     }
@@ -454,12 +699,17 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
       DevEnvironmentBus.removeItem(stagedItemId);
       setStagedItemId(null);
     }
-    if (activeProject && execPayload.trim()) {
+    if (activeProject && activeCmdPayload.trim()) {
+      EditorWorkspaceStore.recordCmdExecutionStatus(activeProject, {
+        command: activeCmdPayload,
+        title: activeCmdTitle,
+        status: 'cancelled',
+      });
       const cancelledRec: StudioExecutionRecord = {
         id: `exec_${Date.now().toString(36)}`,
         taskCategory: routingDecision.category,
-        kind: execKind,
-        title: execTitle || 'Cancelled Task',
+        kind: 'cmd',
+        title: activeCmdTitle || 'Cancelled Task',
         summary: routingDecision.summary,
         timestamp: Date.now(),
         status: 'cancelled',
@@ -470,10 +720,59 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
         executionHistory: [cancelledRec, ...cur.executionHistory].slice(0, 30),
       }));
     }
-    setExecPayload('');
-    setExecTitle('Task');
-    setEditingFilePath(null);
-    setNoticeBanner('Task execution cancelled.');
+    setNoticeBanner('CMD execution cancelled (draft preserved in history).');
+  };
+
+  const handlePromoteManualTask = () => {
+    if (!activeProject || !workspaceState) return;
+    const mode = workspaceState.activeMode;
+    const dirty = EditorWorkspaceStore.getDirtySummary(activeProject);
+    const activeFile = workspaceState.codeState.selectedFilePath;
+    const associatedFiles = Array.from(
+      new Set([
+        ...dirty.dirtyCodePaths,
+        ...(activeFile ? [activeFile] : []),
+        ...(dirty.jsonDirty ? [workspaceState.jsonState.selectedJsonPath] : []),
+      ])
+    ).filter(Boolean);
+
+    const instruction =
+      mode === 'cmd'
+        ? workspaceState.cmdState.draftCommand
+        : mode === 'json'
+        ? workspaceState.jsonState.draftText
+        : activeFile
+        ? EditorWorkspaceStore.getCodeEditorContent(activeProject, activeFile)
+        : `Workspace files (${activeProject.files.length})`;
+
+    const title =
+      mode === 'cmd'
+        ? workspaceState.cmdState.draftTitle || 'Manual CMD Work'
+        : mode === 'json'
+        ? `Update ${workspaceState.jsonState.selectedJsonPath}`
+        : activeFile
+        ? `Manual Edit: ${activeFile}`
+        : `Workspace Task (${activeProject.name})`;
+
+    const { task, deduplicated } = TaskContinuityEngine.registerManualTask({
+      project: activeProject,
+      title,
+      objective: `Continue ${mode.toUpperCase()} edits for ${activeProject.name}.`,
+      mode,
+      instruction,
+      associatedFiles,
+      draftSnapshot: {
+        activeMode: mode,
+        cmdDraft: workspaceState.cmdState.draftCommand,
+        jsonPath: workspaceState.jsonState.selectedJsonPath,
+        codePath: activeFile || undefined,
+      },
+    });
+    setNoticeBanner(
+      deduplicated
+        ? `Updated persistent manual task "${task.title}" (${task.lifecycleStage}).`
+        : `Tracked "${task.title}" at lifecycle stage ${task.lifecycleStage}.`
+    );
   };
 
   const handleSaveExecAppEdit = (e: React.FormEvent) => {
@@ -517,9 +816,6 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
       DevEnvironmentBus.removeItem(stagedItemId);
       setStagedItemId(null);
     }
-    setExecPayload('');
-    setExecTitle('Task');
-    setEditingFilePath(null);
     setConfirmDeleteApp(false);
     setShowExecAppEditor(false);
 
@@ -530,192 +826,48 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
     setNoticeBanner(`Deleted ${deletedName}.`);
   };
 
-  const handleEditProjectFile = (file: AppBuilderFile) => {
-    setErrorBanner(null);
-    setEditingFilePath(file.path);
-    setExecTitle(file.path);
-    setExecKind(file.path.toLowerCase().endsWith('.json') ? 'json' : 'code');
-    setExecPayload(file.content);
-    setShowExecFiles(false);
-    setNoticeBanner(`Editing ${file.path} — modify below and tap EXECUTE to save.`);
-  };
-
-  const handleDeleteProjectFile = (filePath: string) => {
-    if (!activeProject) return;
-    const remainingFiles = activeProject.files.filter((f) => f.path !== filePath);
-    const delRec: StudioExecutionRecord = {
-      id: `exec_${Date.now().toString(36)}`,
-      taskCategory: 'ARCHITECTURE_CHANGE',
-      kind: 'file',
-      title: `Deleted ${filePath}`,
-      summary: `Removed ${filePath} from project`,
-      timestamp: Date.now(),
-      status: 'executed',
-      filesChanged: [filePath],
-    };
-    const updated = UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
-      ...cur,
-      files: remainingFiles,
-      executionHistory: [delRec, ...cur.executionHistory].slice(0, 30),
-    }));
-    if (updated) {
-      UnifiedStudioEngine.recordCheckpoint(updated.id, {
-        stage: 'execute',
-        taskSummary: `Deleted file ${filePath}`,
-        version: updated.version,
-        filesCount: updated.files.length,
-        verified: true,
-        nextRecommendedStep: 'Continue editing or verify Preview.',
-      });
-    }
-    if (editingFilePath === filePath) {
-      setEditingFilePath(null);
-      setExecPayload('');
-      setExecTitle('Task');
-    }
-    setConfirmDeleteFilePath(null);
-    setNoticeBanner(`Deleted ${filePath}.`);
-  };
-
   const handleExecuteTask = async () => {
     setErrorBanner(null);
     setNoticeBanner(null);
 
-    if (!activeProject) {
+    if (!activeProject || !workspaceState) {
       setShowWorkspace(false);
       setEntryMode('choose');
       setErrorBanner('Select Existing App or create a New App first.');
       return;
     }
 
-    const payload = execPayload.trim();
+    const payload = workspaceState.cmdState.draftCommand.trim();
     if (!payload) {
-      setErrorBanner('Provide a CMD instruction, JSON file, code snippet, or push a task from Chat.');
+      setErrorBanner('Enter a CMD instruction or push a task from Chat.');
       return;
     }
 
-    if (execKind === 'json') {
-      try {
-        const parsed = JSON.parse(payload) as Record<string, unknown>;
-        const pretty = JSON.stringify(parsed, null, 2);
-        const filePath = 'modules/001_domain_features/config_applied.json';
-        const nextFiles: AppBuilderFile[] = [
-          ...activeProject.files.filter((f) => f.path !== filePath),
-          { path: filePath, language: 'json', category: 'module_feature', content: pretty },
-        ];
-        const previewHtml =
-          typeof parsed.previewHtml === 'string' && /<html|<body/i.test(parsed.previewHtml)
-            ? parsed.previewHtml
-            : activeProject.previewHtml;
-
-        const execRec: StudioExecutionRecord = {
-          id: `exec_${Date.now().toString(36)}`,
-          taskCategory: routingDecision.category,
-          kind: 'json',
-          title: execTitle,
-          summary: routingDecision.summary,
-          timestamp: Date.now(),
-          status: 'executed',
-          filesChanged: [filePath],
-        };
-        const updated = UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
-          ...cur,
-          files: nextFiles,
-          previewHtml,
-          executionHistory: [execRec, ...cur.executionHistory].slice(0, 30),
-        }));
-        if (updated) {
-          UnifiedStudioEngine.recordCheckpoint(updated.id, {
-            stage: 'preview',
-            taskSummary: `Executed JSON (${execTitle})`,
-            version: updated.version,
-            filesCount: updated.files.length,
-            verified: true,
-            nextRecommendedStep: 'Inspect result in Preview.',
-          });
-        }
-        if (stagedItemId) {
-          DevEnvironmentBus.removeItem(stagedItemId);
-          setStagedItemId(null);
-        }
-        setPreviewKey((k) => k + 1);
-        setActiveStage('preview');
-        setNoticeBanner('Executed JSON configuration.');
-      } catch (err) {
-        setErrorBanner(
-          `Invalid JSON syntax: ${err instanceof Error ? err.message : 'Unable to parse JSON.'}`
-        );
-      }
-      return;
-    }
-
-    if (execKind === 'code' || execKind === 'file') {
-      const isHtml = /<!doctype html|<html|<body|<script/i.test(payload);
-      const targetPath = editingFilePath
-        ? editingFilePath
-        : isHtml
-        ? 'index.html'
-        : execTitle.includes('.')
-        ? execTitle.replace(/[^a-zA-Z0-9._/-]/g, '_')
-        : 'modules/001_domain_features/executed_module.ts';
-
-      const existingFile = activeProject.files.find((f) => f.path === targetPath);
-      const nextFiles: AppBuilderFile[] = [
-        ...activeProject.files.filter((f) => f.path !== targetPath),
-        {
-          path: targetPath,
-          language: existingFile?.language || (isHtml ? 'html' : 'typescript'),
-          category: existingFile?.category || 'module_feature',
-          content: payload,
-        },
-      ];
-
-      const nextPreviewHtml = isHtml || targetPath === 'index.html' ? payload : activeProject.previewHtml;
-      const codeRec: StudioExecutionRecord = {
-        id: `exec_${Date.now().toString(36)}`,
-        taskCategory: routingDecision.category,
-        kind: execKind,
-        title: execTitle,
-        summary: routingDecision.summary,
-        timestamp: Date.now(),
-        status: 'executed',
-        filesChanged: [targetPath],
-      };
-      const updated = UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
-        ...cur,
-        files: nextFiles,
-        previewHtml: nextPreviewHtml,
-        executionHistory: [codeRec, ...cur.executionHistory].slice(0, 30),
-      }));
-      if (updated) {
-        UnifiedStudioEngine.recordCheckpoint(updated.id, {
-          stage: 'preview',
-          taskSummary: editingFilePath ? `Edited ${targetPath}` : `Executed ${execTitle}`,
-          version: updated.version,
-          filesCount: updated.files.length,
-          verified: true,
-          nextRecommendedStep: 'Verify visual output in Preview.',
-        });
-      }
-      if (stagedItemId) {
-        DevEnvironmentBus.removeItem(stagedItemId);
-        setStagedItemId(null);
-      }
-      setEditingFilePath(null);
-      setPreviewKey((k) => k + 1);
-      setActiveStage('preview');
-      setNoticeBanner(existingFile ? `Updated ${targetPath}.` : 'Code applied cleanly.');
-      return;
-    }
-
-    // CMD / Chat Plan execution through /api/builder/generate
     if (requiresMasterUnlock) {
       setErrorBanner('Master unlock is required to execute server generation.');
       return;
     }
 
+    const activeTask = TaskContinuityEngine.getActiveTaskForProject(activeProject.id);
+    EditorWorkspaceStore.recordCmdExecutionStatus(activeProject, {
+      command: payload,
+      title: activeCmdTitle,
+      status: 'running',
+      linkedTaskId: activeTask?.taskId,
+    });
+
     setIsExecuting(true);
     try {
+      const dirty = EditorWorkspaceStore.getDirtySummary(activeProject);
+      const preservePaths = Array.from(
+        new Set([
+          ...dirty.dirtyCodePaths,
+          ...activeProject.files
+            .filter((f) => f.modifiedBy === 'user' || (f.version || 1) > 1)
+            .map((f) => f.path),
+        ])
+      );
+
       const res = await fetch('/api/builder/generate', {
         method: 'POST',
         headers: {
@@ -726,17 +878,26 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
           appName: activeProject.name,
           platform: activeProject.platform,
           instructions: payload,
+          existingFilePaths: activeProject.files.map((f) => f.path),
+          preservePaths,
           masterConfirmed: true,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.success || !data.project) {
         const errMsg = data.error || 'Execution failed.';
+        EditorWorkspaceStore.recordCmdExecutionStatus(activeProject, {
+          command: payload,
+          title: activeCmdTitle,
+          status: 'failed',
+          linkedTaskId: activeTask?.taskId,
+          error: errMsg,
+        });
         const failRec: StudioExecutionRecord = {
           id: `exec_${Date.now().toString(36)}`,
           taskCategory: routingDecision.category,
-          kind: execKind,
-          title: execTitle,
+          kind: 'cmd',
+          title: activeCmdTitle,
           summary: routingDecision.summary,
           timestamp: Date.now(),
           status: 'failed',
@@ -747,32 +908,46 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
           ...cur,
           executionHistory: [failRec, ...cur.executionHistory].slice(0, 30),
         }));
+        if (activeTask) {
+          TaskContinuityEngine.recordTaskActivity(activeTask.taskId, {
+            action: 'CMD Execution Failed',
+            actor: 'system',
+            status: 'failed',
+            detail: errMsg,
+            markStepsBlocked: [{ stepId: 'step_develop_apply', reason: errMsg }],
+          });
+        }
         setErrorBanner(errMsg);
         return;
       }
 
       const generated = data.project as AppBuilderProject;
-      const mergedMap = new Map<string, AppBuilderFile>(
-        activeProject.files.map((f) => [f.path, f])
+      const safeMerge = EditorWorkspaceStore.mergeAiGeneratedFilesSafe(
+        activeProject,
+        generated.files.map((gf) => ({
+          ...gf,
+          language: gf.language || inferLanguageFromFilePath(gf.path),
+          category: gf.category || inferCategoryFromFilePath(gf.path),
+        }))
       );
-      const changedPaths: string[] = [];
-      for (const gf of generated.files) {
-        const prev = mergedMap.get(gf.path);
-        if (!prev || prev.content !== gf.content) {
-          changedPaths.push(gf.path);
-        }
-        mergedMap.set(gf.path, gf);
-      }
+
+      EditorWorkspaceStore.recordCmdExecutionStatus(activeProject, {
+        command: payload,
+        title: activeCmdTitle,
+        status: 'executed',
+        linkedTaskId: activeTask?.taskId,
+        filesAffected: safeMerge.appliedPaths,
+      });
 
       const okRec: StudioExecutionRecord = {
         id: `exec_${Date.now().toString(36)}`,
         taskCategory: routingDecision.category,
-        kind: execKind,
-        title: execTitle,
+        kind: 'cmd',
+        title: activeCmdTitle,
         summary: routingDecision.summary,
         timestamp: Date.now(),
         status: 'executed',
-        filesChanged: changedPaths,
+        filesChanged: safeMerge.appliedPaths,
       };
       const updated = UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
         ...cur,
@@ -782,15 +957,19 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
         developingArchitecture: generated.developingArchitecture || cur.developingArchitecture,
         module000Summary: generated.module000Summary || cur.module000Summary,
         envVariables: generated.envVariables?.length ? generated.envVariables : cur.envVariables,
-        files: Array.from(mergedMap.values()),
+        files: safeMerge.mergedFiles,
         previewHtml: generated.previewHtml || cur.previewHtml,
         requirements: Array.from(new Set([...cur.requirements, routingDecision.summary])).slice(-15),
-        decisions: Array.from(new Set([...cur.decisions, `${routingDecision.label}: ${execTitle}`])).slice(-20),
-        commands: Array.from(new Set([...cur.commands, execTitle])).slice(-20),
-        pendingWork: (cur.pendingWork || []).filter((w) => w !== execTitle),
-        completedWork: Array.from(new Set([...(cur.completedWork || []), execTitle])).slice(-30),
+        decisions: Array.from(new Set([...cur.decisions, `${routingDecision.label}: ${activeCmdTitle}`])).slice(-20),
+        commands: Array.from(new Set([...cur.commands, activeCmdTitle])).slice(-30),
+        pendingWork: (cur.pendingWork || []).filter((w) => w !== activeCmdTitle),
+        completedWork: Array.from(new Set([...(cur.completedWork || []), activeCmdTitle])).slice(-30),
         currentTask: cur.currentTask
-          ? { ...cur.currentTask, status: 'completed', updatedAt: Date.now() }
+          ? {
+              ...cur.currentTask,
+              status: safeMerge.conflicts.length > 0 ? 'paused' : 'completed',
+              updatedAt: Date.now(),
+            }
           : undefined,
         executionHistory: [okRec, ...cur.executionHistory].slice(0, 30),
       }));
@@ -806,15 +985,49 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
         });
       }
 
+      if (activeTask) {
+        TaskContinuityEngine.recordTaskActivity(activeTask.taskId, {
+          action: 'CMD Executed',
+          actor: 'ai',
+          status: 'ok',
+          detail: `Applied ${safeMerge.appliedPaths.length} file(s)${
+            safeMerge.conflicts.length > 0
+              ? `; preserved ${safeMerge.conflicts.length} manual edit conflict(s)`
+              : ''
+          }.`,
+          lifecycleStage: 'INTEGRATE',
+          fileChanges: safeMerge.appliedPaths.map((p) => ({
+            path: p,
+            changeType: 'updated',
+            summary: 'Updated from CMD execution',
+            timestamp: Date.now(),
+          })),
+          markStepsCompleted: ['step_plan_scope', 'step_develop_apply', 'step_integrate_sync'],
+        });
+      }
+
       if (stagedItemId) {
         DevEnvironmentBus.removeItem(stagedItemId);
         setStagedItemId(null);
       }
       setPreviewKey((k) => k + 1);
-      setActiveStage('preview');
-      setNoticeBanner('Task executed and checkpoint saved.');
+      if (safeMerge.conflicts.length > 0) {
+        setNoticeBanner(
+          `Executed CMD, and protected ${safeMerge.conflicts.length} manual file(s) for your review.`
+        );
+      } else {
+        setActiveStage('preview');
+        setNoticeBanner('Task executed and checkpoint saved.');
+      }
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : 'Network error during execution.');
+      const msg = err instanceof Error ? err.message : 'Network error during execution.';
+      EditorWorkspaceStore.recordCmdExecutionStatus(activeProject, {
+        command: payload,
+        title: activeCmdTitle,
+        status: 'failed',
+        error: msg,
+      });
+      setErrorBanner(msg);
     } finally {
       setIsExecuting(false);
     }
@@ -872,6 +1085,16 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
             verificationMessage: msg,
           },
         }));
+        const deployTask = TaskContinuityEngine.getActiveTaskForProject(activeProject.id);
+        if (deployTask) {
+          TaskContinuityEngine.recordTaskActivity(deployTask.taskId, {
+            action: 'Deploy Verification Failed',
+            actor: 'system',
+            status: 'blocked',
+            detail: msg,
+            markStepsBlocked: [{ stepId: 'step_deploy_probe', reason: msg }],
+          });
+        }
         setErrorBanner(msg);
         return;
       }
@@ -933,6 +1156,20 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
           nextRecommendedStep: trulyVerified
             ? 'Proceed to Finalize to export packages.'
             : 'Resolve endpoint reachability or HTTPS requirement.',
+        });
+      }
+
+      const deployTask = TaskContinuityEngine.getActiveTaskForProject(activeProject.id);
+      if (deployTask) {
+        TaskContinuityEngine.recordTaskActivity(deployTask.taskId, {
+          action: trulyVerified ? 'Deployment Verified Ready' : 'Deploy Configuration Bound (Probe Incomplete)',
+          actor: 'system',
+          status: trulyVerified ? 'ok' : 'blocked',
+          detail: verifyData.message || 'Deployment probe checked.',
+          lifecycleStage: trulyVerified ? 'VERIFY' : 'DEPLOY',
+          ...(trulyVerified
+            ? { markStepsCompleted: ['step_deploy_probe'] }
+            : { markStepsBlocked: [{ stepId: 'step_deploy_probe', reason: verifyData.message || 'Endpoint verification failed' }] }),
         });
       }
 
@@ -1023,6 +1260,17 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
           verified: true,
           nextRecommendedStep: 'Ready for installation or M2 Master tracking.',
         });
+        const finalizeTask = TaskContinuityEngine.getActiveTaskForProject(updated.id);
+        if (finalizeTask) {
+          TaskContinuityEngine.recordTaskActivity(finalizeTask.taskId, {
+            action: 'Exported Installable Backup Package',
+            actor: 'user',
+            status: 'ok',
+            detail: filename,
+            lifecycleStage: 'PACKAGE',
+            markStepsCompleted: ['step_package_release'],
+          });
+        }
       }
       setNoticeBanner(`Downloaded Backup / Installable Package: ${filename}`);
     } catch (err) {
@@ -1140,6 +1388,17 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
           verified: true,
           nextRecommendedStep: 'Track release in M2 Master.',
         });
+        const updateTask = TaskContinuityEngine.getActiveTaskForProject(updated.id);
+        if (updateTask) {
+          TaskContinuityEngine.recordTaskActivity(updateTask.taskId, {
+            action: `Exported Update Package v${nextUpdateVersion.trim()}`,
+            actor: 'user',
+            status: 'ok',
+            detail: filename,
+            lifecycleStage: 'PACKAGE',
+            markStepsCompleted: ['step_package_release'],
+          });
+        }
         setNextUpdateVersion(bumpSemVer(updated.version, 'patch'));
       }
       setNoticeBanner(`Downloaded Update Package: ${filename}`);
@@ -1296,6 +1555,28 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
 
       {/* Main Content Body */}
       <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+        {!isShowingEntryGate && activeProject && (
+          <div className="max-w-4xl mx-auto mb-4">
+            <LifecycleAndTasksPanel
+              project={activeProject}
+              tasks={projectTasks.filter(
+                (t) => t.projectId === activeProject.id || t.projectId === null
+              )}
+              editorLifecycleContext={editorLifecycleContext}
+              onSelectStudioStage={(stage) => {
+                setActiveStage(stage);
+                setErrorBanner(null);
+              }}
+              onSyncTaskToChat={
+                onPostSummaryToChat
+                  ? (summaryText) => onPostSummaryToChat(summaryText)
+                  : undefined
+              }
+              onNotice={(msg) => setNoticeBanner(msg)}
+              onError={(msg) => setErrorBanner(msg)}
+            />
+          </div>
+        )}
         {/* ============================================================
             ENTRY GATE — PROJECT SELECTION & STRICT MINIMAL NEW APP FORM
            ============================================================ */}
@@ -1575,10 +1856,10 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
         )}
 
         {/* ============================================================
-            STAGE 2 — EXECUTION (CMD · JSON · Code · Files · Push From Chat)
+            STAGE 2 — UNIFIED PERSISTENT WORKSPACE (CMD · JSON · Code · File)
            ============================================================ */}
-        {!isShowingEntryGate && activeProject && activeStage === 'execute' && (
-          <div className="max-w-3xl mx-auto space-y-4">
+        {!isShowingEntryGate && activeProject && workspaceState && activeStage === 'execute' && (
+          <div className="max-w-4xl mx-auto space-y-4">
             {requiresMasterUnlock && (
               <M2MasterGate
                 compact
@@ -1587,380 +1868,147 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
               />
             )}
 
-            {intakeItems.length > 0 && (
-              <div className="p-3.5 rounded-xl border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold truncate">
-                    Pushed from {intakeItems[0].sourceChatTitle}: {intakeItems[0].title}
-                  </div>
-                </div>
-                {intakeItems.length > 1 && (
-                  <select
-                    aria-label="Select pushed item"
-                    value={stagedItemId || intakeItems[0].id}
-                    onChange={(e) => {
-                      const found = intakeItems.find((i) => i.id === e.target.value);
-                      if (found) {
-                        setStagedItemId(found.id);
-                        setExecKind(found.kind);
-                        setExecTitle(found.title);
-                        setExecPayload(found.content);
-                      }
-                    }}
-                    className="px-2.5 py-1 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-[#f7f9fc] dark:bg-[#111722] text-xs font-medium max-w-[180px]"
+            {/* Inline Delete App Confirmation inside Execution Stage */}
+            {confirmDeleteApp && (
+              <div className="p-3.5 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-rose-900 dark:text-rose-200">
+                  Delete &ldquo;{activeProject.name}&rdquo; (v{activeProject.version}) permanently?
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteApp(false)}
+                    className="px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] font-semibold cursor-pointer"
                   >
-                    {intakeItems.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.title}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-confirm-delete-app"
+                    onClick={handleDeleteCurrentApp}
+                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+                  >
+                    Confirm Delete
+                  </button>
+                </div>
               </div>
             )}
 
-            <div className="p-5 rounded-xl border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1 p-1 rounded-lg bg-[#eef2f8] dark:bg-[#111722]">
-                  {(
-                    [
-                      ['cmd', 'CMD'],
-                      ['json', 'JSON'],
-                      ['code', 'Code'],
-                      ['file', 'File'],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setExecKind(id)}
-                      className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
-                        execKind === id || (execKind === 'chat_plan' && id === 'cmd')
-                          ? 'bg-white dark:bg-[#243044] text-stone-950 dark:text-white shadow-xs'
-                          : 'text-stone-600 dark:text-stone-400'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <input
-                    ref={fileUploadRef}
-                    type="file"
-                    accept=".json,.txt,.md,.cmd,.html,.ts,.tsx,.js,.py,.kt,.dart,.swift"
-                    onChange={handleUploadLocalFile}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileUploadRef.current?.click()}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#f2f6fb] dark:hover:bg-[#232f44] cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Load File</span>
-                  </button>
-                  <button
-                    type="button"
-                    id="btn-exec-toggle-files"
-                    onClick={() => {
-                      setShowExecFiles((v) => !v);
-                      setShowExecAppEditor(false);
-                      setConfirmDeleteApp(false);
-                    }}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                      showExecFiles
-                        ? 'border-stone-950 dark:border-white bg-stone-950 text-white dark:bg-white dark:text-stone-950'
-                        : 'border-[#bfd0e6] dark:border-[#2a384d] hover:bg-[#f2f6fb] dark:hover:bg-[#232f44]'
-                    }`}
-                  >
-                    <FileCode2 className="w-3.5 h-3.5" />
-                    <span>Files ({activeProject.files.length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    id="btn-exec-edit-app"
-                    onClick={() => {
-                      setShowExecAppEditor((v) => !v);
-                      setShowExecFiles(false);
-                      setConfirmDeleteApp(false);
-                    }}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                      showExecAppEditor
-                        ? 'border-stone-950 dark:border-white bg-stone-950 text-white dark:bg-white dark:text-stone-950'
-                        : 'border-[#bfd0e6] dark:border-[#2a384d] hover:bg-[#f2f6fb] dark:hover:bg-[#232f44]'
-                    }`}
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    <span>Edit App</span>
-                  </button>
-                  <button
-                    type="button"
-                    id="btn-exec-delete-app"
-                    onClick={() => {
-                      setConfirmDeleteApp((v) => !v);
-                      setShowExecAppEditor(false);
-                      setShowExecFiles(false);
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete App</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Inline Delete App Confirmation inside Execution Stage */}
-              {confirmDeleteApp && (
-                <div className="p-3.5 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-rose-900 dark:text-rose-200">
-                    Delete &ldquo;{activeProject.name}&rdquo; (v{activeProject.version}) permanently?
-                  </span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteApp(false)}
-                      className="px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] font-semibold cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      id="btn-confirm-delete-app"
-                      onClick={handleDeleteCurrentApp}
-                      className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
-                    >
-                      Confirm Delete
-                    </button>
+            {/* Inline Edit App Form inside Execution Stage */}
+            {showExecAppEditor && (
+              <form
+                onSubmit={handleSaveExecAppEdit}
+                className="p-4 rounded-xl border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] space-y-3 text-xs"
+              >
+                <div className="font-bold text-stone-900 dark:text-white">Edit App</div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block font-semibold mb-1">App Name</label>
+                    <input
+                      id="input-exec-edit-app-name"
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-[#f7f9fc] dark:bg-[#111722] text-xs font-medium"
+                    />
                   </div>
-                </div>
-              )}
-
-              {/* Inline Edit App Form inside Execution Stage */}
-              {showExecAppEditor && (
-                <form
-                  onSubmit={handleSaveExecAppEdit}
-                  className="p-3.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-[#f7f9fc] dark:bg-[#111722] space-y-3 text-xs"
-                >
-                  <div className="font-bold text-stone-900 dark:text-white">Edit App</div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <div>
-                      <label className="block font-semibold mb-1">App Name</label>
-                      <input
-                        id="input-exec-edit-app-name"
-                        type="text"
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] text-xs font-medium"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold mb-1">App Version</label>
-                      <input
-                        id="input-exec-edit-app-version"
-                        type="text"
-                        value={editVersion}
-                        onChange={(e) => setEditVersion(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] text-xs font-mono tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-semibold mb-1">App Type</label>
-                      <select
-                        id="select-exec-edit-app-type"
-                        value={editPlatform}
-                        onChange={(e) => setEditPlatform(e.target.value as AppPlatformId)}
-                        className="w-full px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] text-xs font-medium"
-                      >
-                        {Object.entries(APP_TYPE_LABELS).map(([id, label]) => (
-                          <option key={id} value={id}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                  <div>
+                    <label className="block font-semibold mb-1">App Version</label>
+                    <input
+                      id="input-exec-edit-app-version"
+                      type="text"
+                      value={editVersion}
+                      onChange={(e) => setEditVersion(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-[#f7f9fc] dark:bg-[#111722] text-xs font-mono tabular-nums"
+                    />
                   </div>
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowExecAppEditor(false)}
-                      className="px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] font-semibold cursor-pointer"
+                  <div>
+                    <label className="block font-semibold mb-1">App Type</label>
+                    <select
+                      id="select-exec-edit-app-type"
+                      value={editPlatform}
+                      onChange={(e) => setEditPlatform(e.target.value as AppPlatformId)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-[#f7f9fc] dark:bg-[#111722] text-xs font-medium"
                     >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      id="btn-exec-save-app-edit"
-                      className="px-3.5 py-1.5 rounded-lg bg-stone-950 dark:bg-white text-white dark:text-stone-950 font-semibold cursor-pointer"
-                    >
-                      Save Changes
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {/* Built App Files List (Edit / Delete individual files) inside Execution Stage */}
-              {showExecFiles && (
-                <div className="p-3.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-[#f7f9fc] dark:bg-[#111722] space-y-2 text-xs">
-                  <div className="font-bold text-stone-900 dark:text-white">
-                    App Files ({activeProject.files.length})
-                  </div>
-                  {activeProject.files.length === 0 ? (
-                    <div className="text-stone-500 italic">No files created yet.</div>
-                  ) : (
-                    <div className="divide-y divide-[#d6e1f0] dark:divide-[#263449] max-h-48 overflow-auto border border-[#d6e1f0] dark:border-[#263449] rounded-lg bg-white dark:bg-[#1a2230]">
-                      {activeProject.files.map((f) => (
-                        <div key={f.path} className="px-3 py-2 flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] truncate">{f.path}</span>
-                          {confirmDeleteFilePath === f.path ? (
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteFilePath(null)}
-                                className="px-2 py-1 rounded border border-[#bfd0e6] dark:border-[#2a384d] text-[11px] font-semibold cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteProjectFile(f.path)}
-                                className="px-2 py-1 rounded bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
-                              >
-                                Confirm
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => handleEditProjectFile(f)}
-                                className="px-2 py-1 rounded border border-[#bfd0e6] dark:border-[#2a384d] hover:bg-[#eef2f8] dark:hover:bg-[#232f44] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Pencil className="w-3 h-3" />
-                                <span>Edit</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteFilePath(f.path)}
-                                className="px-2 py-1 rounded border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                      {Object.entries(APP_TYPE_LABELS).map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
                       ))}
-                    </div>
-                  )}
+                    </select>
+                  </div>
                 </div>
-              )}
-
-              {editingFilePath && (
-                <div className="px-3 py-1.5 rounded-lg bg-[#e8eff8] dark:bg-[#192334] border border-[#bfd0e6] dark:border-[#2e3e57] text-xs flex items-center justify-between gap-2">
-                  <span className="font-mono truncate">Editing: {editingFilePath}</span>
+                <div className="flex justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingFilePath(null);
-                      setExecPayload('');
-                      setExecTitle('Task');
-                    }}
-                    className="text-[11px] font-semibold hover:underline cursor-pointer shrink-0"
+                    onClick={() => setShowExecAppEditor(false)}
+                    className="px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] font-semibold cursor-pointer"
                   >
-                    Clear
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    id="btn-exec-save-app-edit"
+                    className="px-3.5 py-1.5 rounded-lg bg-stone-950 dark:bg-white text-white dark:text-stone-950 font-semibold cursor-pointer"
+                  >
+                    Save Changes
                   </button>
                 </div>
-              )}
+              </form>
+            )}
 
-              <textarea
-                id="textarea-dev-exec-payload"
-                rows={8}
-                spellCheck={false}
-                value={execPayload}
-                onChange={(e) => setExecPayload(e.target.value)}
-                placeholder="Paste CMD instruction, JSON, or Code — or push directly from Chat."
-                className="w-full rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-stone-950 text-stone-100 font-mono text-xs p-3 leading-relaxed focus:outline-hidden resize-y"
-              />
-
-              {/* Concise Task Summary & Single-Decision Confirmation Bar */}
-              {(execPayload.trim().length > 0 || intakeItems[0]?.taskPackage) && (() => {
+            <UnifiedWorkspaceEditor
+              project={activeProject}
+              workspaceState={workspaceState}
+              intakeItems={intakeItems}
+              stagedItemId={stagedItemId}
+              onSelectStagedItem={(item) => applyIntakeItemToWorkspace(activeProject, item)}
+              onExecuteCmdOrPlan={handleExecuteTask}
+              onCancelStaged={handleCancelStagedExecution}
+              isExecuting={isExecuting}
+              onUploadLocalFile={handleUploadLocalFile}
+              fileUploadRef={fileUploadRef}
+              showExecAppEditor={showExecAppEditor}
+              onToggleExecAppEditor={() => {
+                setShowExecAppEditor((v) => !v);
+                setConfirmDeleteApp(false);
+              }}
+              confirmDeleteApp={confirmDeleteApp}
+              onToggleConfirmDeleteApp={() => {
+                setConfirmDeleteApp((v) => !v);
+                setShowExecAppEditor(false);
+              }}
+              onPromoteManualTask={handlePromoteManualTask}
+              onNotice={(msg) => {
+                setErrorBanner(null);
+                setNoticeBanner(msg);
+              }}
+              onError={(msg) => setErrorBanner(msg)}
+              routingSummary={(() => {
                 const activePkg =
                   intakeItems.find((it) => it.id === stagedItemId)?.taskPackage ||
                   intakeItems[0]?.taskPackage;
-                return (
-                  <div className="p-3.5 rounded-lg border border-[#d6e1f0] dark:border-[#263449] bg-[#f7f9fc] dark:bg-[#111722] space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-stone-900 dark:text-white">
-                        {activePkg ? `${activePkg.taskTitle} (${activePkg.executionMode.replace(/_/g, ' ')})` : routingDecision.label}
-                      </span>
-                      <span className="text-stone-500 dark:text-stone-400">
-                        Target: {activeProject.name} (v{activeProject.version})
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
-                      {activePkg ? activePkg.objective : routingDecision.summary}
-                    </p>
-                    {activePkg?.existingImplementation.reuseExisting && (
-                      <div className="text-xs text-sky-800 dark:text-sky-300 font-medium">
-                        {activePkg.existingImplementation.note}
-                      </div>
-                    )}
-                    {routingDecision.clarificationHint && (
-                      <div className="text-xs text-amber-700 dark:text-amber-300 font-medium">
-                        {routingDecision.clarificationHint}
-                      </div>
-                    )}
-
-                    {activePkg && (
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => setShowTechnicalPackage((v) => !v)}
-                          className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          {showTechnicalPackage ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                          <span>Technical Package Details</span>
-                        </button>
-                        {showTechnicalPackage && (
-                          <div className="mt-2 p-2.5 rounded-md bg-white dark:bg-[#0d121b] border border-[#d6e1f0] dark:border-[#263449] text-[11px] space-y-1 font-mono">
-                            <div>Mode: {activePkg.executionMode} · Risk: {activePkg.riskAssessment.level}</div>
-                            <div>Modules: {activePkg.affectedModules.join(', ')}</div>
-                            {activePkg.acceptedDecisions.length > 0 && (
-                              <div>Decisions: {activePkg.acceptedDecisions.join(' | ')}</div>
-                            )}
-                            <div>Verify: {activePkg.verificationCriteria.join(' | ')}</div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-end gap-2 pt-1">
-                      <button
-                        type="button"
-                        id="btn-cancel-task"
-                        onClick={handleCancelStagedExecution}
-                        disabled={isExecuting}
-                        className="px-4 py-2 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] text-xs font-semibold hover:bg-stone-100 dark:hover:bg-[#1d2738] cursor-pointer"
-                      >
-                        CANCEL
-                      </button>
-                      <button
-                        type="button"
-                        id="btn-execute-and-preview"
-                        onClick={handleExecuteTask}
-                        disabled={isExecuting}
-                        className="px-4 py-2 rounded-lg bg-stone-950 dark:bg-white text-white dark:text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                      >
-                        {isExecuting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                        <span>{isExecuting ? 'Executing...' : 'EXECUTE'}</span>
-                      </button>
-                    </div>
-                  </div>
-                );
+                return {
+                  label: activePkg
+                    ? `${activePkg.taskTitle} (${activePkg.executionMode.replace(/_/g, ' ')})`
+                    : routingDecision.label,
+                  summary: activePkg ? activePkg.objective : routingDecision.summary,
+                  clarificationHint: routingDecision.clarificationHint,
+                  reuseNote: activePkg?.existingImplementation.reuseExisting
+                    ? activePkg.existingImplementation.note
+                    : undefined,
+                  pkgDetails: activePkg
+                    ? {
+                        executionMode: activePkg.executionMode,
+                        riskLevel: activePkg.riskAssessment.level,
+                        affectedModules: activePkg.affectedModules,
+                        acceptedDecisions: activePkg.acceptedDecisions,
+                        verificationCriteria: activePkg.verificationCriteria,
+                      }
+                    : undefined,
+                };
               })()}
-            </div>
+            />
           </div>
         )}
 
@@ -2021,6 +2069,17 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
                         lastVerifiedOk: true,
                       },
                     }));
+                    const activeTask = TaskContinuityEngine.getActiveTaskForProject(activeProject.id);
+                    if (activeTask) {
+                      TaskContinuityEngine.recordTaskActivity(activeTask.taskId, {
+                        action: 'Preview Verified Clean',
+                        actor: 'user',
+                        status: 'ok',
+                        detail: 'Reloaded sandboxed preview with 0 runtime errors.',
+                        lifecycleStage: 'TEST',
+                        markStepsCompleted: ['step_test_verify'],
+                      });
+                    }
                   }}
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#1a2230] border border-[#bfd0e6] dark:border-[#2a384d] inline-flex items-center gap-1.5 cursor-pointer"
                 >
@@ -2290,7 +2349,7 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
               </div>
               <button
                 type="button"
-                onClick={() => setIsDiagnosticsOpen(false)}
+                onClick={() => BackNavigationManager.getInstance().requestBack('modal:builder_diagnostics')}
                 className="p-1.5 rounded-lg hover:bg-stone-200 dark:hover:bg-stone-700 cursor-pointer"
               >
                 <X className="w-4 h-4" />

@@ -122,14 +122,8 @@ export class AuthClient {
     this.notify();
   }
 
-  public installApiAuthBridge(): void {
-    if (this.bridgeInstalled || typeof window === 'undefined' || typeof window.fetch !== 'function') {
-      return;
-    }
-    this.bridgeInstalled = true;
-    const rawFetch = window.fetch.bind(window);
-
-    window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  private createWrappedFetch(rawFetch: typeof window.fetch): typeof window.fetch {
+    return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const urlStr = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       let isSameOriginApi = false;
       try {
@@ -177,6 +171,61 @@ export class AuthClient {
     };
   }
 
+  public installApiAuthBridge(): void {
+    if (this.bridgeInstalled || typeof window === 'undefined' || typeof window.fetch !== 'function') {
+      return;
+    }
+    this.bridgeInstalled = true;
+
+    const rawFetch = window.fetch.bind(window);
+    const wrappedFetch = this.createWrappedFetch(rawFetch);
+
+    // Patch via Object.defineProperty instead of assignment so getter-only Window.fetch descriptors never throw
+    try {
+      const ownDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+      if (!ownDesc || ownDesc.configurable || ownDesc.writable) {
+        Object.defineProperty(window, 'fetch', {
+          value: wrappedFetch,
+          configurable: true,
+          writable: true,
+          enumerable: true,
+        });
+        return;
+      }
+    } catch {
+      // Fallback to prototype or native cookie-based auth
+    }
+
+    try {
+      if (typeof Window !== 'undefined' && Window.prototype) {
+        const protoDesc = Object.getOwnPropertyDescriptor(Window.prototype, 'fetch');
+        if (!protoDesc || protoDesc.configurable || protoDesc.writable) {
+          Object.defineProperty(Window.prototype, 'fetch', {
+            value: wrappedFetch,
+            configurable: true,
+            writable: true,
+            enumerable: true,
+          });
+        }
+      }
+    } catch {
+      // Host sandbox locks fetch; HttpOnly cookies + Origin/Sec-Fetch-Site headers continue to protect requests
+    }
+  }
+
+  private async authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+    const headers = new Headers(init.headers);
+    headers.set('X-Requested-With', 'M2-App');
+    if (this.sessionToken && !headers.has('X-M2-User-Token')) {
+      headers.set('X-M2-User-Token', this.sessionToken);
+    }
+    return fetch(url, {
+      ...init,
+      headers,
+      credentials: 'include',
+    });
+  }
+
   public async initialize(): Promise<AuthClientState> {
     this.installApiAuthBridge();
     if (typeof fetch !== 'function') {
@@ -185,9 +234,8 @@ export class AuthClient {
     }
 
     try {
-      const res = await fetch('/api/auth/session', {
+      const res = await this.authFetch('/api/auth/session', {
         method: 'GET',
-        credentials: 'include',
       });
       if (!res.ok) {
         this.clearAuthenticatedSession(false);
@@ -217,10 +265,9 @@ export class AuthClient {
     rememberMe: boolean
   ): Promise<AuthActionResult> {
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await this.authFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ username: username.trim(), password, rememberMe }),
       });
       const data = await res.json();
@@ -258,10 +305,9 @@ export class AuthClient {
     rememberMe = false
   ): Promise<AuthActionResult> {
     try {
-      const res = await fetch('/api/auth/signup', {
+      const res = await this.authFetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({
           email: email.trim(),
           password,
@@ -298,10 +344,9 @@ export class AuthClient {
     currentPassword?: string
   ): Promise<AuthActionResult> {
     try {
-      const res = await fetch('/api/auth/change-password', {
+      const res = await this.authFetch('/api/auth/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({
           currentPassword,
           newPassword,
@@ -333,10 +378,9 @@ export class AuthClient {
 
   public async requestPasswordReset(identifier: string): Promise<AuthActionResult> {
     try {
-      const res = await fetch('/api/auth/forgot-password', {
+      const res = await this.authFetch('/api/auth/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ identifier: identifier.trim() }),
       });
       const data = await res.json();
@@ -354,9 +398,8 @@ export class AuthClient {
 
   public async logout(): Promise<void> {
     try {
-      await fetch('/api/auth/logout', {
+      await this.authFetch('/api/auth/logout', {
         method: 'POST',
-        credentials: 'include',
       });
     } catch {
       // Proceed cleanly with local state lock
@@ -369,9 +412,8 @@ export class AuthClient {
 
   public async logoutAllSessions(): Promise<void> {
     try {
-      await fetch('/api/auth/logout-all', {
+      await this.authFetch('/api/auth/logout-all', {
         method: 'POST',
-        credentials: 'include',
       });
     } catch {
       // Proceed cleanly

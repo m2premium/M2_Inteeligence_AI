@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { EngineRegistry } from '../../core/registry/EngineRegistry.js';
 import { SharedM2ApiBridge } from '../../core/api/SharedM2ApiBridge.js';
+import { BackNavigationManager } from '../../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay, usePreservedScreenState } from '../../core/navigation/useBackNavigation.js';
 import type {
   IUniversalApiDiscoveryEngine,
   DiscoveredApiCandidate,
@@ -56,10 +58,40 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
   const [selectedCandidate, setSelectedCandidate] = useState<DiscoveredApiCandidate | null>(null);
 
   // Search & input state
-  const [searchIntent, setSearchIntent] = useState<string>('Stock prices and forex exchange rates');
-  const [categoryFilter, setCategoryFilter] = useState<ApiCategory | 'all'>('all');
+  const [searchIntent, setSearchIntent] = usePreservedScreenState<string>(
+    'api_discovery',
+    'intent',
+    'Stock prices and forex exchange rates'
+  );
+  const [categoryFilter, setCategoryFilter] = usePreservedScreenState<ApiCategory | 'all'>(
+    'api_discovery',
+    'category',
+    'all'
+  );
   const [openApiSpecText, setOpenApiSpecText] = useState<string>('');
   const [isOpenApiModalOpen, setIsOpenApiModalOpen] = useState<boolean>(false);
+
+  useHistoryOverlay({
+    id: 'modal:api_openapi_import',
+    isOpen: isOpenApiModalOpen,
+    tier: 'modal',
+    label: 'Import OpenAPI Spec',
+    onClose: () => setIsOpenApiModalOpen(false),
+    guardCheck: () => {
+      if (openApiSpecText.trim().length > 0) {
+        return {
+          blocked: true,
+          allowConfirmLeave: true,
+          kind: 'unsaved',
+          title: 'Discard OpenAPI Spec?',
+          message: 'Your pasted OpenAPI/Swagger specification has not been imported yet.',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard Spec',
+        };
+      }
+      return null;
+    },
+  });
 
   // Execution & Progress state
   const [isDiscovering, setIsDiscovering] = useState<boolean>(false);
@@ -589,7 +621,7 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
                 <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">Import OpenAPI / Swagger Spec</h3>
               </div>
               <button
-                onClick={() => setIsOpenApiModalOpen(false)}
+                onClick={() => BackNavigationManager.getInstance().requestBack('modal:api_openapi_import')}
                 className="text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
               >
                 <X className="w-4 h-4" />
@@ -619,7 +651,7 @@ export const ApiDiscoveryTab: React.FC<ApiDiscoveryTabProps> = ({
 
             <div className="flex items-center justify-end space-x-2 pt-2">
               <button
-                onClick={() => setIsOpenApiModalOpen(false)}
+                onClick={() => BackNavigationManager.getInstance().requestBack('modal:api_openapi_import')}
                 className="px-3 py-1.5 text-xs text-stone-700 dark:text-stone-300 hover:bg-stone-300 dark:hover:bg-stone-800 rounded-lg"
               >
                 Cancel

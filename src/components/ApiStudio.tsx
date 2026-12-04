@@ -31,6 +31,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { ApiDiscoveryTab } from './api/ApiDiscoveryTab.js';
+import { useModuleSubTab, usePreservedScreenState } from '../core/navigation/useBackNavigation.js';
 
 import type {
   IUniversalAPIEngine,
@@ -47,7 +48,11 @@ interface ApiStudioProps {
 }
 
 export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
-  const [selectedCategory, setSelectedCategory] = useState<ApiCategory | 'all'>('all');
+  const [selectedCategory, setSelectedCategory] = usePreservedScreenState<ApiCategory | 'all'>(
+    'api_engine',
+    'category',
+    'all'
+  );
   const [providers, setProviders] = useState<readonly ApiProviderMetadata[]>([]);
   const [selectedProvider, setSelectedProvider] = useState<ApiProviderMetadata | null>(null);
   const [selectedEndpoint, setSelectedEndpoint] = useState<ApiEndpointSpec | null>(null);
@@ -66,7 +71,9 @@ export const ApiStudio: React.FC<ApiStudioProps> = ({ apiEngine }) => {
   const [isSelecting, setIsSelecting] = useState<boolean>(false);
 
   // Active view tab
-  const [activeTab, setActiveTab] = useState<'console' | 'health_limits' | 'queue' | 'audit' | 'discovery'>('discovery');
+  const [activeTab, setActiveTab] = useModuleSubTab<
+    'console' | 'health_limits' | 'queue' | 'audit' | 'discovery'
+  >('api_engine', 'discovery');
 
   // Audit and queue states
   const [auditLogs, setAuditLogs] = useState<readonly ApiAuditRecord[]>([]);

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { bootstrapM2System } from './core/bootstrap.js';
 import { EngineRegistry } from './core/registry/EngineRegistry.js';
 import type { IEngine } from './core/contracts/engine.js';
@@ -53,10 +53,17 @@ import { AuthClient, type AuthClientState } from './core/auth/AuthClient.js';
 import { AuthGateScreen } from './components/auth/AuthGateScreen.js';
 import { M2MasterGate } from './components/security/M2MasterGate.js';
 import { SupportCenterPanel } from './components/SupportCenterPanel.js';
+import { BackNavigationManager } from './core/navigation/BackNavigationManager.js';
+import { BackSafetyDialog } from './components/navigation/BackSafetyDialog.js';
 import { Loader2, AlertCircle } from 'lucide-react';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
+  const navManager = BackNavigationManager.getInstance();
+  const mainScrollRef = useRef<HTMLElement>(null);
+  const [activeTab, setActiveTabState] = useState<ActiveTab>('chat');
+  const activeTabRef = useRef<ActiveTab>(activeTab);
+  activeTabRef.current = activeTab;
+
   const [isBootstrapped, setIsBootstrapped] = useState(false);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [engines, setEngines] = useState<readonly IEngine[]>([]);
@@ -74,6 +81,64 @@ export default function App() {
     AuthClient.getInstance().getState()
   );
 
+  // Restore scroll position whenever module tab changes
+  useEffect(() => {
+    const savedTop = navManager.getScroll(`module:${activeTab}`);
+    const frame = requestAnimationFrame(() => {
+      if (mainScrollRef.current) {
+        mainScrollRef.current.scrollTop = savedTop;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab, navManager]);
+
+  const navigateToTab = useCallback(
+    (nextTab: ActiveTab, options?: { resetToRoot?: boolean }) => {
+      const prevTab = activeTabRef.current;
+      if (mainScrollRef.current && prevTab !== 'chat') {
+        navManager.saveScroll(`module:${prevTab}`, mainScrollRef.current.scrollTop);
+      }
+
+      if (options?.resetToRoot && nextTab === 'chat') {
+        navManager.clearRoutesMatching((r) => r.tier === 'module' || r.tier === 'tab' || r.tier === 'subview');
+        setActiveTabState('chat');
+        return;
+      }
+
+      if (prevTab === nextTab) return;
+
+      setActiveTabState(nextTab);
+
+      if (nextTab === 'chat') {
+        navManager.clearRoutesMatching((r) => r.tier === 'module' || r.tier === 'tab' || r.tier === 'subview');
+        return;
+      }
+
+      navManager.pushRoute({
+        id: `module:${nextTab}`,
+        tier: 'module',
+        label: `Module · ${nextTab}`,
+        onBack: () => {
+          if (mainScrollRef.current) {
+            navManager.saveScroll(`module:${nextTab}`, mainScrollRef.current.scrollTop);
+          }
+          setActiveTabState(prevTab);
+        },
+        onForward: () => {
+          setActiveTabState(nextTab);
+        },
+      });
+    },
+    [navManager]
+  );
+
+  const handleUniversalBack = useCallback(() => {
+    const handled = navManager.requestBack();
+    if (!handled && activeTabRef.current !== 'chat') {
+      setActiveTabState('chat');
+    }
+  }, [navManager]);
+
   // Verify entry authentication session immediately on startup before exposing app UI
   useEffect(() => {
     const authClient = AuthClient.getInstance();
@@ -88,8 +153,9 @@ export default function App() {
   useEffect(() => {
     if (!authState.loading && !isGateCleared) {
       setGateVisible(true);
+      navManager.resetAll();
     }
-  }, [authState.loading, isGateCleared]);
+  }, [authState.loading, isGateCleared, navManager]);
 
   // Initialize multi-device cloud chat synchronization & M2 Master Brain Gate status ONLY after authentication
   useEffect(() => {
@@ -171,13 +237,17 @@ export default function App() {
 
   if (!isGateCleared || gateVisible) {
     return (
-      <AuthGateScreen
-        onAuthenticated={() => {
-          setGateVisible(false);
-          setIsNavDrawerOpen(false);
-          setActiveTab('chat');
-        }}
-      />
+      <>
+        <AuthGateScreen
+          onAuthenticated={() => {
+            navManager.resetAll();
+            setGateVisible(false);
+            setIsNavDrawerOpen(false);
+            setActiveTabState('chat');
+          }}
+        />
+        <BackSafetyDialog />
+      </>
     );
   }
 
@@ -243,7 +313,8 @@ export default function App() {
       {/* Unified Top Navigation Bar */}
       <Header
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={navigateToTab}
+        onBackStep={handleUniversalBack}
         systemHealthy={engines.length >= 17}
         coreVersion={registry.getCoreVersion()}
         activeEnginesCount={engines.length}
@@ -261,6 +332,7 @@ export default function App() {
 
       {/* Main Content Area: Independent Sibling Views */}
       <main
+        ref={mainScrollRef}
         className={`flex-1 w-full min-h-0 relative z-10 pointer-events-auto flex flex-col ${
           activeTab === 'chat'
             ? 'h-full overflow-hidden p-0'
@@ -279,7 +351,7 @@ export default function App() {
           <ChatInterface
             chatEngine={chatEngine}
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={navigateToTab}
             onOpenNav={() => setIsNavDrawerOpen(true)}
             autoSpeak={autoSpeak}
             isVoiceModeOpen={isVoiceModeOpen}
@@ -292,13 +364,13 @@ export default function App() {
         )}
 
         {activeTab === 'support' && (
-          <SupportCenterPanel onBackToChat={() => setActiveTab('chat')} />
+          <SupportCenterPanel onBackToChat={handleUniversalBack} />
         )}
 
         {activeTab !== 'chat' && activeTab !== 'support' && !masterAuth.authorized && (
           <M2MasterGate
             contextLabel="M2 Intelligence Core Brain & Architecture Studios"
-            onBackToChat={() => setActiveTab('chat')}
+            onBackToChat={handleUniversalBack}
           />
         )}
 
@@ -385,11 +457,11 @@ export default function App() {
           const convStore = ConversationStore.getInstance();
           convStore.createConversation('New Conversation');
           chatEngine?.clearConversation();
-          setActiveTab('chat');
+          navigateToTab('chat', { resetToRoot: true });
           setIsNavDrawerOpen(false);
         }}
         onOpenNotes={() => {
-          setActiveTab('chat');
+          navigateToTab('chat', { resetToRoot: true });
           setIsNavDrawerOpen(false);
           setIsNotesModalOpen(true);
         }}
@@ -399,16 +471,19 @@ export default function App() {
           if (conv && chatEngine && typeof (chatEngine as any).loadConversation === 'function') {
             (chatEngine as any).loadConversation(conv.messages);
           }
-          setActiveTab('chat');
+          navigateToTab('chat', { resetToRoot: true });
           setIsNavDrawerOpen(false);
         }}
         currentConversationId={currentConvId}
         activeTab={activeTab}
         onTabChange={(tab) => {
-          setActiveTab(tab);
+          navigateToTab(tab);
           setIsNavDrawerOpen(false);
         }}
       />
+
+      {/* Non-blocking Unsaved Changes & Critical Operation Confirmation Dialog */}
+      <BackSafetyDialog />
     </div>
   );
 }

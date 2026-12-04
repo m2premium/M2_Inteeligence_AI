@@ -58,6 +58,7 @@ import type {
   SearchResultItem,
   SourceCredibilityTier,
 } from '../core/contracts/layers.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface KnowledgeStudioProps {
   knowledgeEngine: IKnowledgeResearchEngine;
@@ -78,7 +79,7 @@ const LIFECYCLE_STAGES: { id: ResearchLifecycleStage; label: string; short: stri
 ];
 
 export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngine }) => {
-  const [activeSubTab, setActiveSubTab] = useState<
+  const [activeSubTab, setActiveSubTab] = useModuleSubTab<
     | 'global_knowledge'
     | 'lifecycle'
     | 'academy'
@@ -90,7 +91,7 @@ export const KnowledgeStudio: React.FC<KnowledgeStudioProps> = ({ knowledgeEngin
     | 'facts_conflicts'
     | 'graph'
     | 'cache_sync'
-  >('global_knowledge');
+  >('knowledge', 'global_knowledge');
 
   // --- Research Lifecycle State ---
   const [queryInput, setQueryInput] = useState('Quantum Fault-Tolerant Surface Codes & Operating Temperature');

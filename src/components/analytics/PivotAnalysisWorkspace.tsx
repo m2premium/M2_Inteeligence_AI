@@ -49,6 +49,8 @@ import { RawRecordsDrawer } from './RawRecordsDrawer.js';
 import { PivotExportModal } from './PivotExportModal.js';
 import { DatasetUploadModal } from './DatasetUploadModal.js';
 import { EngineRegistry } from '../../core/registry/EngineRegistry.js';
+import { BackNavigationManager } from '../../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay, useModuleSubTab } from '../../core/navigation/useBackNavigation.js';
 
 type ActiveTab = 'table' | 'chart' | 'heatmap' | 'values' | 'dates';
 
@@ -67,8 +69,32 @@ export const PivotAnalysisWorkspace: React.FC = () => {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isRawDrawerOpen, setIsRawDrawerOpen] = useState(false);
 
+  useHistoryOverlay({
+    id: 'modal:pivot_upload',
+    isOpen: isUploadModalOpen,
+    tier: 'modal',
+    label: 'Upload Dataset',
+    onClose: () => setIsUploadModalOpen(false),
+  });
+
+  useHistoryOverlay({
+    id: 'modal:pivot_export',
+    isOpen: isExportModalOpen,
+    tier: 'modal',
+    label: 'Export Pivot Analysis',
+    onClose: () => setIsExportModalOpen(false),
+  });
+
+  useHistoryOverlay({
+    id: 'drawer:pivot_raw_records',
+    isOpen: isRawDrawerOpen,
+    tier: 'drawer',
+    label: 'Raw Source Records',
+    onClose: () => setIsRawDrawerOpen(false),
+  });
+
   // Active View Tab: Table (primary), Chart, Heatmap, Values, Records by Date
-  const [activeTab, setActiveTab] = useState<ActiveTab>('table');
+  const [activeTab, setActiveTab] = useModuleSubTab<ActiveTab>('charts', 'table');
 
   // Multi-Dataset Configuration
   const [multiDatasetConfig, setMultiDatasetConfig] = useState<MultiDatasetConfig>({
@@ -547,7 +573,7 @@ export const PivotAnalysisWorkspace: React.FC = () => {
       {/* MODAL 1: Upload / Import Dataset Modal */}
       <DatasetUploadModal
         isOpen={isUploadModalOpen}
-        onClose={() => setIsUploadModalOpen(false)}
+        onClose={() => BackNavigationManager.getInstance().requestBack('modal:pivot_upload')}
         onDatasetsLoaded={(loaded) => {
           setDatasets(loaded);
           if (loaded.length > 0) {
@@ -560,7 +586,7 @@ export const PivotAnalysisWorkspace: React.FC = () => {
       {pivotResult && (
         <PivotExportModal
           isOpen={isExportModalOpen}
-          onClose={() => setIsExportModalOpen(false)}
+          onClose={() => BackNavigationManager.getInstance().requestBack('modal:pivot_export')}
           result={pivotResult}
         />
       )}
@@ -569,7 +595,7 @@ export const PivotAnalysisWorkspace: React.FC = () => {
       {pivotResult && (
         <RawRecordsDrawer
           isOpen={isRawDrawerOpen}
-          onClose={() => setIsRawDrawerOpen(false)}
+          onClose={() => BackNavigationManager.getInstance().requestBack('drawer:pivot_raw_records')}
           result={pivotResult}
         />
       )}

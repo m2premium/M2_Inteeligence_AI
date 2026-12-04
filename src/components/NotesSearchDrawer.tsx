@@ -34,6 +34,8 @@ import {
   type UniversalSearchResponse,
   type UniversalNoteSearchResult,
 } from '../core/knowledge/NotesSearchStore.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface NotesSearchDrawerProps {
   isOpen: boolean;
@@ -125,15 +127,53 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
     }
   }, [isOpen, initialDraftContent, initialSearchQuery]);
 
-  // Escape to close
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  const isNoteDraftDirty = (() => {
+    if (!noteTitle.trim() && !noteContent.trim()) return false;
+    if (selectedNoteId) {
+      const saved = notes.find((n) => n.id === selectedNoteId);
+      if (!saved) return Boolean(noteContent.trim());
+      return saved.title !== noteTitle || saved.content !== noteContent;
+    }
+    if (initialDraftContent && noteContent === initialDraftContent && !noteTitle.trim()) {
+      return false;
+    }
+    return true;
+  })();
+
+  useHistoryOverlay({
+    id: 'drawer:notes_search',
+    isOpen,
+    tier: 'drawer',
+    label: 'Notes & Universal Search',
+    onClose,
+    guardCheck: () => {
+      if (isNoteDraftDirty) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Unsaved Note Changes',
+          message: 'Your current note has unsaved changes. Discard draft and close Notes?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard & Close',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
+
+  useHistoryOverlay({
+    id: 'subview:notes_mobile_pane',
+    isOpen: isOpen && activeMobilePane !== 'editor',
+    tier: 'drawer_panel',
+    label: `Notes · ${activeMobilePane}`,
+    onClose: () => setActiveMobilePane('editor'),
+    dismissOnEscape: false,
+  });
+
+  const handleRequestClose = () => {
+    BackNavigationManager.getInstance().requestBack('drawer:notes_search');
+  };
 
   const showTempFeedback = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
@@ -307,7 +347,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
             aria-label="Close Notes and Search"
             className="p-2 rounded-xl hover:bg-stone-300/75 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 cursor-pointer transition shrink-0"
           >
@@ -564,7 +604,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
                     ? `Note: ${noteTitle.trim()}\n\n${noteContent}`
                     : noteContent;
                   onSendToAI(payload, noteTitle.trim() || 'Pasted Note');
-                  onClose();
+                  BackNavigationManager.getInstance().dismissSafely('drawer:notes_search');
                 }}
                 disabled={!noteContent.trim()}
                 className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer ml-auto"

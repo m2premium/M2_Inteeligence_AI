@@ -59,6 +59,7 @@ import type {
   DeveloperAuditRecord,
   DirectoryNode,
 } from '../core/contracts/developer.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface DeveloperStudioProps {
   developerEngine: IDeveloperAppEngineeringEngine;
@@ -74,7 +75,7 @@ type StudioTab =
   | 'platforms_audit';
 
 export const DeveloperStudio: React.FC<DeveloperStudioProps> = ({ developerEngine }) => {
-  const [activeTab, setActiveTab] = useState<StudioTab>('lifecycle');
+  const [activeTab, setActiveTab] = useModuleSubTab<StudioTab>('developer', 'lifecycle');
   const [isRunningLifecycle, setIsRunningLifecycle] = useState(false);
   const [lifecycleReport, setLifecycleReport] = useState<DeveloperLifecycleReport | null>(null);
   const [taskPrompt, setTaskPrompt] = useState(

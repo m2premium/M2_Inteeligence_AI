@@ -395,6 +395,13 @@ function hasValidMutationOrigin(req: Request): boolean {
   if (req.headers['x-requested-with'] || req.headers['x-m2-user-token']) {
     return true;
   }
+  const secFetchSite =
+    typeof req.headers['sec-fetch-site'] === 'string'
+      ? req.headers['sec-fetch-site'].trim().toLowerCase()
+      : '';
+  if (secFetchSite === 'same-origin') {
+    return true;
+  }
   const hostHeader =
     (typeof req.headers['x-forwarded-host'] === 'string' ? req.headers['x-forwarded-host'].split(',')[0].trim() : '') ||
     (typeof req.headers.host === 'string' ? req.headers.host.trim() : '');

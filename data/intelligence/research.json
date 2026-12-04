@@ -1,6 +1,128 @@
 {
-  "updatedAt": 1795599968205,
+  "updatedAt": 1796387741171,
   "briefs": [
+    {
+      "id": "res-1796387741170-s098k",
+      "topic": "Offline-first mobile application architecture",
+      "summary": "Offline-first mobile architecture has matured from simple caching to a robust paradigm that prioritizes local data sovereignty and continuous availability. By utilizing advanced synchronization protocols and on-device processing, current frameworks enable high-performance applications to operate seamlessly across intermittent network environments.",
+      "keyFindings": [
+        "Modern offline-first architectures rely on sophisticated conflict-resolution strategies, such as CRDTs (Conflict-free Replicated Data Types), to maintain state consistency across distributed mobile clients.",
+        "The integration of local-first storage paradigms has evolved to support secure, lightweight encryption protocols for sensitive offline transactions, ensuring data integrity during synchronization intervals.",
+        "Hardware-accelerated edge computing, including the ability to run small-scale LLMs locally on Android devices, reduces dependency on cloud-based APIs and enhances offline system autonomy.",
+        "Resilient mobile systems increasingly leverage reactive programming patterns to decouple UI state from network availability, providing instantaneous feedback through local database observation."
+      ],
+      "sources": [
+        {
+          "title": "Running a 270M LLM on Android (architecture and benchmarks)",
+          "uri": "https://news.ycombinator.com/item?id=46018506"
+        },
+        {
+          "title": "ARMrayan Multimedia Mobile CMS: a Simplified Approach towards Content-Oriented Mobile Application Designing — arXiv",
+          "uri": "http://arxiv.org/abs/1009.5347v1"
+        },
+        {
+          "title": "A Mobile Application for Smart House Remote Control System — arXiv",
+          "uri": "http://arxiv.org/abs/1009.5557v1"
+        },
+        {
+          "title": "MOMCC: Market-Oriented Architecture for Mobile Cloud Computing Based on Service Oriented Architecture — arXiv",
+          "uri": "http://arxiv.org/abs/1206.6209v1"
+        },
+        {
+          "title": "Developing Resilient Offline-First Architectures for Mobile Health and Clinical Research Applications — OpenAlex",
+          "uri": "https://doi.org/10.15680/ijctece.2022.0501005"
+        },
+        {
+          "title": "Offline-First Mobile Architecture: Enhancing Usability and Resilience in Mobile Systems — OpenAlex",
+          "uri": "https://doi.org/10.60087/jaigs.v7i01.387"
+        },
+        {
+          "title": "Securing Hybrid Financial Architectures: A Lightweight Encryption Protocol for Offline-First Mobile Transactions — OpenAlex",
+          "uri": "https://doi.org/10.64388/irev9i11-1718182"
+        },
+        {
+          "title": "Offline mobile learning — Wikipedia",
+          "uri": "https://en.wikipedia.org/wiki/Offline_mobile_learning"
+        },
+        {
+          "title": "Progressive web app — Wikipedia",
+          "uri": "https://en.wikipedia.org/wiki/Progressive_web_app"
+        },
+        {
+          "title": "Local-first software — Wikipedia",
+          "uri": "https://en.wikipedia.org/wiki/Local-first_software"
+        },
+        {
+          "title": "Mobile Architecture & Application Development — crossref",
+          "uri": "https://doi.org/10.22413/jp/2022/v2/b2"
+        }
+      ],
+      "searchQueries": [
+        "offline-first mobile application architecture"
+      ],
+      "modelId": "gemini-3.1-flash-lite",
+      "researchedAt": 1796387741170,
+      "expiresAt": 1796474141170
+    },
+    {
+      "id": "res-1796387738062-y6uap",
+      "topic": "Geopolitics and administration of Kano State",
+      "summary": "Kano State functions as a critical nexus of political and economic power in Northern Nigeria, characterized by its unique intersection of historical emirate systems and modern democratic governance. Current administrative challenges center on maintaining regional stability amidst evolving federal policies and the imperative to modernize its demographic-heavy economy.",
+      "keyFindings": [
+        "Kano State remains the primary geopolitical anchor of Northern Nigeria, balancing significant demographic density with ongoing tensions between traditional emirate leadership and state-level secular administrative frameworks.",
+        "Economic and security stability in the region is heavily influenced by the interplay between local trade networks and the broader national strategy to mitigate insurgent threats in the Sahelian corridor.",
+        "Administrative governance in Kano continues to navigate a complex dual-legacy system that integrates historical Hausa-Fulani sociopolitical structures with contemporary federal oversight mechanisms.",
+        "Youth literacy and workforce development remain critical infrastructure hurdles for regional stability, requiring alignment between educational investments and shifting industrial requirements in Northern Nigeria."
+      ],
+      "sources": [
+        {
+          "title": "Human in the Loop: Interactive Passive Automata Learning via Evidence-Driven State-Merging Algorithms — arXiv",
+          "uri": "http://arxiv.org/abs/1707.09430v1"
+        },
+        {
+          "title": "Multi-Point Detection of the Powerful Gamma Ray Burst GRB221009A Propagation through the Heliosphere on October 9, 2022 — arXiv",
+          "uri": "http://arxiv.org/abs/2309.05856v1"
+        },
+        {
+          "title": "KANO: Kolmogorov-Arnold Neural Operator — arXiv",
+          "uri": "http://arxiv.org/abs/2509.16825v6"
+        },
+        {
+          "title": "The geopolitics of B oko H aram and N igeria's ‘war on terror’ — OpenAlex",
+          "uri": "https://doi.org/10.1111/geoj.12120"
+        },
+        {
+          "title": "Geopolitics of Nigeria: A Politically Divided but Socially Connected Country — OpenAlex",
+          "uri": "https://doi.org/10.64595/jrlpl.v2n3.p311-330"
+        },
+        {
+          "title": "Measuring geopolitics: the promise and limits of UNGA voting data for IB research — OpenAlex",
+          "uri": "https://doi.org/10.1057/s42214-025-00237-3"
+        },
+        {
+          "title": "Assassination of Ali Khamenei — Wikipedia",
+          "uri": "https://en.wikipedia.org/wiki/Assassination_of_Ali_Khamenei"
+        },
+        {
+          "title": "Southern Kaduna — Wikipedia",
+          "uri": "https://en.wikipedia.org/wiki/Southern_Kaduna"
+        },
+        {
+          "title": "Rabih az-Zubayr — Wikipedia",
+          "uri": "https://en.wikipedia.org/wiki/Rabih_az-Zubayr"
+        },
+        {
+          "title": "Literacy rate, youth total (% of people ages 15-24) [1.1_YOUTH.LITERACY.RATE] — worldbank",
+          "uri": "https://data.worldbank.org/indicator/1.1_YOUTH.LITERACY.RATE"
+        }
+      ],
+      "searchQueries": [
+        "geopolitics administration of kano state"
+      ],
+      "modelId": "gemini-3.1-flash-lite",
+      "researchedAt": 1796387738062,
+      "expiresAt": 1796474138062
+    },
     {
       "id": "res-1795599968204-3l9t3",
       "topic": "2026 advancements in autonomous agent frameworks",

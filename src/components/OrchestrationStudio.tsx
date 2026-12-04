@@ -35,6 +35,7 @@ import type {
   EndToEndTestMatrixReport,
   PipelineStage,
 } from '../core/contracts/layers.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface OrchestrationStudioProps {
   orchestrator: ICoreOrchestrationEngine;
@@ -56,7 +57,9 @@ const PIPELINE_STAGES: { id: PipelineStage; label: string; desc: string }[] = [
 ];
 
 export const OrchestrationStudio: React.FC<OrchestrationStudioProps> = ({ orchestrator }) => {
-  const [activeTab, setActiveTab] = useState<'pipeline' | 'connectivity' | 'test_matrix' | 'tasks' | 'provenance'>('pipeline');
+  const [activeTab, setActiveTab] = useModuleSubTab<
+    'pipeline' | 'connectivity' | 'test_matrix' | 'tasks' | 'provenance'
+  >('orchestrator', 'pipeline');
   const [diagnostics, setDiagnostics] = useState<OrchestrationDiagnostics | null>(null);
   const [testReport, setTestReport] = useState<EndToEndTestMatrixReport | null>(null);
   const [tasks, setTasks] = useState<readonly OrchestrationTask[]>([]);

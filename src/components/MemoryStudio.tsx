@@ -51,6 +51,12 @@ import type {
   SelfLearningInput,
   MemoryBackupPayload,
 } from '../core/contracts/layers.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import {
+  useHistoryOverlay,
+  useModuleSubTab,
+  usePreservedScreenState,
+} from '../core/navigation/useBackNavigation.js';
 
 interface MemoryStudioProps {
   memoryEngine: IMemoryEngine;
@@ -59,13 +65,13 @@ interface MemoryStudioProps {
 type StudioTab = 'explorer' | 'self_learning' | 'retrieval' | 'conflicts' | 'concepts' | 'governance';
 
 export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
-  const [activeTab, setActiveTab] = useState<StudioTab>('self_learning');
+  const [activeTab, setActiveTab] = useModuleSubTab<StudioTab>('memory', 'self_learning');
   const [items, setItems] = useState<readonly MemoryItem[]>([]);
   const [concepts, setConcepts] = useState<readonly LearnedConcept[]>([]);
   const [disputes, setDisputes] = useState<readonly MemoryConflictDispute[]>([]);
   const [gatedProposals, setGatedProposals] = useState<readonly ControlledLearningReport[]>([]);
-  const [selectedTier, setSelectedTier] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [selectedTier, setSelectedTier] = usePreservedScreenState<string>('memory', 'tier', 'all');
+  const [statusFilter, setStatusFilter] = usePreservedScreenState<string>('memory', 'status', 'all');
   const [selectedItem, setSelectedItem] = useState<MemoryItem | null>(null);
 
   // Self-Learning Pipeline State
@@ -81,7 +87,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
   const [latestReport, setLatestReport] = useState<ControlledLearningReport | null>(null);
 
   // Hybrid Search State
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = usePreservedScreenState<string>('memory', 'searchQuery', '');
   const [semanticWeight, setSemanticWeight] = useState(0.45);
   const [searchResults, setSearchResults] = useState<readonly MemoryRetrievalResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -102,6 +108,53 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
   const [backupJson, setBackupJson] = useState<string>('');
   const [isOnline, setIsOnline] = useState(true);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  useHistoryOverlay({
+    id: 'modal:memory_add_item',
+    isOpen: showAddModal,
+    tier: 'modal',
+    label: 'Store Memory Item',
+    onClose: () => setShowAddModal(false),
+    guardCheck: () => {
+      if (newKey.trim() || newContent.trim()) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Discard Memory Entry?',
+          message: 'You have unsaved memory key/content entered. Discard and close?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
+
+  useHistoryOverlay({
+    id: 'modal:memory_correction',
+    isOpen: showCorrectionModal && Boolean(selectedItem),
+    tier: 'modal',
+    label: 'Apply Memory Correction',
+    onClose: () => setShowCorrectionModal(false),
+    guardCheck: () => {
+      if (
+        (selectedItem && correctionContent.trim() && correctionContent !== selectedItem.content) ||
+        correctionReason.trim()
+      ) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Discard Correction?',
+          message: 'Your memory correction has not been saved yet. Discard and close?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
 
   const storage = useMemo(() => memoryEngine.getStorageSubsystem(), [memoryEngine]);
   const conceptManager = useMemo(() => memoryEngine.getConceptManager(), [memoryEngine]);
@@ -1240,7 +1293,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
             </div>
             <div className="flex justify-end space-x-2 pt-2">
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => BackNavigationManager.getInstance().requestBack('modal:memory_add_item')}
                 className="px-3 py-1.5 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-lg font-medium"
               >
                 Cancel
@@ -1290,7 +1343,7 @@ export const MemoryStudio: React.FC<MemoryStudioProps> = ({ memoryEngine }) => {
             </div>
             <div className="flex justify-end space-x-2 pt-2">
               <button
-                onClick={() => setShowCorrectionModal(false)}
+                onClick={() => BackNavigationManager.getInstance().requestBack('modal:memory_correction')}
                 className="px-3 py-1.5 bg-stone-300/75 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-stone-800 border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-lg font-medium"
               >
                 Cancel

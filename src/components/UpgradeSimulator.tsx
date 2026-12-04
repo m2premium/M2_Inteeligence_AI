@@ -50,6 +50,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { runPhase13TestSuite, type Phase13SuiteReport } from '../tests/update_upgrade.test.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface UpgradeSimulatorProps {
   updateEngine: IUpdateUpgradeEngine;
@@ -64,7 +65,7 @@ export const UpgradeSimulator: React.FC<UpgradeSimulatorProps> = ({
   migrationManager,
   backupEngine,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<StudioTab>('staged_lifecycle');
+  const [activeSubTab, setActiveSubTab] = useModuleSubTab<StudioTab>('upgrade', 'staged_lifecycle');
   const [currentVersion, setCurrentVersion] = useState<string>(() => updateEngine.getGlobalVersion());
   const [availableUpdates, setAvailableUpdates] = useState<readonly UpdateManifest[]>([]);
   const [selectedPackageId, setSelectedPackageId] = useState<string>('m2-update-v2.1.0-release');

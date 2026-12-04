@@ -33,6 +33,7 @@ import type {
   RecoveryExecutionResult,
 } from '../core/contracts/error_recovery.js';
 import { runErrorRecoveryVerificationSuite, type TestOutcome } from '../tests/error_recovery.test.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 export const ErrorRecoveryStudio: React.FC = () => {
   const registry = EngineRegistry.getInstance();
@@ -46,7 +47,9 @@ export const ErrorRecoveryStudio: React.FC = () => {
   const [isRunningSelfHealing, setIsRunningSelfHealing] = useState(false);
   const [testResults, setTestResults] = useState<readonly TestOutcome[]>([]);
   const [isRunningTests, setIsRunningTests] = useState(false);
-  const [activeTab, setActiveTab] = useState<'console' | 'lifecycle' | 'quarantine' | 'audit' | 'tests'>('console');
+  const [activeTab, setActiveTab] = useModuleSubTab<
+    'console' | 'lifecycle' | 'quarantine' | 'audit' | 'tests'
+  >('error_recovery', 'console');
 
   const refreshState = async () => {
     if (!errorEngine) return;

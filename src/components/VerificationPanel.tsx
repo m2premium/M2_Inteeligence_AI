@@ -33,6 +33,7 @@ import {
   Workflow,
   Sparkles,
 } from 'lucide-react';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface VerificationPanelProps {
   registry: EngineRegistry;
@@ -57,8 +58,12 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({
   const [isSecurityRunning, setIsSecurityRunning] = useState(false);
   const [isGlobalRunning, setIsGlobalRunning] = useState(false);
   const [isReleaseRunning, setIsReleaseRunning] = useState(false);
-  const [activeGlobalTab, setActiveGlobalTab] = useState<'engines' | 'scenarios' | 'security' | 'performance' | 'readiness'>('scenarios');
-  const [activeReleaseTab, setActiveReleaseTab] = useState<'gate' | 'workflows' | 'security' | 'performance' | 'blockers' | 'report'>('gate');
+  const [activeGlobalTab, setActiveGlobalTab] = useModuleSubTab<
+    'engines' | 'scenarios' | 'security' | 'performance' | 'readiness'
+  >('verification', 'scenarios', 'globalTab');
+  const [activeReleaseTab, setActiveReleaseTab] = useModuleSubTab<
+    'gate' | 'workflows' | 'security' | 'performance' | 'blockers' | 'report'
+  >('verification', 'gate', 'releaseTab');
   const [copied, setCopied] = useState(false);
   const [copiedReleaseReport, setCopiedReleaseReport] = useState(false);
 

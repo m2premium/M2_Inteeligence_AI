@@ -28,6 +28,7 @@ import type {
   PurgeResult,
 } from '../core/contracts/optimization.js';
 import { EngineRegistry } from '../core/registry/EngineRegistry.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface OptimizationStudioProps {
   optimizationEngine?: IOptimizationEngine;
@@ -44,7 +45,10 @@ export const OptimizationStudio: React.FC<OptimizationStudioProps> = ({ optimiza
   const [isPurging, setIsPurging] = useState(false);
   const [lastPurgeResult, setLastPurgeResult] = useState<PurgeResult | null>(null);
   const [reclaimMessage, setReclaimMessage] = useState<string | null>(null);
-  const [activeSubTab, setActiveSubTab] = useState<'benchmarks' | 'cache' | 'telemetry'>('benchmarks');
+  const [activeSubTab, setActiveSubTab] = useModuleSubTab<'benchmarks' | 'cache' | 'telemetry'>(
+    'optimization',
+    'benchmarks'
+  );
 
   const refreshTelemetry = () => {
     if (engine) {

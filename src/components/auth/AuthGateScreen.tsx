@@ -18,6 +18,8 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { AuthClient } from '../../core/auth/AuthClient.js';
+import { BackNavigationManager } from '../../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../../core/navigation/useBackNavigation.js';
 
 interface AuthGateScreenProps {
   onAuthenticated: () => void;
@@ -51,6 +53,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
   // UI feedback & animation states
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessTransition, setIsSuccessTransition] = useState(false);
+  const [isCardHovered, setIsCardHovered] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -59,6 +62,37 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
     setErrorMsg(null);
     setInfoMsg(null);
   };
+
+  useHistoryOverlay({
+    id: 'auth_step:submode',
+    isOpen: mode !== 'login' && !isSuccessTransition,
+    tier: 'auth_step',
+    label: mode === 'signup' ? 'Create Account' : 'Forgot Password',
+    onClose: () => switchMode('login'),
+    guardCheck: () => {
+      if (isSubmitting) {
+        return {
+          blocked: true,
+          kind: 'transaction',
+          title: 'Request In Progress',
+          message: 'Please wait for the authentication request to finish.',
+          allowConfirmLeave: false,
+        };
+      }
+      if (mode === 'signup' && (signupEmail.trim() || signupPassword || signupConfirm)) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Leave Sign Up?',
+          message: 'You have unsaved account details entered. Return to Login?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Back to Login',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
 
   const triggerSuccessAndEnter = () => {
     setIsSuccessTransition(true);
@@ -163,13 +197,19 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
         <motion.div
           animate={
             isSuccessTransition
-              ? { scale: 1.06, opacity: 0.9 }
+              ? { scale: 1.07, opacity: 0.94 }
               : isSubmitting
-              ? { scale: [1, 1.015, 1], opacity: 0.78 }
-              : { scale: 1, opacity: 0.7 }
+              ? { scale: [1, 1.02, 1], opacity: 0.85 }
+              : isCardHovered
+              ? { scale: 1.045, opacity: 0.92 }
+              : { scale: 1, opacity: 0.78 }
           }
-          transition={{ duration: isSubmitting ? 1.4 : 0.45, repeat: isSubmitting ? Infinity : 0 }}
-          className="w-[410px] h-[410px] sm:w-[540px] sm:h-[540px] rounded-full bg-white/55 backdrop-blur-3xl border border-white/85 shadow-[0_32px_90px_-18px_rgba(15,23,42,0.14)]"
+          transition={{ duration: isSubmitting ? 1.4 : 0.35, repeat: isSubmitting ? Infinity : 0 }}
+          className={`w-[410px] h-[410px] sm:w-[540px] sm:h-[540px] rounded-full bg-white/58 backdrop-blur-3xl border border-white/95 transition-shadow duration-300 ${
+            isCardHovered
+              ? 'shadow-[0_60px_150px_-6px_rgba(15,23,42,0.52),0_28px_70px_-8px_rgba(15,23,42,0.34)]'
+              : 'shadow-[0_48px_130px_-8px_rgba(15,23,42,0.42),0_24px_56px_-10px_rgba(15,23,42,0.28)]'
+          }`}
         />
         <div className="absolute -top-20 -left-16 w-72 h-72 rounded-full bg-slate-200/50 blur-3xl" />
         <div className="absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-slate-300/40 blur-3xl" />
@@ -183,12 +223,15 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
             ? { opacity: 0.98, scale: 1.01, y: -4 }
             : { opacity: 1, y: 0, scale: 1 }
         }
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="relative z-10 w-full max-w-[400px] sm:max-w-[420px] rounded-[28px] bg-white/65 backdrop-blur-2xl border border-white/90 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.16)] p-6 sm:p-8"
+        whileHover={{ y: -7, scale: 1.015 }}
+        onHoverStart={() => setIsCardHovered(true)}
+        onHoverEnd={() => setIsCardHovered(false)}
+        transition={{ duration: 0.28, ease: 'easeOut' }}
+        className="relative z-10 w-full max-w-[400px] sm:max-w-[420px] rounded-[28px] bg-white/70 hover:bg-white/84 backdrop-blur-2xl border-2 border-white/90 hover:border-white shadow-[0_40px_100px_-10px_rgba(15,23,42,0.48),0_22px_50px_-10px_rgba(15,23,42,0.32),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_58px_135px_-6px_rgba(15,23,42,0.62),0_30px_65px_-6px_rgba(15,23,42,0.42),inset_0_1px_0_rgba(255,255,255,1)] transition-[background-color,border-color,box-shadow] duration-300 p-6 sm:p-8"
       >
         {/* Brand Identity */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-11 h-11 rounded-2xl bg-[#1c1c1e] text-white flex items-center justify-center font-black text-sm tracking-tight shadow-md mb-3">
+          <div className="w-11 h-11 rounded-2xl bg-[#1c1c1e] text-white flex items-center justify-center font-black text-sm tracking-tight shadow-[0_14px_30px_-6px_rgba(15,23,42,0.58)] transition-all duration-300 hover:scale-110 hover:shadow-[0_18px_34px_-4px_rgba(15,23,42,0.72)] mb-3">
             M2
           </div>
           <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-500 mb-1.5">
@@ -218,15 +261,15 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
           <>
             {/* Segmented Login / Signup Switcher */}
             {mode !== 'forgot' && (
-              <div className="grid grid-cols-2 p-1 rounded-2xl bg-stone-200/65 border border-white/80 mb-5">
+              <div className="grid grid-cols-2 p-1 rounded-2xl bg-stone-200/70 border border-white/85 shadow-inner mb-5">
                 <button
                   id="auth-tab-login"
                   type="button"
                   onClick={() => switchMode('login')}
-                  className={`py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+                  className={`py-2 rounded-xl text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
                     mode === 'login'
-                      ? 'bg-[#1c1c1e] text-white shadow-sm'
-                      : 'text-stone-600 hover:text-stone-900'
+                      ? 'bg-[#1c1c1e] text-white shadow-[0_8px_18px_-4px_rgba(17,17,19,0.45)]'
+                      : 'text-stone-600 hover:text-stone-900 hover:bg-white/50'
                   }`}
                 >
                   Login
@@ -235,10 +278,10 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                   id="auth-tab-signup"
                   type="button"
                   onClick={() => switchMode('signup')}
-                  className={`py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+                  className={`py-2 rounded-xl text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
                     mode === 'signup'
-                      ? 'bg-[#1c1c1e] text-white shadow-sm'
-                      : 'text-stone-600 hover:text-stone-900'
+                      ? 'bg-[#1c1c1e] text-white shadow-[0_8px_18px_-4px_rgba(17,17,19,0.45)]'
+                      : 'text-stone-600 hover:text-stone-900 hover:bg-white/50'
                   }`}
                 >
                   Signup
@@ -296,7 +339,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         placeholder="Username"
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/80 border border-stone-200/90 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:border-stone-800 focus:bg-white transition-all"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
                       />
                     </div>
 
@@ -309,7 +352,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Password"
-                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/80 border border-stone-200/90 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:border-stone-800 focus:bg-white transition-all"
+                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
                       />
                       <button
                         type="button"
@@ -351,7 +394,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                     id="auth-sign-in-btn"
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#111113] active:scale-[0.99] text-white text-xs font-semibold uppercase tracking-[0.18em] shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.18em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isSubmitting ? (
                       <>
@@ -386,7 +429,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                         value={signupEmail}
                         onChange={(e) => setSignupEmail(e.target.value)}
                         placeholder="Email"
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/80 border border-stone-200/90 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:border-stone-800 focus:bg-white transition-all"
+                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
                       />
                     </div>
 
@@ -399,7 +442,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
                         placeholder="Password (min 4 characters)"
-                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/80 border border-stone-200/90 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:border-stone-800 focus:bg-white transition-all"
+                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
                       />
                       <button
                         type="button"
@@ -420,7 +463,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                         value={signupConfirm}
                         onChange={(e) => setSignupConfirm(e.target.value)}
                         placeholder="Confirm Password"
-                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/80 border border-stone-200/90 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:border-stone-800 focus:bg-white transition-all"
+                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
                       />
                       <button
                         type="button"
@@ -437,7 +480,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                     id="auth-sign-up-btn"
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#111113] active:scale-[0.99] text-white text-xs font-semibold uppercase tracking-[0.18em] shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.18em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isSubmitting ? (
                       <>
@@ -473,7 +516,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                       value={forgotIdentifier}
                       onChange={(e) => setForgotIdentifier(e.target.value)}
                       placeholder="Username or Email"
-                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/80 border border-stone-200/90 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-hidden focus:border-stone-800 focus:bg-white transition-all"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
                     />
                   </div>
 
@@ -481,7 +524,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                     id="auth-forgot-submit-btn"
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#111113] active:scale-[0.99] text-white text-xs font-semibold uppercase tracking-[0.14em] shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.14em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isSubmitting ? (
                       <>
@@ -495,7 +538,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => switchMode('login')}
+                    onClick={() => BackNavigationManager.getInstance().requestBack('auth_step:submode')}
                     className="w-full py-1.5 text-xs font-medium text-stone-600 hover:text-stone-900 inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />

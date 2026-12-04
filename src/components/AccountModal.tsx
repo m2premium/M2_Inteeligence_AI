@@ -31,6 +31,8 @@ import {
 import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js';
 import { AuthClient } from '../core/auth/AuthClient.js';
 import { CloudSyncManager, type SyncStateInfo } from '../core/sync/CloudSyncManager.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -86,15 +88,79 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setErrorMessage(null);
   }, [initialMode, isOpen]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useHistoryOverlay({
+    id: 'modal:account',
+    isOpen,
+    tier: 'modal',
+    label: 'Account & Access Settings',
+    onClose,
+    guardCheck: () => {
+      if (isSubmitting || isUpdatingPassword) {
+        return {
+          blocked: true,
+          kind: 'transaction',
+          title: 'Account Update In Progress',
+          message: 'Please wait for the account update to finish before closing.',
+          allowConfirmLeave: false,
+        };
+      }
+      if (
+        (showChangePasswordBox && (currentPwdInput || newPwdInput || confirmPwdInput)) ||
+        (otpSent && otpInput.trim().length > 0)
+      ) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Discard Unsaved Changes?',
+          message: 'You have unsaved entries in your account form. Discard and close?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard & Close',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
+
+  useHistoryOverlay({
+    id: 'popover:account_password_box',
+    isOpen: isOpen && showChangePasswordBox,
+    tier: 'popover',
+    label: 'Change Password Form',
+    onClose: () => {
+      setShowChangePasswordBox(false);
+      setCurrentPwdInput('');
+      setNewPwdInput('');
+      setConfirmPwdInput('');
+    },
+    guardCheck: () => {
+      if (isUpdatingPassword) {
+        return {
+          blocked: true,
+          kind: 'transaction',
+          title: 'Updating Password',
+          message: 'Please wait for password update to complete.',
+          allowConfirmLeave: false,
+        };
+      }
+      if (currentPwdInput || newPwdInput || confirmPwdInput) {
+        return {
+          blocked: true,
+          kind: 'unsaved',
+          title: 'Discard Password Draft?',
+          message: 'Discard entered password fields and collapse this form?',
+          stayLabel: 'Keep Editing',
+          leaveLabel: 'Discard',
+          allowConfirmLeave: true,
+        };
+      }
+      return null;
+    },
+  });
+
+  const handleRequestClose = () => {
+    BackNavigationManager.getInstance().requestBack('modal:account');
+  };
 
   if (!isOpen) return null;
 
@@ -104,7 +170,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setErrorMessage(null);
     setTimeout(() => {
       setStatusMessage(null);
-      onClose();
+      BackNavigationManager.getInstance().dismissSafely('modal:account');
     }, 1200);
   };
 
@@ -134,10 +200,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         setErrorMessage(res.error || 'Verification failed.');
         return;
       }
+      setOtpInput('');
+      setOtpSent(false);
       setStatusMessage(`Verified successfully! Session associated with ${emailInput}.`);
       setTimeout(() => {
         setStatusMessage(null);
-        onClose();
+        BackNavigationManager.getInstance().dismissSafely('modal:account');
       }, 1500);
     } finally {
       setIsSubmitting(false);
@@ -151,7 +219,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       setStatusMessage('Connected with Google. Free Cloud Sync active.');
       setTimeout(() => {
         setStatusMessage(null);
-        onClose();
+        BackNavigationManager.getInstance().dismissSafely('modal:account');
       }, 1200);
     } finally {
       setIsSubmitting(false);
@@ -246,7 +314,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleRequestClose}
             aria-label="Close Public Access Dialog"
             className="p-1.5 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 rounded-lg hover:bg-stone-400/40 dark:hover:bg-[#1f1f1f] transition cursor-pointer"
           >

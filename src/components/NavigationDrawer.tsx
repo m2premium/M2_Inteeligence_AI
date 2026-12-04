@@ -55,6 +55,8 @@ import {
   clearAllSystemCaches,
 } from '../core/bootstrap.js';
 import type { ActiveTab } from './Header.js';
+import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface NavigationDrawerProps {
   isOpen: boolean;
@@ -165,28 +167,30 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     }
   }, [isOpen]);
 
-  // Close on Escape key (cancel inline rename/delete first before closing drawer)
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        if (editingConvId) {
-          setEditingConvId(null);
-          return;
-        }
-        if (confirmDeleteId) {
-          setConfirmDeleteId(null);
-          return;
-        }
-        if (isSettingsOpen) {
-          setIsSettingsOpen(false);
-        } else {
-          onClose();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, isSettingsOpen, editingConvId, confirmDeleteId, onClose]);
+  // Priority-ordered overlays: inline edit/delete popovers sit above drawer; drawer sits below Settings & AccountModal
+  useHistoryOverlay({
+    id: 'drawer:nav',
+    isOpen,
+    tier: 'drawer',
+    label: 'Navigation Drawer',
+    onClose,
+  });
+
+  useHistoryOverlay({
+    id: 'popover:nav_inline_rename',
+    isOpen: isOpen && editingConvId !== null,
+    tier: 'popover',
+    label: 'Rename Conversation',
+    onClose: () => setEditingConvId(null),
+  });
+
+  useHistoryOverlay({
+    id: 'popover:nav_confirm_delete',
+    isOpen: isOpen && confirmDeleteId !== null,
+    tier: 'popover',
+    label: 'Confirm Delete Conversation',
+    onClose: () => setConfirmDeleteId(null),
+  });
 
   const filtered = convStore.searchConversations(searchQuery);
   const pinnedList = filtered
@@ -272,7 +276,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     <>
       {/* Backdrop: translucent so chat remains visible underneath */}
       <div
-        onClick={onClose}
+        onClick={() => BackNavigationManager.getInstance().requestBack('drawer:nav')}
         aria-hidden="true"
         className="fixed inset-0 z-40 bg-stone-950/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
       />
@@ -309,7 +313,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           </div>
 
           <button
-            onClick={onClose}
+            onClick={() => BackNavigationManager.getInstance().requestBack('drawer:nav')}
             aria-label="Close Navigation Drawer"
             className="p-1.5 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-sky-500/12 dark:hover:bg-sky-400/12 transition cursor-pointer"
           >

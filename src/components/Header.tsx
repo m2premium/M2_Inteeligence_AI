@@ -38,6 +38,7 @@ export type ActiveTab =
 interface HeaderProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
+  onBackStep?: () => void;
   systemHealthy?: boolean;
   coreVersion?: string;
   activeEnginesCount?: number;
@@ -53,12 +54,20 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onSelectTab,
+  onBackStep,
   onOpenNav,
   onClearChat,
   autoSpeak,
   onToggleAutoSpeak,
   onOpenVoiceMode,
 }) => {
+  const handleBackAction = () => {
+    if (onBackStep) {
+      onBackStep();
+    } else {
+      onSelectTab('chat');
+    }
+  };
 
   return (
     <header className="m2-header-surface border-b border-[#bfd0e6] dark:border-[#2a384d] bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] text-stone-900 dark:text-stone-100 backdrop-blur-md sticky top-0 z-30 transition-colors pointer-events-auto h-13 sm:h-14">
@@ -67,11 +76,11 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center space-x-1 sm:space-x-2 shrink-0">
           {activeTab !== 'chat' && (
             <button
-              onClick={() => onSelectTab('chat')}
+              onClick={handleBackAction}
               id="header-back-btn"
-              aria-label="Back to Chat"
+              aria-label="Back"
               className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/60 hover:bg-white/85 dark:bg-[#222b3a] dark:hover:bg-[#2a3548] text-stone-800 dark:text-stone-100 transition flex items-center space-x-1 sm:space-x-1.5 cursor-pointer shrink-0 text-xs font-medium min-h-[34px] sm:min-h-[36px]"
-              title="Return to Chat"
+              title="Back to previous screen"
             >
               <ArrowLeft className="w-4 h-4 shrink-0" />
               <span className="hidden xs:inline sm:inline">Back</span>
@@ -93,11 +102,11 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={() => activeTab !== 'chat' && onSelectTab('chat')}
+              onClick={() => activeTab !== 'chat' && handleBackAction()}
               className={`text-[14px] sm:text-base font-extrabold text-stone-950 dark:text-white tracking-tight whitespace-nowrap shrink-0 ${
                 activeTab !== 'chat' ? 'hover:opacity-80 cursor-pointer' : 'cursor-default'
               }`}
-              title={activeTab !== 'chat' ? 'Return to Normal Chat' : undefined}
+              title={activeTab !== 'chat' ? 'Go Back' : undefined}
             >
               M2 Intelligence AI
             </button>

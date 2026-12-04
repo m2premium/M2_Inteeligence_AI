@@ -35,6 +35,7 @@ import type {
   LayerStackValidationResult,
   AttentionAnalysis,
 } from '../core/contracts/layers.js';
+import { useModuleSubTab } from '../core/navigation/useBackNavigation.js';
 
 interface NeuralStudioProps {
   aiCore: IAICoreEngine;
@@ -45,9 +46,9 @@ export const NeuralStudio: React.FC<NeuralStudioProps> = ({
   aiCore,
   neuralEngine,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<
+  const [activeSubTab, setActiveSubTab] = useModuleSubTab<
     'pipeline' | 'attention' | 'layers' | 'context' | 'telemetry' | 'compatibility'
-  >('pipeline');
+  >('neural', 'pipeline');
 
   // Model Adapter State
   const [adapters, setAdapters] = useState<readonly IModelAdapter[]>([]);

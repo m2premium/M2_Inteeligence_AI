@@ -1001,6 +1001,23 @@ export function createAppBuilderRouter(getGeminiClient: () => GoogleGenAI | null
       : 'web_pwa';
     const appName = rawName || 'M2 Custom App';
 
+    const existingFilePaths: string[] = Array.isArray(req.body?.existingFilePaths)
+      ? req.body.existingFilePaths
+          .filter((p: unknown): p is string => typeof p === 'string')
+          .map((p: string) => sanitizeRelativeFilePath(p))
+          .filter(Boolean)
+          .slice(0, 50)
+      : [];
+    const preservePathSet = new Set<string>(
+      Array.isArray(req.body?.preservePaths)
+        ? req.body.preservePaths
+            .filter((p: unknown): p is string => typeof p === 'string')
+            .map((p: string) => sanitizeRelativeFilePath(p))
+            .filter(Boolean)
+            .slice(0, 50)
+        : []
+    );
+
     const scaffold = buildDeterministicScaffold({
       appName,
       platform,
@@ -1010,10 +1027,14 @@ export function createAppBuilderRouter(getGeminiClient: () => GoogleGenAI | null
     const ai = getGeminiClient();
     if (ai) {
       try {
+        const existingContext =
+          existingFilePaths.length > 0
+            ? `\n- Existing Project Files (integrate cleanly without duplicating existing modules): ${existingFilePaths.join(', ')}`
+            : '';
         const prompt = `You are M2 Intelligence AI operating strictly under M2 Master's direct command inside the In-Chat App Builder Environment.
 Design and produce real, tailored, complete application artifacts for:
 - App Name: "${appName}"
-- Platform: "${platform}"
+- Platform: "${platform}"${existingContext}
 - M2 Master Instructions: "${rawInstructions.slice(0, 2400)}"
 
 Return strictly JSON matching:
@@ -1076,8 +1097,8 @@ Include 3 to 5 domain-specific source/module files tailored to M2 Master's reque
             for (const item of parsed.files.slice(0, 12)) {
               const safePath = sanitizeRelativeFilePath(item.path || '');
               if (!safePath || typeof item.content !== 'string' || !item.content.trim()) continue;
-              // Never overwrite safety templates or env files blindly
-              if (safePath === '.env.example' || safePath === '.env.production') continue;
+              // Never overwrite safety templates, env files, or explicitly preserved manual files
+              if (safePath === '.env.example' || safePath === '.env.production' || preservePathSet.has(safePath)) continue;
               byPath.set(safePath, {
                 path: safePath,
                 language: inferLanguageFromPath(safePath),
