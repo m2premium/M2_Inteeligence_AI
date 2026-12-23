@@ -1,7 +1,7 @@
 # Multi-stage production & uniform development image for M2 Intelligence AI
 # Ensures identical Node runtime and dependency resolution across laptops and servers.
 
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 WORKDIR /app
 ENV NODE_ENV=development
 ENV PORT=3000
@@ -24,7 +24,7 @@ COPY . .
 RUN npm run build
 
 # Minimal hardened production runtime image
-FROM node:22-alpine AS prod
+FROM node:26-alpine AS prod
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
