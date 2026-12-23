@@ -27,7 +27,7 @@ export const BackSafetyDialog: React.FC = () => {
       aria-describedby="m2-back-safety-desc"
       className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm animate-in fade-in duration-150"
     >
-      <div className="w-full max-w-md rounded-2xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-[#1a1a1c] text-stone-900 dark:text-stone-100 shadow-2xl overflow-hidden">
+      <div className="m2-skin-modal w-full max-w-md rounded-2xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-[#1a1a1c] text-stone-900 dark:text-stone-100 shadow-2xl overflow-hidden">
         <div className="px-5 pt-5 pb-4 flex items-start gap-3.5">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
@@ -55,13 +55,13 @@ export const BackSafetyDialog: React.FC = () => {
           </div>
         </div>
 
-        <div className="px-5 py-3.5 bg-stone-100 dark:bg-[#131315] border-t border-stone-200 dark:border-stone-800 flex items-center justify-end gap-2.5">
+        <div className="m2-skin-modal-bar px-5 py-3.5 bg-stone-100 dark:bg-[#131315] border-t border-stone-200 dark:border-stone-800 flex items-center justify-end gap-2.5">
           {pendingConfirmation.allowConfirmLeave && pendingConfirmation.onConfirmLeave && (
             <button
               type="button"
               id="btn-back-safety-leave"
               onClick={pendingConfirmation.onConfirmLeave}
-              className="px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-[#222225] hover:bg-stone-100 dark:hover:bg-[#2b2b2f] text-xs font-semibold text-rose-700 dark:text-rose-400 inline-flex items-center gap-1.5 cursor-pointer transition"
+              className="m2-skin-card px-3.5 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-[#222225] hover:bg-stone-100 dark:hover:bg-[#2b2b2f] text-xs font-semibold text-rose-700 dark:text-rose-400 inline-flex items-center gap-1.5 cursor-pointer transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{pendingConfirmation.leaveLabel}</span>
@@ -72,7 +72,7 @@ export const BackSafetyDialog: React.FC = () => {
             id="btn-back-safety-stay"
             autoFocus
             onClick={pendingConfirmation.onStay}
-            className="px-4 py-2 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-950 hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
+            className="m2-skin-primary-btn px-4 py-2 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-950 hover:opacity-90 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{pendingConfirmation.stayLabel}</span>

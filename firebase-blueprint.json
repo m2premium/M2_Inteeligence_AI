@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted administrator lookup document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account and role record isolated per user UID (contains PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "role": { "type": "string", "enum": ["guest", "staff", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "HotelProperty": {
+      "title": "Hotel Property",
+      "description": "Top-level hotel property synchronized across staff and guest devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "currency": { "type": "string", "enum": ["NGN", "USD", "GBP", "EUR"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "location", "currency", "createdAt", "updatedAt"]
+    },
+    "HotelRoom": {
+      "title": "Hotel Room",
+      "description": "Room inventory record synced under a hotel property.",
+      "type": "object",
+      "properties": {
+        "hotelId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "roomType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "pricePerNight": { "type": "number" },
+        "status": { "type": "string", "enum": ["available", "occupied", "cleaning", "maintenance"] },
+        "ownerId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hotelId", "roomNumber", "roomType", "pricePerNight", "status", "ownerId", "updatedAt"]
+    },
+    "HotelBooking": {
+      "title": "Hotel Booking",
+      "description": "Guest booking record synced in real time across guest and staff devices.",
+      "type": "object",
+      "properties": {
+        "hotelId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "roomId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "roomLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "guestId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "guestName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "guestEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "guestPhone": { "type": "string", "maxLength": 24 },
+        "checkInDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "checkOutDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NGN", "USD", "GBP", "EUR"] },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "checked_in", "checked_out", "cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending", "verified"] },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "notificationSent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "hotelId",
+        "roomId",
+        "roomLabel",
+        "guestId",
+        "guestName",
+        "guestEmail",
+        "checkInDate",
+        "checkOutDate",
+        "amount",
+        "currency",
+        "status",
+        "paymentStatus",
+        "notificationSent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingNotificationLog": {
+      "title": "Booking Notification Log",
+      "description": "Audit record of WhatsApp, SMS, and Email confirmation/receipt dispatches.",
+      "type": "object",
+      "properties": {
+        "hotelId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "bookingId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "guestId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "channel": { "type": "string", "enum": ["whatsapp", "sms", "email"] },
+        "deliveryStatus": { "type": "string", "enum": ["sent", "not_configured", "failed"] },
+        "summary": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hotelId", "bookingId", "guestId", "channel", "deliveryStatus", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role lookup records."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and role records (PII restricted to owner/admin)."
+    },
+    "/hotels/{hotelId}": {
+      "schema": { "$ref": "#/entities/HotelProperty" },
+      "description": "Hotel properties managed by authorized owners/admins."
+    },
+    "/hotels/{hotelId}/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/HotelRoom" },
+      "description": "Real-time synced room inventory under each hotel."
+    },
+    "/hotels/{hotelId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/HotelBooking" },
+      "description": "Real-time synced bookings shared between guest owner and hotel owner/admin."
+    },
+    "/hotels/{hotelId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/BookingNotificationLog" },
+      "description": "WhatsApp/SMS/Email receipt dispatch logs scoped to booking owner and hotel owner/admin."
+    }
+  }
+}

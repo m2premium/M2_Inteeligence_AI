@@ -3,8 +3,9 @@
  *
  * Allows switching between:
  * 1. M2 Current (Blue-Ash)
- * 2. White & Black
- * 3. Black & White (Dark)
+ * 2. Solar Amber Glow
+ * 3. Electric Cobalt Wave
+ * 4. Neon Violet Aura
  */
 
 import React from 'react';

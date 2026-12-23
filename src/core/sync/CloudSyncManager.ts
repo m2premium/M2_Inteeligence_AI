@@ -11,7 +11,8 @@
  */
 
 import { AccountManager, type UserProfile } from '../auth/AccountManager.js';
-import { ConversationStore, type SavedConversation } from '../chat/ConversationStore.js';
+import { ConversationStore, DEV_ENVIRONMENT_CONV_ID } from '../chat/ConversationStore.js';
+import { CmdActionStatusStore } from '../chat/CmdActionStatusStore.js';
 
 export type SyncStatusState = 'idle' | 'syncing' | 'synced' | 'error' | 'offline';
 
@@ -129,29 +130,70 @@ export class CloudSyncManager {
       };
       window.addEventListener('pagehide', flushWithKeepalive);
       window.addEventListener('beforeunload', flushWithKeepalive);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) flushWithKeepalive();
+        });
+      }
     }
   }
 
   /**
-   * Handles user profile changes (e.g. logging in with email on a new device)
+   * Handles user profile changes (e.g. logging in with email or switching accounts).
+   * Strictly switches local storage namespaces BEFORE any pull/push so Account A's
+   * private conversations NEVER leak into or overwrite Account B.
    */
   private async handleProfileChange(profile: UserProfile): Promise<void> {
     const rawEmail = (profile.email || '').trim().toLowerCase();
+    const convStore = ConversationStore.getInstance();
 
     if (profile.provider === 'guest' || !rawEmail || !rawEmail.includes('@')) {
+      if (this.pushDebounceTimer) {
+        clearTimeout(this.pushDebounceTimer);
+        this.pushDebounceTimer = null;
+      }
       this.activeEmail = null;
       this.hasPendingLocalChanges = false;
+      this.lastPulledAt = 0;
+      this.lastSyncedAt = null;
+      this.lastError = null;
+      convStore.switchAccount('guest');
+      CmdActionStatusStore.switchAccount('guest');
       this.setSyncState('idle');
       return;
     }
 
     if (rawEmail !== this.activeEmail) {
+      if (this.pushDebounceTimer) {
+        clearTimeout(this.pushDebounceTimer);
+        this.pushDebounceTimer = null;
+      }
+
+      // Immediately switch local chat + CMD action namespaces to the new account
       this.activeEmail = rawEmail;
-      console.log(`[CloudSync] Account detected: ${rawEmail}. Initiating automatic multi-device cloud pull.`);
-      // Immediate pull from cloud for this email
+      this.hasPendingLocalChanges = false;
+      this.lastPulledAt = 0;
+      this.lastSyncedAt = null;
+      this.lastError = null;
+
+      this.isApplyingCloudMerge = true;
+      try {
+        convStore.switchAccount(rawEmail);
+        CmdActionStatusStore.switchAccount(rawEmail);
+      } finally {
+        this.isApplyingCloudMerge = false;
+      }
+
+      console.log(`[CloudSync] Switched to isolated account store for ${rawEmail}. Pulling cloud history.`);
+      // Pull strictly for this account
       await this.pullAndMerge(rawEmail);
-      // Immediately push any local pre-existing conversations to unify both sides
-      await this.pushToCloud();
+      // Only push back if this account actually owns non-empty local chats
+      const hasAccountOwnedChats = convStore
+        .getAllConversations()
+        .some((c) => c.id !== DEV_ENVIRONMENT_CONV_ID && (c.messages || []).length > 0);
+      if (hasAccountOwnedChats || Object.keys(convStore.getDeletedIds()).length > 0) {
+        await this.pushToCloud();
+      }
     }
   }
 

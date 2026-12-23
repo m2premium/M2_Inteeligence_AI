@@ -43,6 +43,7 @@ import { DeveloperStudio } from './components/DeveloperStudio.js';
 import { BuildStudio } from './components/BuildStudio.js';
 import { DeploymentStudio } from './components/DeploymentStudio.js';
 import { ErrorRecoveryStudio } from './components/ErrorRecoveryStudio.js';
+import { OfflineIndicator } from './components/OfflineIndicator.js';
 import { BackupRestoreStudio } from './components/BackupRestoreStudio.js';
 import { ApiStudio } from './components/ApiStudio.js';
 import { NavigationDrawer } from './components/NavigationDrawer.js';
@@ -57,6 +58,35 @@ import { BackNavigationManager } from './core/navigation/BackNavigationManager.j
 import { BackSafetyDialog } from './components/navigation/BackSafetyDialog.js';
 import { Loader2, AlertCircle } from 'lucide-react';
 
+const DESKTOP_NAV_QUERY = '(min-width: 1024px)';
+const DESKTOP_NAV_CLOSED_KEY = 'm2_desktop_nav_closed_v1';
+
+function detectDesktopViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia(DESKTOP_NAV_QUERY).matches;
+  }
+  return window.innerWidth >= 1024;
+}
+
+function readDesktopNavClosedPref(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    return window.localStorage.getItem(DESKTOP_NAV_CLOSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function writeDesktopNavClosedPref(closed: boolean): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(DESKTOP_NAV_CLOSED_KEY, closed ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
 export default function App() {
   const navManager = BackNavigationManager.getInstance();
   const mainScrollRef = useRef<HTMLElement>(null);
@@ -67,19 +97,99 @@ export default function App() {
   const [isBootstrapped, setIsBootstrapped] = useState(false);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [engines, setEngines] = useState<readonly IEngine[]>([]);
-  const [isNavDrawerOpen, setIsNavDrawerOpen] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(detectDesktopViewport);
+  const isDesktopViewportRef = useRef<boolean>(isDesktopViewport);
+  isDesktopViewportRef.current = isDesktopViewport;
+  // Auto-open on big screens unless the user explicitly closed it
+  const [isDesktopNavOpen, setIsDesktopNavOpen] = useState<boolean>(
+    () => !readDesktopNavClosedPref()
+  );
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
+  const isNavDrawerOpen = isDesktopViewport ? isDesktopNavOpen : isMobileNavOpen;
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [isVoiceModeOpen, setIsVoiceModeOpen] = useState(false);
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
   const [currentConvId, setCurrentConvId] = useState<string>(() => {
     return ConversationStore.getInstance().getActiveConversation().id;
   });
+  const [currentConvTitle, setCurrentConvTitle] = useState<string>(() => {
+    return ConversationStore.getInstance().getActiveConversation().title;
+  });
+  const [isComposerCompact, setIsComposerCompact] = useState(false);
   const [masterAuth, setMasterAuth] = useState<MasterAuthState>(() =>
     MasterAuthClient.getInstance().getState()
   );
   const [authState, setAuthState] = useState<AuthClientState>(() =>
     AuthClient.getInstance().getState()
   );
+
+  // Detect large screens (>= 1024px) so the left nav appears automatically unless the user closed it
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq =
+      typeof window.matchMedia === 'function' ? window.matchMedia(DESKTOP_NAV_QUERY) : null;
+    const syncViewport = (nextDesktop: boolean) => {
+      const wasDesktop = isDesktopViewportRef.current;
+      isDesktopViewportRef.current = nextDesktop;
+      setIsDesktopViewport(nextDesktop);
+      if (!wasDesktop && nextDesktop) {
+        setIsMobileNavOpen(false);
+        setIsDesktopNavOpen(!readDesktopNavClosedPref());
+      }
+    };
+    const handleMediaChange = (e: MediaQueryListEvent) => syncViewport(e.matches);
+    const handleResize = () => syncViewport(detectDesktopViewport());
+
+    syncViewport(detectDesktopViewport());
+    if (mq) {
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', handleMediaChange);
+      } else if (typeof mq.addListener === 'function') {
+        mq.addListener(handleMediaChange);
+      }
+    }
+    window.addEventListener('resize', handleResize);
+    return () => {
+      if (mq) {
+        if (typeof mq.removeEventListener === 'function') {
+          mq.removeEventListener('change', handleMediaChange);
+        } else if (typeof mq.removeListener === 'function') {
+          mq.removeListener(handleMediaChange);
+        }
+      }
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
+  const toggleNavDrawer = useCallback(() => {
+    if (isDesktopViewportRef.current) {
+      setIsDesktopNavOpen((prev) => {
+        const next = !prev;
+        writeDesktopNavClosedPref(!next);
+        return next;
+      });
+    } else {
+      setIsMobileNavOpen((prev) => !prev);
+    }
+  }, []);
+
+  const openNavDrawer = useCallback(() => {
+    if (isDesktopViewportRef.current) {
+      writeDesktopNavClosedPref(false);
+      setIsDesktopNavOpen(true);
+    } else {
+      setIsMobileNavOpen(true);
+    }
+  }, []);
+
+  const closeNavDrawer = useCallback(() => {
+    if (isDesktopViewportRef.current) {
+      writeDesktopNavClosedPref(true);
+      setIsDesktopNavOpen(false);
+    } else {
+      setIsMobileNavOpen(false);
+    }
+  }, []);
 
   // Restore scroll position whenever module tab changes
   useEffect(() => {
@@ -166,13 +276,14 @@ export default function App() {
     return client.subscribe(setMasterAuth);
   }, [isGateCleared]);
 
-  // Keep current conversation id in sync
+  // Keep current conversation id & title in sync
   useEffect(() => {
     if (!isGateCleared) return;
     const convStore = ConversationStore.getInstance();
     const syncActive = () => {
       const active = convStore.getActiveConversation();
       setCurrentConvId((prev) => (prev === active.id ? prev : active.id));
+      setCurrentConvTitle((prev) => (prev === active.title ? prev : active.title));
     };
     syncActive();
     const unsub = convStore.subscribe(syncActive);
@@ -185,12 +296,12 @@ export default function App() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
-        setIsNavDrawerOpen((prev) => !prev);
+        toggleNavDrawer();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isGateCleared]);
+  }, [isGateCleared, toggleNavDrawer]);
 
   useEffect(() => {
     if (!isGateCleared) return;
@@ -223,8 +334,8 @@ export default function App() {
 
   if (authState.loading) {
     return (
-      <div className="min-h-screen w-screen bg-[radial-gradient(circle_at_top,#fafbfc_0%,#eff2f6_52%,#e5e9f0_100%)] flex flex-col items-center justify-center p-4 text-stone-800">
-        <div className="w-11 h-11 rounded-2xl bg-[#1c1c1e] text-white flex items-center justify-center font-black text-sm shadow-md mb-3">
+      <div className="m2-auth-loading min-h-screen w-screen bg-[radial-gradient(circle_at_top,#fafbfc_0%,#eff2f6_52%,#e5e9f0_100%)] flex flex-col items-center justify-center p-4 text-stone-800">
+        <div className="m2-auth-badge w-11 h-11 rounded-2xl bg-[#1c1c1e] text-white flex items-center justify-center font-black text-sm shadow-md mb-3">
           M2
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-stone-600">
@@ -242,7 +353,8 @@ export default function App() {
           onAuthenticated={() => {
             navManager.resetAll();
             setGateVisible(false);
-            setIsNavDrawerOpen(false);
+            setIsMobileNavOpen(false);
+            setIsDesktopNavOpen(!readDesktopNavClosedPref());
             setActiveTabState('chat');
           }}
         />
@@ -253,8 +365,8 @@ export default function App() {
 
   if (bootstrapError) {
     return (
-      <div className="min-h-screen bg-stone-200 dark:bg-[#111111] flex items-center justify-center p-4">
-        <div className="bg-stone-300/75 dark:bg-[#181818] border border-rose-500/40 dark:border-rose-800 rounded-xl p-6 max-w-md w-full shadow-sm">
+      <div className="m2-auth-loading min-h-screen bg-stone-200 dark:bg-[#111111] flex items-center justify-center p-4">
+        <div className="m2-skin-modal bg-stone-300/75 dark:bg-[#181818] border border-rose-500/40 dark:border-rose-800 rounded-xl p-6 max-w-md w-full shadow-sm">
           <div className="flex items-center space-x-2 text-rose-700 dark:text-rose-400 mb-2">
             <AlertCircle className="w-5 h-5" />
             <h2 className="text-base font-semibold">M2 Bootstrap Failure</h2>
@@ -262,7 +374,7 @@ export default function App() {
           <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">{bootstrapError}</p>
           <button
             onClick={() => window.location.reload()}
-            className="mt-4 w-full py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold rounded-lg hover:opacity-90 transition-colors"
+            className="m2-skin-primary-btn mt-4 w-full py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold rounded-lg hover:opacity-90 transition-colors cursor-pointer"
           >
             Retry Bootstrap
           </button>
@@ -273,8 +385,8 @@ export default function App() {
 
   if (!isBootstrapped) {
     return (
-      <div className="min-h-screen bg-stone-200 dark:bg-[#111111] flex flex-col items-center justify-center p-4 text-stone-800 dark:text-stone-200">
-        <div className="w-10 h-10 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-semibold text-sm mb-3">
+      <div className="m2-auth-loading min-h-screen bg-stone-200 dark:bg-[#111111] flex flex-col items-center justify-center p-4 text-stone-800 dark:text-stone-200">
+        <div className="m2-auth-badge w-10 h-10 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-semibold text-sm mb-3">
           M2
         </div>
         <div className="flex items-center space-x-2 text-xs font-medium text-stone-700 dark:text-stone-300">
@@ -306,62 +418,101 @@ export default function App() {
 
   return (
     <div
-      className={`m2-app-shell h-screen w-screen overflow-hidden text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased relative pointer-events-auto ${
+      className={`m2-app-shell h-screen w-screen overflow-hidden text-stone-900 dark:text-stone-100 flex flex-row font-sans antialiased relative pointer-events-auto ${
         activeTab === 'chat' ? 'bg-white dark:bg-[#212121]' : 'bg-stone-200 dark:bg-[#111111]'
       }`}
     >
-      {/* Unified Top Navigation Bar */}
-      <Header
-        activeTab={activeTab}
-        onSelectTab={navigateToTab}
-        onBackStep={handleUniversalBack}
-        systemHealthy={engines.length >= 17}
-        coreVersion={registry.getCoreVersion()}
-        activeEnginesCount={engines.length}
-        onOpenNav={() => setIsNavDrawerOpen(true)}
-        autoSpeak={autoSpeak}
-        onToggleAutoSpeak={() => setAutoSpeak((prev) => !prev)}
-        onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
-        onClearChat={async () => {
-          if (chatEngine && typeof (chatEngine as any).clearConversation === 'function') {
-            await (chatEngine as any).clearConversation();
+      {/* Universal Global Navigation (docked automatically on large screens, slide-over on mobile) */}
+      <NavigationDrawer
+        isOpen={isNavDrawerOpen}
+        isDesktopDocked={isDesktopViewport}
+        onClose={closeNavDrawer}
+        onNewChat={() => {
+          const convStore = ConversationStore.getInstance();
+          convStore.createConversation('New Conversation');
+          chatEngine?.clearConversation();
+          navigateToTab('chat', { resetToRoot: true });
+          if (!isDesktopViewport) setIsMobileNavOpen(false);
+        }}
+        onOpenNotes={() => {
+          navigateToTab('chat', { resetToRoot: true });
+          if (!isDesktopViewport) setIsMobileNavOpen(false);
+          setIsNotesModalOpen(true);
+        }}
+        onSelectConversation={(convId) => {
+          const convStore = ConversationStore.getInstance();
+          const conv = convStore.selectConversation(convId);
+          if (conv && chatEngine && typeof (chatEngine as any).loadConversation === 'function') {
+            (chatEngine as any).loadConversation(conv.messages);
           }
-          ConversationStore.getInstance().updateActiveMessages([]);
+          navigateToTab('chat', { resetToRoot: true });
+          if (!isDesktopViewport) setIsMobileNavOpen(false);
+        }}
+        currentConversationId={currentConvId}
+        activeTab={activeTab}
+        onTabChange={(tab) => {
+          navigateToTab(tab);
+          if (!isDesktopViewport) setIsMobileNavOpen(false);
         }}
       />
 
-      {/* Main Content Area: Independent Sibling Views */}
-      <main
-        ref={mainScrollRef}
-        className={`flex-1 w-full min-h-0 relative z-10 pointer-events-auto flex flex-col ${
-          activeTab === 'chat'
-            ? 'h-full overflow-hidden p-0'
-            : 'overflow-y-auto'
-        }`}
-      >
-        <div
-          className={
-            activeTab === 'chat'
-              ? 'flex-1 w-full h-full min-h-0 flex flex-col'
-              : 'w-full max-w-7xl mx-auto p-3 sm:p-5 lg:p-6'
-          }
-        >
+      {/* Right Column: Top Header + Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        {/* Unified Top Navigation Bar */}
+        <Header
+          activeTab={activeTab}
+          onSelectTab={navigateToTab}
+          onBackStep={handleUniversalBack}
+          systemHealthy={engines.length >= 17}
+          coreVersion={registry.getCoreVersion()}
+          activeEnginesCount={engines.length}
+          onOpenNav={toggleNavDrawer}
+          isNavOpen={isNavDrawerOpen}
+          autoSpeak={autoSpeak}
+          onToggleAutoSpeak={() => setAutoSpeak((prev) => !prev)}
+          onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
+          titleOverride={activeTab === 'chat' && isComposerCompact ? currentConvTitle : null}
+          onClearChat={async () => {
+            if (chatEngine && typeof (chatEngine as any).clearConversation === 'function') {
+              await (chatEngine as any).clearConversation();
+            }
+            ConversationStore.getInstance().updateActiveMessages([]);
+          }}
+        />
 
-        {activeTab === 'chat' && chatEngine && (
-          <ChatInterface
-            chatEngine={chatEngine}
-            activeTab={activeTab}
-            onTabChange={navigateToTab}
-            onOpenNav={() => setIsNavDrawerOpen(true)}
-            autoSpeak={autoSpeak}
-            isVoiceModeOpen={isVoiceModeOpen}
-            onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
-            onCloseVoiceMode={() => setIsVoiceModeOpen(false)}
-            externalNotesOpen={isNotesModalOpen}
-            onOpenNotes={() => setIsNotesModalOpen(true)}
-            onCloseNotes={() => setIsNotesModalOpen(false)}
-          />
-        )}
+        {/* Main Content Area: Independent Sibling Views */}
+        <main
+          ref={mainScrollRef}
+          className={`flex-1 w-full min-h-0 relative z-10 pointer-events-auto flex flex-col ${
+            activeTab === 'chat'
+              ? 'h-full overflow-hidden p-0'
+              : 'overflow-y-auto'
+          }`}
+        >
+          <div
+            className={
+              activeTab === 'chat'
+                ? 'flex-1 w-full h-full min-h-0 flex flex-col'
+                : 'm2-secondary-workspace w-full max-w-7xl mx-auto p-3 sm:p-5 lg:p-6'
+            }
+          >
+
+          {activeTab === 'chat' && chatEngine && (
+            <ChatInterface
+              chatEngine={chatEngine}
+              activeTab={activeTab}
+              onTabChange={navigateToTab}
+              onOpenNav={openNavDrawer}
+              autoSpeak={autoSpeak}
+              isVoiceModeOpen={isVoiceModeOpen}
+              onOpenVoiceMode={() => setIsVoiceModeOpen(true)}
+              onCloseVoiceMode={() => setIsVoiceModeOpen(false)}
+              externalNotesOpen={isNotesModalOpen}
+              onOpenNotes={() => setIsNotesModalOpen(true)}
+              onCloseNotes={() => setIsNotesModalOpen(false)}
+              onComposerCompactChange={setIsComposerCompact}
+            />
+          )}
 
         {activeTab === 'support' && (
           <SupportCenterPanel onBackToChat={handleUniversalBack} />
@@ -399,7 +550,7 @@ export default function App() {
         )}
 
         {activeTab === 'tool' && masterAuth.authorized && toolEngine && (
-          <ToolStudio toolEngine={toolEngine} onOpenNav={() => setIsNavDrawerOpen(true)} />
+          <ToolStudio toolEngine={toolEngine} onOpenNav={openNavDrawer} />
         )}
 
         {activeTab === 'developer' && masterAuth.authorized && devEngine && (
@@ -411,7 +562,7 @@ export default function App() {
         )}
 
         {activeTab === 'deployment' && masterAuth.authorized && (
-          <DeploymentStudio onOpenNav={() => setIsNavDrawerOpen(true)} />
+          <DeploymentStudio onOpenNav={openNavDrawer} />
         )}
 
         {activeTab === 'error_recovery' && masterAuth.authorized && (
@@ -423,7 +574,7 @@ export default function App() {
         )}
 
         {activeTab === 'architecture' && masterAuth.authorized && (
-          <ArchitectureMatrix engines={engines} />
+          <ArchitectureMatrix engines={engines} onSelectTab={navigateToTab} />
         )}
 
         {activeTab === 'verification' && masterAuth.authorized && verificationEngine && (
@@ -445,45 +596,16 @@ export default function App() {
           <BackupRestoreStudio backupEngine={backupEngine} />
         )}
 
-        {activeTab === 'docs' && masterAuth.authorized && <DocViewer />}
-        </div>
-      </main>
-
-      {/* Universal Global Navigation Drawer */}
-      <NavigationDrawer
-        isOpen={isNavDrawerOpen}
-        onClose={() => setIsNavDrawerOpen(false)}
-        onNewChat={() => {
-          const convStore = ConversationStore.getInstance();
-          convStore.createConversation('New Conversation');
-          chatEngine?.clearConversation();
-          navigateToTab('chat', { resetToRoot: true });
-          setIsNavDrawerOpen(false);
-        }}
-        onOpenNotes={() => {
-          navigateToTab('chat', { resetToRoot: true });
-          setIsNavDrawerOpen(false);
-          setIsNotesModalOpen(true);
-        }}
-        onSelectConversation={(convId) => {
-          const convStore = ConversationStore.getInstance();
-          const conv = convStore.selectConversation(convId);
-          if (conv && chatEngine && typeof (chatEngine as any).loadConversation === 'function') {
-            (chatEngine as any).loadConversation(conv.messages);
-          }
-          navigateToTab('chat', { resetToRoot: true });
-          setIsNavDrawerOpen(false);
-        }}
-        currentConversationId={currentConvId}
-        activeTab={activeTab}
-        onTabChange={(tab) => {
-          navigateToTab(tab);
-          setIsNavDrawerOpen(false);
-        }}
-      />
+          {activeTab === 'docs' && masterAuth.authorized && <DocViewer />}
+          </div>
+        </main>
+      </div>
 
       {/* Non-blocking Unsaved Changes & Critical Operation Confirmation Dialog */}
       <BackSafetyDialog />
+
+      {/* Live Offline Connectivity Notice */}
+      <OfflineIndicator />
     </div>
   );
 }

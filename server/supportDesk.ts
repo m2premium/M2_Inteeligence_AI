@@ -12,7 +12,7 @@ import path from 'path';
 import crypto from 'crypto';
 import express, { type Request, type Response } from 'express';
 import type { GoogleGenAI } from '@google/genai';
-import { requireM2MasterAuth } from './masterAuth.js';
+import { requireM2MasterAuth } from './masterAuth.ts';
 
 const SUPPORT_DIR = path.resolve(process.cwd(), 'data/support');
 const SUPPORT_STORE_FILE = path.join(SUPPORT_DIR, 'support_desk.json');
@@ -444,32 +444,30 @@ export function createSupportDeskRouter(getGeminiClient: () => GoogleGenAI | nul
     const ai = getGeminiClient();
     if (ai) {
       try {
-        const contents = [
-          ...history
-            .filter((h: any) => h && typeof h.text === 'string' && (h.role === 'user' || h.role === 'model'))
-            .map((h: any) => ({
-              role: h.role as 'user' | 'model',
-              parts: [{ text: sanitizeText(h.text, 2000) }],
-            })),
-          { role: 'user' as const, parts: [{ text: issue }] },
-        ];
+        const historyLines = history
+          .filter((h: any) => h && typeof h.text === 'string' && (h.role === 'user' || h.role === 'model'))
+          .map((h: any) => `${h.role === 'model' ? 'Assistant' : 'User'}: ${sanitizeText(h.text, 2000)}`);
+        const interactionInput =
+          historyLines.length > 0
+            ? `Conversation History:\n${historyLines.join('\n')}\n\nLatest User Issue:\n${issue}`
+            : issue;
 
-        const modelCandidates = [
-          process.env.GEMINI_PRIMARY_MODEL?.trim() || 'gemini-2.5-flash',
-          'gemini-2.5-flash',
-        ];
+        const envModel = process.env.GEMINI_PRIMARY_MODEL?.trim();
+        const safeEnvModel =
+          envModel && !/^gemini-(?:1|2)\./i.test(envModel) ? envModel : null;
+        const modelCandidates = Array.from(
+          new Set([safeEnvModel, 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'].filter((m): m is string => Boolean(m)))
+        );
         let replyText = '';
-        for (const model of Array.from(new Set(modelCandidates))) {
+        for (const model of modelCandidates) {
           try {
-            const result = await ai.models.generateContent({
+            const interaction = await ai.interactions.create({
               model,
-              contents,
-              config: {
-                systemInstruction: ALPHA_RESOLVER_INSTRUCTION,
-                temperature: 0.4,
-              },
+              input: interactionInput,
+              system_instruction: ALPHA_RESOLVER_INSTRUCTION,
+              store: false,
             });
-            const candidateText = result.text?.trim() || '';
+            const candidateText = ((interaction as { output_text?: string })?.output_text || '').trim();
             if (candidateText) {
               replyText = candidateText;
               break;

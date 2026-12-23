@@ -60,9 +60,19 @@ import {
   Music,
   Film,
   LifeBuoy,
+  User,
+  Cloud,
+  LogOut,
+  ChevronRight,
+  Server,
+  Building2,
 } from 'lucide-react';
+import { EngineRegistry } from '../core/registry/EngineRegistry.js';
+import type { EngineHealthReport } from '../core/contracts/engine.js';
 import { SettingsManager, type SystemSettings } from '../core/settings/SettingsManager.js';
-import { AccountManager } from '../core/auth/AccountManager.js';
+import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js';
+import { AuthClient } from '../core/auth/AuthClient.js';
+import { CloudSyncManager, type SyncStateInfo } from '../core/sync/CloudSyncManager.js';
 import { MasterAuthClient, type MasterAuthState, type SettingsAuthState } from '../core/security/MasterAuthClient.js';
 import { DocumentProcessor } from '../core/multimodal/DocumentProcessor.js';
 import { ImageUnderstandingService } from '../core/multimodal/ImageUnderstandingService.js';
@@ -81,6 +91,8 @@ import {
 } from '../core/theme/ThemeContext.js';
 import { M2ChildTrackingConnectorPanel } from './settings/M2ChildTrackingConnectorPanel.js';
 import { SupportCenterPanel } from './SupportCenterPanel.js';
+import { PWAInstallButton } from './PWAInstallButton.js';
+import { HotelOnlineHub } from './HotelOnlineHub.js';
 import {
   reloadAndOptimizeSystem,
   clearAllSystemCaches,
@@ -157,9 +169,11 @@ interface SettingsDrawerPanelProps {
   isOpen: boolean;
   onBack: () => void;
   onSelectTab?: (tab: string) => void;
+  onOpenAccount?: () => void;
 }
 
 type SettingsSection =
+  | 'account'
   | 'themes'
   | 'support'
   | 'foundation'
@@ -178,6 +192,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   isOpen,
   onBack,
   onSelectTab,
+  onOpenAccount,
 }) => {
   const settingsManager = SettingsManager.getInstance();
   const {
@@ -196,7 +211,9 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
     resetThemeColors,
   } = useTheme();
   const [settings, setSettings] = useState<SystemSettings>(settingsManager.getSettings());
-  const [activeSection, setActiveSectionState] = useState<SettingsSection>('themes');
+  const [userProfile, setUserProfile] = useState<UserProfile>(() => AccountManager.getInstance().getProfile());
+  const [syncState, setSyncState] = useState<SyncStateInfo>(() => CloudSyncManager.getInstance().getSyncState());
+  const [activeSection, setActiveSectionState] = useState<SettingsSection>('account');
   const [sectionHistory, setSectionHistory] = useState<SettingsSection[]>([]);
   const setActiveSection = (nextSection: SettingsSection) => {
     if (nextSection === activeSection) return;
@@ -218,6 +235,38 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   const [settingsAuth, setSettingsAuth] = useState<SettingsAuthState>(() =>
     MasterAuthClient.getInstance().getSettingsState()
   );
+  const [foundationSearch, setFoundationSearch] = useState('');
+  const [foundationCategory, setFoundationCategory] = useState<'all' | 'ai' | 'build' | 'data' | 'ops'>('all');
+  const [healthReports, setHealthReports] = useState<Record<string, EngineHealthReport>>({});
+  const [isCheckingFoundationHealth, setIsCheckingFoundationHealth] = useState(false);
+  const [foundationHealthSummary, setFoundationHealthSummary] = useState<string | null>(null);
+  const [expandedLayerId, setExpandedLayerId] = useState<string | null>(null);
+  const [showHotelOnlineHub, setShowHotelOnlineHub] = useState(false);
+
+  const handleRunFoundationHealthCheck = async () => {
+    setIsCheckingFoundationHealth(true);
+    setFoundationHealthSummary(null);
+    try {
+      const reports = await EngineRegistry.getInstance().healthCheckAll();
+      const map: Record<string, EngineHealthReport> = {};
+      let healthyCount = 0;
+      let totalLatency = 0;
+      for (const r of reports) {
+        map[r.engineId] = r;
+        if (r.healthy) healthyCount += 1;
+        totalLatency += Number.isFinite(r.latencyMs) ? r.latencyMs : 0;
+      }
+      setHealthReports(map);
+      const avg = reports.length > 0 ? (totalLatency / reports.length).toFixed(1) : '0.0';
+      setFoundationHealthSummary(`${healthyCount}/${reports.length} engines healthy · ${avg}ms avg`);
+    } catch (err) {
+      setFoundationHealthSummary(
+        `Health check error: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setIsCheckingFoundationHealth(false);
+    }
+  };
 
   useHistoryOverlay({
     id: 'drawer_panel:settings',
@@ -274,13 +323,21 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
     }
     const unsubMaster = client.subscribe(setMasterAuth);
     const unsubSettings = client.subscribeSettings(setSettingsAuth);
+    const unsubAcc = AccountManager.getInstance().subscribe(setUserProfile);
+    const unsubSync = CloudSyncManager.getInstance().subscribe(setSyncState);
     return () => {
       unsubMaster();
       unsubSettings();
+      unsubAcc();
+      unsubSync();
     };
   }, [isOpen]);
 
-  const isBrainProtectedSection = activeSection !== 'themes' && activeSection !== 'about' && activeSection !== 'support';
+  const isBrainProtectedSection =
+    activeSection !== 'account' &&
+    activeSection !== 'themes' &&
+    activeSection !== 'about' &&
+    activeSection !== 'support';
 
   const brainFileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -424,6 +481,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
   };
 
   const navItems: { id: SettingsSection; label: string; icon: React.ReactNode }[] = [
+    { id: 'account', label: 'Account', icon: <User className="w-4 h-4 text-sky-600 dark:text-sky-400" /> },
     { id: 'themes', label: 'Themes & Text', icon: <Palette className="w-4 h-4 text-amber-500" /> },
     { id: 'support', label: 'Support & Channels', icon: <LifeBuoy className="w-4 h-4 text-[#0f766e] dark:text-teal-400" /> },
     { id: 'foundation', label: 'Foundation & Layers', icon: <Layers className="w-4 h-4 text-emerald-500" /> },
@@ -439,56 +497,100 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
     { id: 'about', label: 'About System', icon: <Info className="w-4 h-4 text-stone-500" /> },
   ];
 
-  // Foundation Layers Data for complete display in Settings
-  const foundationLayers = [
-    { id: 'L01', name: 'Core Lifecycle & Registry', phase: 'P01', status: 'Active', invariant: 'Invariant Guarded' },
-    { id: 'L02', name: 'Deep Neural Intelligence & AI Core', phase: 'P02', status: 'Active', invariant: 'Streaming Calibrated' },
-    { id: 'L03', name: 'Autonomous Agent Engine', phase: 'P03', status: 'Active', invariant: 'Deterministic State' },
-    { id: 'L04', name: 'Knowledge & Deep Research Engine', phase: 'P04', status: 'Active', invariant: 'Multi-Source Grounded' },
-    { id: 'L05', name: 'Memory & Continuous Self-Learning', phase: 'P05', status: 'Active', invariant: 'Vector LRU Pruned' },
-    { id: 'L06', name: 'Tool & Sandbox Execution Engine', phase: 'P06', status: 'Active', invariant: 'Strict Policy Guarded' },
-    { id: 'L07', name: 'Developer & App Engineering', phase: 'P07', status: 'Active', invariant: 'AST AST-Checked' },
-    { id: 'L08', name: 'Build & Package Pipeline Engine', phase: 'P08', status: 'Active', invariant: 'SHA256 Manifest Verified' },
-    { id: 'L09', name: 'Deployment, Host & Install Engine', phase: 'P09', status: 'Active', invariant: 'Immutable Blue-Green' },
-    { id: 'L10', name: 'System Performance Engine', phase: 'P10', status: 'Active', invariant: 'Telemetry Benchmarked' },
-    { id: 'L11', name: 'Security, Sandboxing & Policy Engine', phase: 'P11', status: 'Active', invariant: 'Cryptographic Provenance' },
-    { id: 'L12', name: 'Collaboration, Multi-User & Sync', phase: 'P12', status: 'Active', invariant: 'CRDT Consensus' },
-    { id: 'L13', name: 'Error, Self-Healing & Diagnostics', phase: 'P12', status: 'Active', invariant: 'Auto-Remediated' },
-    { id: 'L14', name: 'Update, Upgrade & Live Migration', phase: 'P13', status: 'Active', invariant: 'Zero-Downtime Safe' },
-    { id: 'L15', name: 'File, Storage & Asset Engine', phase: 'P14', status: 'Active', invariant: 'Encrypted at Rest' },
-    { id: 'L16', name: 'Backup, Restore & Rollback Engine', phase: 'P14', status: 'Active', invariant: 'Snapshot Differential' },
-    { id: 'L17', name: 'Chat UI & Interaction Surface', phase: 'P15', status: 'Active', invariant: 'Accessible Keyboard Navigation' },
-    { id: 'L18', name: 'Verification, Testing & Test Suite', phase: 'P16', status: 'Active', invariant: '52/52 Invariant Tests Passed' },
-    { id: 'L19', name: 'Visualization & Analytics Charts', phase: 'P17', status: 'Active', invariant: 'Responsive D3 & Recharts' },
-    { id: 'L20', name: 'Universal API Integration Engine', phase: 'P17', status: 'Active', invariant: 'OpenAPI & Rate-Limited' },
-    { id: 'L21', name: 'Core Orchestration Engine', phase: 'P18', status: 'Active', invariant: 'Topological DAG Dependency' },
-    { id: 'L22', name: 'Optimization & Performance Engine', phase: 'P21', status: 'Active', invariant: 'Adaptive Throttle & Cache' },
-    { id: 'L23', name: 'Universal API Discovery & Onboarding', phase: 'P22', status: 'Active', invariant: '10-Stage Audited Pipeline' },
-    { id: 'L24', name: 'M2 Child Tracking (Lightweight Connector)', phase: 'P24', status: 'Active', invariant: 'HTTPS & Server-Auth Gated' },
+  // Foundation Layers Data synced with live EngineRegistry
+  const registryEngines = EngineRegistry.getInstance().getAllEngines();
+  const registryByLayer = new Map<number, (typeof registryEngines)[number]>();
+  for (const eng of registryEngines) {
+    registryByLayer.set(eng.metadata.layer, eng);
+  }
+
+  const foundationLayers: {
+    id: string;
+    layerNum: number;
+    name: string;
+    phase: string;
+    invariant: string;
+    studioTab?: string;
+  }[] = [
+    { id: 'L01', layerNum: 1, name: 'Core Lifecycle & Registry', phase: 'P01', invariant: 'Invariant Guarded', studioTab: 'architecture' },
+    { id: 'L02', layerNum: 2, name: 'Deep Neural Intelligence & AI Core', phase: 'P02', invariant: 'Streaming Calibrated', studioTab: 'neural' },
+    { id: 'L03', layerNum: 3, name: 'Autonomous Agent Engine', phase: 'P03', invariant: 'Deterministic State', studioTab: 'agent' },
+    { id: 'L04', layerNum: 4, name: 'Knowledge & Deep Research Engine', phase: 'P04', invariant: 'Multi-Source Grounded', studioTab: 'knowledge' },
+    { id: 'L05', layerNum: 5, name: 'Memory & Continuous Self-Learning', phase: 'P05', invariant: 'Vector LRU Pruned', studioTab: 'memory' },
+    { id: 'L06', layerNum: 6, name: 'Tool & Sandbox Execution Engine', phase: 'P06', invariant: 'Strict Policy Guarded', studioTab: 'tool' },
+    { id: 'L07', layerNum: 7, name: 'Developer & App Engineering', phase: 'P07', invariant: 'AST-Verified', studioTab: 'developer' },
+    { id: 'L08', layerNum: 8, name: 'Build & Package Pipeline Engine', phase: 'P08', invariant: 'SHA256 Manifest Verified', studioTab: 'build' },
+    { id: 'L09', layerNum: 9, name: 'Deployment, Host & Install Engine', phase: 'P09', invariant: 'Immutable Blue-Green', studioTab: 'deployment' },
+    { id: 'L10', layerNum: 10, name: 'System Performance Engine', phase: 'P10', invariant: 'Telemetry Benchmarked', studioTab: 'optimization' },
+    { id: 'L11', layerNum: 11, name: 'Security, Sandboxing & Policy Engine', phase: 'P11', invariant: 'Cryptographic Provenance' },
+    { id: 'L12', layerNum: 12, name: 'Collaboration, Multi-User & Sync', phase: 'P12', invariant: 'CRDT Consensus' },
+    { id: 'L13', layerNum: 13, name: 'Error, Self-Healing & Diagnostics', phase: 'P12', invariant: 'Auto-Remediated', studioTab: 'error_recovery' },
+    { id: 'L14', layerNum: 14, name: 'Update, Upgrade & Live Migration', phase: 'P13', invariant: 'Zero-Downtime Safe', studioTab: 'upgrade' },
+    { id: 'L15', layerNum: 15, name: 'File, Storage & Asset Engine', phase: 'P14', invariant: 'Encrypted at Rest' },
+    { id: 'L16', layerNum: 16, name: 'Backup, Restore & Rollback Engine', phase: 'P14', invariant: 'Snapshot Differential', studioTab: 'backup' },
+    { id: 'L17', layerNum: 17, name: 'Chat UI & Interaction Surface', phase: 'P15', invariant: 'Accessible Keyboard Navigation', studioTab: 'chat' },
+    { id: 'L18', layerNum: 18, name: 'Verification, Testing & Test Suite', phase: 'P16', invariant: '52/52 Invariant Tests Passed', studioTab: 'verification' },
+    { id: 'L19', layerNum: 19, name: 'Visualization & Analytics Charts', phase: 'P17', invariant: 'Responsive Pivot & Charts', studioTab: 'visualization' },
+    { id: 'L20', layerNum: 20, name: 'Universal API Integration Engine', phase: 'P17', invariant: 'OpenAPI & Rate-Limited', studioTab: 'api_engine' },
+    { id: 'L21', layerNum: 21, name: 'Core Orchestration Engine', phase: 'P18', invariant: 'Topological DAG Dependency', studioTab: 'orchestrator' },
+    { id: 'L22', layerNum: 22, name: 'Optimization & Performance Engine', phase: 'P21', invariant: 'Adaptive Throttle & Cache', studioTab: 'optimization' },
+    { id: 'L23', layerNum: 23, name: 'Universal API Discovery & Onboarding', phase: 'P22', invariant: '10-Stage Audited Pipeline', studioTab: 'api_engine' },
+    { id: 'L24', layerNum: 24, name: 'M2 Child Tracking (Lightweight Connector)', phase: 'P24', invariant: 'HTTPS & Server-Auth Gated' },
   ];
 
-  const studioLinks = [
-    { tab: 'orchestrator', label: 'Core Orchestrator', layer: 'Layer 21', icon: <Workflow className="w-3.5 h-3.5 text-amber-500" /> },
-    { tab: 'optimization', label: 'Optimization Engine', layer: 'Layer 22', icon: <Zap className="w-3.5 h-3.5 text-emerald-500" /> },
-    { tab: 'api_engine', label: 'Universal API & Discovery', layer: 'Layers 20 & 23', icon: <Globe className="w-3.5 h-3.5 text-indigo-500" /> },
-    { tab: 'visualization', label: 'Visualization Charts', layer: 'Layer 19', icon: <BarChart3 className="w-3.5 h-3.5 text-blue-500" /> },
-    { tab: 'chat', label: 'Primary Chat Studio', layer: 'Layer 17', icon: <Cpu className="w-3.5 h-3.5 text-stone-500" /> },
-    { tab: 'neural', label: 'Deep Neural Core', layer: 'Layer 02', icon: <Cpu className="w-3.5 h-3.5 text-cyan-500" /> },
-    { tab: 'agent', label: 'Agent Studio', layer: 'Layer 03', icon: <Bot className="w-3.5 h-3.5 text-rose-500" /> },
-    { tab: 'knowledge', label: 'Knowledge Research', layer: 'Layer 04', icon: <Search className="w-3.5 h-3.5 text-violet-500" /> },
-    { tab: 'memory', label: 'Memory & Learning', layer: 'Layer 05', icon: <Brain className="w-3.5 h-3.5 text-purple-500" /> },
-    { tab: 'developer', label: 'Developer Engineering', layer: 'Layer 07', icon: <FileCode className="w-3.5 h-3.5 text-amber-600" /> },
-    { tab: 'build', label: 'Build & Packaging', layer: 'Layer 08', icon: <Package className="w-3.5 h-3.5 text-orange-500" /> },
-    { tab: 'verification', label: 'Verification & Audit', layer: 'Layer 18', icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> },
-    { tab: 'upgrade', label: 'Upgrade & Migration', layer: 'Layer 14', icon: <RotateCcw className="w-3.5 h-3.5 text-sky-500" /> },
-    { tab: 'backup', label: 'Backup & Recovery', layer: 'Layer 16', icon: <Database className="w-3.5 h-3.5 text-rose-500" /> },
-    { tab: 'docs', label: 'Architecture Matrix Spec', layer: 'All Layers', icon: <BookOpen className="w-3.5 h-3.5 text-stone-600" /> },
+  const studioLinks: {
+    tab: string;
+    label: string;
+    desc: string;
+    layer: string;
+    layerNums: number[];
+    category: 'ai' | 'build' | 'data' | 'ops';
+    icon: React.ReactNode;
+  }[] = [
+    { tab: 'orchestrator', label: 'Core Orchestrator', desc: 'DAG pipeline & cross-engine dispatch', layer: 'L21', layerNums: [21], category: 'ops', icon: <Workflow className="w-4 h-4 text-amber-500" /> },
+    { tab: 'optimization', label: 'Optimization Engine', desc: 'Live benchmarks, cache purge & tuning', layer: 'L22', layerNums: [22, 10], category: 'ops', icon: <Zap className="w-4 h-4 text-emerald-500" /> },
+    { tab: 'api_engine', label: 'Universal API & Discovery', desc: 'OpenAPI onboarding & live connectors', layer: 'L20/23', layerNums: [20, 23], category: 'data', icon: <Globe className="w-4 h-4 text-indigo-500" /> },
+    { tab: 'visualization', label: 'Visualization & Pivot Analytics', desc: 'Interactive datasets & live charts', layer: 'L19', layerNums: [19], category: 'data', icon: <BarChart3 className="w-4 h-4 text-blue-500" /> },
+    { tab: 'chat', label: 'Primary Chat Studio', desc: 'Unified streaming chat workspace', layer: 'L17', layerNums: [17], category: 'ai', icon: <Cpu className="w-4 h-4 text-sky-400" /> },
+    { tab: 'neural', label: 'Deep Neural Core', desc: 'Model routing, reasoning & adapters', layer: 'L02', layerNums: [2], category: 'ai', icon: <Cpu className="w-4 h-4 text-cyan-500" /> },
+    { tab: 'agent', label: 'Agent Studio', desc: 'Autonomous multi-step task agents', layer: 'L03', layerNums: [3], category: 'ai', icon: <Bot className="w-4 h-4 text-rose-500" /> },
+    { tab: 'knowledge', label: 'Knowledge & Research', desc: 'Grounded web & document corpus', layer: 'L04', layerNums: [4], category: 'data', icon: <Search className="w-4 h-4 text-violet-500" /> },
+    { tab: 'memory', label: 'Memory & Self-Learning', desc: 'Shared vector & cross-chat memory', layer: 'L05', layerNums: [5], category: 'ai', icon: <Brain className="w-4 h-4 text-purple-500" /> },
+    { tab: 'tool', label: 'Tool & Sandbox Studio', desc: 'Guarded tool adapters & permissions', layer: 'L06', layerNums: [6], category: 'build', icon: <Wrench className="w-4 h-4 text-orange-400" /> },
+    { tab: 'developer', label: 'Developer Engineering', desc: 'App generation & code diagnostics', layer: 'L07', layerNums: [7], category: 'build', icon: <FileCode className="w-4 h-4 text-amber-500" /> },
+    { tab: 'build', label: 'Build & Packaging', desc: 'Bundles, manifests & export ZIPs', layer: 'L08', layerNums: [8], category: 'build', icon: <Package className="w-4 h-4 text-orange-500" /> },
+    { tab: 'deployment', label: 'Deployment & Host Engine', desc: 'Release targets & live install flow', layer: 'L09', layerNums: [9], category: 'build', icon: <Server className="w-4 h-4 text-teal-400" /> },
+    { tab: 'error_recovery', label: 'Error Recovery & Diagnostics', desc: 'Self-healing faults & recovery logs', layer: 'L13', layerNums: [13], category: 'ops', icon: <ShieldAlert className="w-4 h-4 text-rose-400" /> },
+    { tab: 'verification', label: 'Verification & Audit', desc: 'Automated invariant & contract suite', layer: 'L18', layerNums: [18], category: 'ops', icon: <CheckCircle2 className="w-4 h-4 text-emerald-500" /> },
+    { tab: 'upgrade', label: 'Upgrade & Migration', desc: 'Live schema migration & rollout', layer: 'L14', layerNums: [14], category: 'ops', icon: <RotateCcw className="w-4 h-4 text-sky-500" /> },
+    { tab: 'backup', label: 'Backup & Recovery', desc: 'Differential snapshots & rollback', layer: 'L16', layerNums: [16], category: 'data', icon: <Database className="w-4 h-4 text-rose-500" /> },
+    { tab: 'docs', label: 'Architecture Matrix Spec', desc: 'Full layer contracts & specifications', layer: 'ALL', layerNums: [], category: 'data', icon: <BookOpen className="w-4 h-4 text-stone-400" /> },
   ];
+
+  const foundationQuery = foundationSearch.trim().toLowerCase();
+  const filteredStudios = studioLinks.filter((studio) => {
+    if (foundationCategory !== 'all' && studio.category !== foundationCategory) return false;
+    if (!foundationQuery) return true;
+    return (
+      studio.label.toLowerCase().includes(foundationQuery) ||
+      studio.desc.toLowerCase().includes(foundationQuery) ||
+      studio.layer.toLowerCase().includes(foundationQuery)
+    );
+  });
+
+  const filteredFoundationLayers = foundationLayers.filter((layer) => {
+    if (!foundationQuery) return true;
+    return (
+      layer.id.toLowerCase().includes(foundationQuery) ||
+      layer.name.toLowerCase().includes(foundationQuery) ||
+      layer.invariant.toLowerCase().includes(foundationQuery)
+    );
+  });
 
   return (
-    <div className="m2-nav-surface absolute inset-0 z-20 bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] flex flex-col animate-in slide-in-from-right duration-200">
+    <div className="m2-nav-surface m2-settings-panel absolute inset-0 z-20 bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] flex flex-col animate-in slide-in-from-right duration-200">
       {/* Header */}
-      <div className="px-4 py-3.5 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/35 dark:bg-[#131b28]/60 flex items-center justify-between">
+      <div className="m2-settings-header px-4 py-3.5 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/35 dark:bg-[#131b28]/60 flex items-center justify-between">
         <button
           onClick={() => BackNavigationManager.getInstance().requestBack('drawer_panel:settings')}
           className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white cursor-pointer"
@@ -547,17 +649,22 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
             </div>
           )}
 
-          {/* Navigation Pills */}
-          <div className="flex overflow-x-auto p-2 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/25 dark:bg-[#131b28]/45 gap-1 scrollbar-none">
+          {/* Navigation Tabs */}
+          <div className="m2-settings-tabs flex overflow-x-auto p-2 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/25 dark:bg-[#131b28]/45 gap-1 scrollbar-none">
             {navItems.map((item) => {
-              const lockedSection = item.id !== 'themes' && item.id !== 'about' && item.id !== 'support' && !masterAuth.authorized;
+              const lockedSection =
+                item.id !== 'account' &&
+                item.id !== 'themes' &&
+                item.id !== 'about' &&
+                item.id !== 'support' &&
+                !masterAuth.authorized;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveSection(item.id)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer ${
                     activeSection === item.id
-                      ? 'bg-stone-900 text-white dark:bg-[#223047] dark:text-white border border-stone-800 dark:border-[#3c5273]'
+                      ? 'm2-skin-tab-active bg-stone-900 text-white dark:bg-[#223047] dark:text-white border border-stone-800 dark:border-[#3c5273]'
                       : 'text-stone-800 dark:text-stone-300 hover:bg-white/50 dark:hover:bg-[#1b2638]'
                   }`}
                 >
@@ -570,7 +677,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
           </div>
 
           {/* Content Area */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-stone-700 dark:text-stone-300">
+          <div className="flex-1 overflow-y-auto m2-scroll-clean p-3.5 space-y-5 text-xs text-stone-700 dark:text-stone-300">
             {activeSection === 'security' && (
               <SettingsPinGate compact />
             )}
@@ -582,6 +689,130 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 onUnlocked={() => fetchIntelligenceState()}
               />
             )}
+
+        {/* Account, Sync, Quick Actions & Sign Out (moved from Navbar for max chat list space) */}
+        {activeSection === 'account' && (
+          <div className="space-y-4" id="settings-account-section">
+            <div>
+              <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
+                <User className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                Account &amp; Sync
+              </h3>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                Signed-in account profile, saved logins, system maintenance, and sign out.
+              </p>
+            </div>
+
+            <div className="m2-skin-card p-3.5 bg-white/60 dark:bg-[#1a2333]/85 border border-[#b8cae2] dark:border-[#2c3c54] rounded-xl space-y-3">
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="m2-auth-badge w-9 h-9 rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-sm shrink-0">
+                    {userProfile.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
+                      {userProfile.name}
+                    </div>
+                    <div className="text-[11px] text-stone-600 dark:text-stone-400 font-mono truncate">
+                      {userProfile.email || (userProfile.provider === 'guest' ? 'Public Guest' : 'Verified')}
+                    </div>
+                    {userProfile.email && (
+                      <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1 mt-0.5">
+                        <Cloud className={`w-3 h-3 ${syncState.status === 'syncing' ? 'animate-bounce' : ''}`} />
+                        <span>{syncState.status === 'syncing' ? 'Syncing...' : 'Multi-device sync active'}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-950/60 px-2 py-0.5 rounded shrink-0">
+                  {userProfile.tier || 'Free'}
+                </span>
+              </div>
+
+              {onOpenAccount && (
+                <button
+                  type="button"
+                  id="settings-manage-account-btn"
+                  onClick={onOpenAccount}
+                  className="m2-skin-primary-btn w-full py-2 px-3 bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span>Manage Account &amp; Saved Logins</span>
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-stone-300 dark:border-stone-800">
+              <div className="text-[11px] font-semibold text-stone-700 dark:text-stone-300">
+                System Actions
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  id="settings-reload-app-btn"
+                  type="button"
+                  onClick={handleReloadAndOptimize}
+                  disabled={isReloading}
+                  className="m2-skin-card px-2.5 py-2.5 text-stone-900 dark:text-stone-200 hover:text-emerald-800 dark:hover:text-emerald-300 bg-white/55 dark:bg-[#1a2333]/85 hover:bg-white/80 dark:hover:bg-[#222f43] border border-[#b8cae2] dark:border-[#2c3c54] rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium transition cursor-pointer disabled:opacity-60"
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 ${isReloading ? 'animate-spin' : ''}`} />
+                  <span>{isReloading ? 'Reloading...' : 'Reload & Opt'}</span>
+                </button>
+                <button
+                  id="settings-clear-caches-btn"
+                  type="button"
+                  onClick={handleClearCaches}
+                  disabled={isClearingCaches}
+                  className="m2-skin-card px-2.5 py-2.5 text-stone-900 dark:text-stone-200 hover:text-rose-700 dark:hover:text-rose-400 bg-white/55 dark:bg-[#1a2333]/85 hover:bg-rose-500/15 dark:hover:bg-rose-950/30 border border-[#b8cae2] dark:border-[#2c3c54] rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium transition cursor-pointer disabled:opacity-60"
+                >
+                  <Trash2 className={`w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0 ${isClearingCaches ? 'animate-pulse' : ''}`} />
+                  <span>{isClearingCaches ? 'Clearing...' : 'Clear Cache'}</span>
+                </button>
+              </div>
+              {opFeedback && (
+                <div className="p-2 rounded-lg bg-emerald-500/15 dark:bg-emerald-950/40 border border-emerald-600/40 dark:border-emerald-800 text-emerald-900 dark:text-emerald-300 text-[11px]">
+                  {opFeedback}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              id="settings-open-hotel-online-hub-btn"
+              onClick={() => setShowHotelOnlineHub(true)}
+              className="m2-skin-card w-full p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-left flex items-center justify-between gap-2.5 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate">
+                    M2 Hotel Online Hub
+                  </div>
+                  <div className="text-[10px] text-stone-600 dark:text-stone-400 truncate">
+                    Live Firestore sync, Paystack/Flutterwave &amp; WhatsApp/SMS/Email
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
+            </button>
+
+            <PWAInstallButton variant="full" />
+
+            <button
+              type="button"
+              id="settings-sign-out-btn"
+              onClick={() => {
+                onBack();
+                void AuthClient.getInstance().logout();
+              }}
+              className="m2-skin-card w-full py-2.5 px-3 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        )}
 
         {/* Support & Instant Channels */}
         {activeSection === 'support' && (
@@ -596,14 +827,14 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
             <div>
               <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
                 <Palette className="w-4 h-4 text-stone-700 dark:text-stone-300" />
-                Themes &amp; Visual Appearance
+                Themes &amp; App-Wide Skins
               </h3>
-              <p className="text-[11px] text-stone-500 mt-0.5">
-                Use the current Blue-Ash color style or switch to pure Black &amp; White.
+              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                Choose your app skin (Blue-Ash, Solar Amber Glow, Electric Cobalt Wave, Neon Violet Aura) — applies everywhere across the entire app.
               </p>
             </div>
 
-            {/* Clean Theme Cards (Current + Black & White) */}
+            {/* Clean App-Wide Skin Theme Cards */}
             <div className="grid grid-cols-1 gap-2.5">
               {themes.map((t) => {
                 const isActive = themeId === t.id && !customEnabled;
@@ -611,34 +842,34 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   <button
                     key={t.id}
                     type="button"
+                    id={`theme-card-${t.id}`}
                     onClick={() => {
                       setCustomEnabled(false);
                       setTheme(t.id);
                     }}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between relative ${
+                    className={`m2-skin-card p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between relative ${
                       isActive
-                        ? 'border-stone-900 dark:border-white bg-stone-300/85 dark:bg-[#1e1e1e] shadow-xs ring-1 ring-stone-900/25 dark:ring-white/25'
+                        ? 'm2-skin-card-active border-stone-900 dark:border-white bg-stone-300/85 dark:bg-[#1e1e1e] shadow-xs ring-1 ring-stone-900/25 dark:ring-white/25'
                         : 'border-stone-400/60 dark:border-stone-800 hover:border-stone-500 dark:hover:border-stone-700 bg-stone-300/55 dark:bg-[#181818]'
                     }`}
                   >
-                    <div className={`h-3 w-full rounded-md bg-gradient-to-r ${t.previewGradient} mb-2.5 border border-black/15 dark:border-white/15`} />
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-3 h-3 rounded-full shrink-0 border border-black/20"
-                          style={{ backgroundColor: t.primaryColor }}
-                        />
-                        <span className="font-semibold text-stone-900 dark:text-stone-100 text-xs">
+                    <div className={`h-3.5 w-full rounded-md bg-gradient-to-r ${t.previewGradient} mb-2.5 border border-black/15 dark:border-white/20`} />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 14 14" aria-hidden="true">
+                          <circle cx="7" cy="7" r="6" fill={t.primaryColor} stroke="currentColor" strokeOpacity="0.28" />
+                        </svg>
+                        <span className="font-semibold text-stone-900 dark:text-stone-100 text-xs truncate">
                           {t.name}
                         </span>
                       </div>
                       {isActive ? (
-                        <span className="text-[10px] font-semibold text-stone-900 dark:text-white bg-stone-900/10 dark:bg-white/15 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="text-[10px] font-semibold text-stone-900 dark:text-white bg-stone-900/10 dark:bg-white/15 px-2 py-0.5 rounded-md flex items-center gap-1 shrink-0">
                           <Check className="w-2.5 h-2.5" />
                           Active
                         </span>
                       ) : (
-                        <span className="text-[10px] text-stone-600 dark:text-stone-400">Select</span>
+                        <span className="text-[10px] text-stone-600 dark:text-stone-400 shrink-0">Select</span>
                       )}
                     </div>
                     <p className="text-[11px] text-stone-700 dark:text-stone-400 mt-1 leading-relaxed">
@@ -776,20 +1007,31 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {THEME_COLOR_PRESETS.map((preset) => {
-                    const matches =
+                    const isLinkedMatch = Boolean(
+                      preset.linkedThemeId && !customEnabled && themeId === preset.linkedThemeId
+                    );
+                    const isCustomMatch =
                       customEnabled &&
                       customColors.headerColor.toLowerCase() === preset.colors.headerColor.toLowerCase() &&
                       customColors.chartBgColor.toLowerCase() === preset.colors.chartBgColor.toLowerCase() &&
                       customColors.navBarColor.toLowerCase() === preset.colors.navBarColor.toLowerCase();
+                    const matches = isLinkedMatch || isCustomMatch;
                     return (
                       <button
                         key={preset.id}
                         type="button"
                         id={`theme-preset-${preset.id}`}
-                        onClick={() => setCustomColors(preset.colors)}
-                        className={`p-2 rounded-lg border text-left transition cursor-pointer ${
+                        onClick={() => {
+                          if (preset.linkedThemeId) {
+                            setCustomEnabled(false);
+                            setTheme(preset.linkedThemeId);
+                          } else {
+                            setCustomColors(preset.colors);
+                          }
+                        }}
+                        className={`m2-skin-card p-2 rounded-lg border text-left transition cursor-pointer ${
                           matches
-                            ? 'border-sky-600 dark:border-sky-400 bg-sky-500/15 ring-1 ring-sky-500/30'
+                            ? 'm2-skin-card-active border-sky-600 dark:border-sky-400 bg-sky-500/15 ring-1 ring-sky-500/30'
                             : 'border-stone-400/60 dark:border-stone-800 bg-white/45 dark:bg-[#182233]/65 hover:border-sky-500/50'
                         }`}
                       >
@@ -935,97 +1177,288 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
           </div>
         )}
 
-        {/* 1. Foundation & Layers Section */}
+        {/* 1. Foundation & Layers Section — Zero-Truncation Live Explorer */}
         {activeSection === 'foundation' && masterAuth.authorized && (
-          <div className="space-y-4" id="settings-foundation-section">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-emerald-600" />
-                  Foundation & Layers
+          <div className="space-y-3.5" id="settings-foundation-section">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-bold text-stone-900 dark:text-stone-100 text-sm flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>Foundation &amp; Layers</span>
                 </h3>
-                <p className="text-[11px] text-stone-500 mt-0.5">
-                  23 Modular Foundation Layers · 52/52 Invariant Checks Verified
+                <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5 leading-snug">
+                  {foundationLayers.length} architecture layers · {registryEngines.length} live engines registered
                 </p>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-semibold">
-                23 Active
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 dark:border-emerald-700 font-semibold shrink-0 whitespace-nowrap">
+                {registryEngines.length || foundationLayers.length} Live
               </span>
             </div>
 
-            {/* Architecture Matrix Quick Button */}
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTab?.('architecture');
-                onBack();
-              }}
-              className="w-full p-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white flex items-center justify-between text-xs font-semibold shadow-xs transition cursor-pointer"
-            >
-              <span className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4" />
-                <span>Open Architecture Matrix View</span>
-              </span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
+            {/* Primary Actions: Architecture Matrix + Live Health Check */}
+            <div className="grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                id="btn-open-architecture-matrix"
+                onClick={() => {
+                  onSelectTab?.('architecture');
+                  onBack();
+                }}
+                className="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white flex items-center justify-between text-xs font-semibold shadow-xs transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <BookOpen className="w-4 h-4 shrink-0" />
+                  <span>Open Architecture Matrix View</span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </button>
 
-            {/* Foundation Studios Switcher Grid */}
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">
-                Foundation Studios Quick Jump
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {studioLinks.map((studio) => (
+              <button
+                type="button"
+                id="btn-foundation-health-check"
+                onClick={handleRunFoundationHealthCheck}
+                disabled={isCheckingFoundationHealth}
+                className="w-full px-3 py-2 rounded-xl border border-stone-400/50 dark:border-stone-700 bg-white/60 dark:bg-[#161e2b] hover:bg-white/85 dark:hover:bg-[#1d2738] text-stone-900 dark:text-stone-100 flex items-center justify-between text-[11px] font-semibold transition cursor-pointer disabled:opacity-60"
+              >
+                <span className="flex items-center gap-2">
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 ${
+                      isCheckingFoundationHealth ? 'animate-spin' : ''
+                    }`}
+                  />
+                  <span>
+                    {isCheckingFoundationHealth ? 'Verifying live engines...' : 'Run Live Health Check'}
+                  </span>
+                </span>
+                {foundationHealthSummary ? (
+                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300 truncate max-w-[130px]">
+                    OK
+                  </span>
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                )}
+              </button>
+
+              {foundationHealthSummary && (
+                <div className="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 dark:bg-emerald-950/50 border border-emerald-600/30 dark:border-emerald-800 text-[11px] font-mono text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span className="truncate">{foundationHealthSummary}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Search + Category Filter */}
+            <div className="space-y-2 pt-0.5">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  id="input-foundation-search"
+                  value={foundationSearch}
+                  onChange={(e) => setFoundationSearch(e.target.value)}
+                  placeholder="Search studios or layers..."
+                  className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-white/70 dark:bg-[#131a25] border border-stone-400/50 dark:border-stone-700/80 text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                />
+                {foundationSearch && (
                   <button
-                    key={studio.tab}
                     type="button"
-                    onClick={() => {
-                      onSelectTab?.(studio.tab);
-                      onBack();
-                    }}
-                    className="p-2 rounded-lg border border-stone-400/60 dark:border-stone-800 hover:border-emerald-600 dark:hover:border-emerald-600 bg-stone-300/60 dark:bg-[#181818] hover:bg-stone-300 dark:hover:bg-[#222222] text-left transition cursor-pointer flex items-center justify-between group"
+                    onClick={() => setFoundationSearch('')}
+                    aria-label="Clear foundation search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      {studio.icon}
-                      <div className="min-w-0">
-                        <div className="font-semibold text-stone-900 dark:text-stone-100 text-[11px] truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
-                          {studio.label}
-                        </div>
-                        <div className="text-[9px] text-stone-600 dark:text-stone-400 font-mono">
-                          {studio.layer}
-                        </div>
-                      </div>
-                    </div>
+                    <X className="w-3 h-3" />
                   </button>
-                ))}
+                )}
+              </div>
+
+              <div className="flex items-center gap-1 overflow-x-auto m2-scroll-clean pb-0.5">
+                {(
+                  [
+                    { id: 'all', label: 'All' },
+                    { id: 'ai', label: 'AI Core' },
+                    { id: 'build', label: 'Build' },
+                    { id: 'data', label: 'Data & API' },
+                    { id: 'ops', label: 'Ops' },
+                  ] as const
+                ).map((cat) => {
+                  const active = foundationCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setFoundationCategory(cat.id)}
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-semibold whitespace-nowrap transition cursor-pointer border ${
+                        active
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white/50 dark:bg-[#151d2a] text-stone-700 dark:text-stone-300 border-stone-400/40 dark:border-stone-700/80 hover:border-emerald-500/60'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Complete 23-Layer Registry Matrix */}
-            <div className="space-y-1.5 pt-2 border-t border-stone-300 dark:border-stone-800">
-              <div className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider flex justify-between">
-                <span>All 23 Foundation Engine Layers</span>
-                <span className="text-emerald-700 dark:text-emerald-400 font-mono">100% Passing</span>
+            {/* Zero-Truncation Foundation Studios Quick Jump List */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] font-bold text-stone-600 dark:text-stone-400 uppercase tracking-wider px-0.5">
+                <span>Foundation Studios ({filteredStudios.length})</span>
+                <span className="font-mono text-emerald-700 dark:text-emerald-400">Ready</span>
               </div>
-              <div className="max-h-56 overflow-y-auto space-y-1 p-1 bg-stone-300/50 dark:bg-[#111111] rounded-xl border border-stone-400/60 dark:border-stone-800 scrollbar-none">
-                {foundationLayers.map((layer) => (
-                  <div
-                    key={layer.id}
-                    className="p-1.5 rounded-lg bg-stone-200/90 dark:bg-[#181818] border border-stone-300 dark:border-stone-800 flex items-center justify-between text-[11px]"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[10px] font-bold text-stone-600 dark:text-stone-400 shrink-0">
-                        {layer.id}
-                      </span>
-                      <span className="font-medium text-stone-900 dark:text-stone-200 truncate">
-                        {layer.name}
-                      </span>
+
+              {filteredStudios.length === 0 ? (
+                <div className="p-3 rounded-xl border border-dashed border-stone-400/50 dark:border-stone-700 text-[11px] text-stone-500 text-center">
+                  No studios match &ldquo;{foundationSearch}&rdquo;
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {filteredStudios.map((studio) => {
+                    const liveEngines = studio.layerNums
+                      .map((n) => registryByLayer.get(n))
+                      .filter(Boolean);
+                    const liveReports = liveEngines
+                      .map((e) => (e ? healthReports[e.metadata.id] : undefined))
+                      .filter(Boolean) as EngineHealthReport[];
+                    const hasIssue = liveReports.some((r) => !r.healthy);
+                    const avgMs =
+                      liveReports.length > 0
+                        ? Math.round(
+                            (liveReports.reduce((s, r) => s + r.latencyMs, 0) /
+                              liveReports.length) *
+                              10
+                          ) / 10
+                        : null;
+
+                    return (
+                      <button
+                        key={studio.tab}
+                        type="button"
+                        id={`foundation-studio-${studio.tab}`}
+                        onClick={() => {
+                          onSelectTab?.(studio.tab);
+                          onBack();
+                        }}
+                        className="w-full p-2.5 rounded-xl border border-stone-400/45 dark:border-stone-700/80 hover:border-emerald-500 dark:hover:border-emerald-500 bg-white/65 dark:bg-[#141b26] hover:bg-white dark:hover:bg-[#1a2333] text-left transition cursor-pointer flex items-center gap-2.5 group shadow-2xs"
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-stone-200/90 dark:bg-[#1e2736] border border-stone-300/80 dark:border-stone-700/70 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                          {studio.icon}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="font-semibold text-stone-900 dark:text-stone-100 text-xs leading-tight group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+                              {studio.label}
+                            </span>
+                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-stone-200 dark:bg-[#1f2938] text-stone-700 dark:text-stone-300 border border-stone-300/80 dark:border-stone-700 shrink-0">
+                              {studio.layer}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 mt-0.5">
+                            <span className="text-[10px] text-stone-600 dark:text-stone-400 leading-snug truncate">
+                              {studio.desc}
+                            </span>
+                            {avgMs !== null ? (
+                              <span
+                                className={`text-[9px] font-mono font-semibold shrink-0 ${
+                                  hasIssue
+                                    ? 'text-rose-600 dark:text-rose-400'
+                                    : 'text-emerald-700 dark:text-emerald-400'
+                                }`}
+                              >
+                                {hasIssue ? 'Check' : `${avgMs}ms`}
+                              </span>
+                            ) : (
+                              <ChevronRight className="w-3.5 h-3.5 text-stone-400 dark:text-stone-500 group-hover:text-emerald-500 group-hover:translate-x-0.5 transition shrink-0" />
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Complete Interactive Engine Layer Registry */}
+            <div className="space-y-1.5 pt-2.5 border-t border-stone-300/80 dark:border-stone-800">
+              <div className="text-[10px] font-bold text-stone-600 dark:text-stone-400 uppercase tracking-wider flex justify-between px-0.5">
+                <span>All {foundationLayers.length} Foundation Layers</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-mono">
+                  {registryEngines.length} Registered
+                </span>
+              </div>
+              <div className="max-h-64 overflow-y-auto m2-scroll-clean space-y-1 p-1.5 bg-white/40 dark:bg-[#0f141d] rounded-xl border border-stone-400/45 dark:border-stone-800">
+                {filteredFoundationLayers.map((layer) => {
+                  const liveEngine = registryByLayer.get(layer.layerNum);
+                  const report = liveEngine ? healthReports[liveEngine.metadata.id] : undefined;
+                  const isExpanded = expandedLayerId === layer.id;
+
+                  return (
+                    <div
+                      key={layer.id}
+                      className="rounded-lg bg-white/80 dark:bg-[#151c28] border border-stone-300/80 dark:border-stone-800 overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExpandedLayerId(isExpanded ? null : layer.id)}
+                        className="w-full p-2 flex items-center justify-between gap-2 text-left hover:bg-stone-100 dark:hover:bg-[#1c2535] transition cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400 shrink-0 w-7">
+                            {layer.id}
+                          </span>
+                          <span className="font-medium text-stone-900 dark:text-stone-100 text-[11px] leading-tight truncate">
+                            {layer.name}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[9px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${
+                            report && !report.healthy
+                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                              : liveEngine
+                              ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/30'
+                              : 'bg-stone-200 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border-stone-300 dark:border-stone-700'
+                          }`}
+                        >
+                          {report
+                            ? report.healthy
+                              ? `${Math.round(report.latencyMs * 10) / 10}ms`
+                              : 'Issue'
+                            : liveEngine
+                            ? liveEngine.getStatus().toUpperCase()
+                            : layer.phase}
+                        </span>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="px-2.5 pb-2.5 pt-1 border-t border-stone-200 dark:border-stone-800/80 space-y-1.5 text-[10px]">
+                          <p className="text-stone-600 dark:text-stone-400 leading-relaxed">
+                            {liveEngine?.metadata.description || layer.invariant}
+                          </p>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-stone-500 dark:text-stone-400">
+                              {layer.invariant}
+                              {liveEngine ? ` · v${liveEngine.metadata.version}` : ''}
+                            </span>
+                            {layer.studioTab && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onSelectTab?.(layer.studioTab!);
+                                  onBack();
+                                }}
+                                className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer inline-flex items-center gap-1"
+                              >
+                                <span>Open</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 border border-emerald-600/30 dark:border-emerald-800 shrink-0">
-                      Verified
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -2008,6 +2441,10 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
       </div>
         </>
       )}
+      <HotelOnlineHub
+        isOpen={showHotelOnlineHub}
+        onClose={() => setShowHotelOnlineHub(false)}
+      />
     </div>
   );
 };

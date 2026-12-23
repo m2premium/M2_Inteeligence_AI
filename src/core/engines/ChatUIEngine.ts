@@ -20,6 +20,8 @@ import type {
 } from '../contracts/layers.js';
 import { AccountManager } from '../auth/AccountManager.js';
 import { IdentityAuthManager } from '../security/IdentityAuthManager.js';
+import { ConversationStore } from '../chat/ConversationStore.js';
+import { buildSharedChatMemoryContext } from '../chat/SharedChatMemory.js';
 
 export class ChatUIEngine implements IChatUIEngine {
   public readonly metadata: EngineMetadata = {
@@ -405,6 +407,8 @@ export class ChatUIEngine implements IChatUIEngine {
     let latestStreamText = '';
     let latestThought = '';
     let latestSources: readonly import('../contracts/neural.js').GroundingSource[] | undefined = undefined;
+    let latestToolSteps: readonly import('../contracts/neural.js').AgentToolStepTrace[] | undefined = undefined;
+    let latestReasoningProfile: import('../contracts/neural.js').ReasoningEngineProfile | undefined = undefined;
 
     const onStreamChunk = (update: StreamChunkUpdate) => {
       if (update.thought !== undefined) {
@@ -413,17 +417,25 @@ export class ChatUIEngine implements IChatUIEngine {
       if (update.sources && update.sources.length > 0) {
         latestSources = update.sources;
       }
+      if (update.toolSteps && update.toolSteps.length > 0) {
+        latestToolSteps = update.toolSteps;
+      }
+      if (update.reasoningProfile) {
+        latestReasoningProfile = update.reasoningProfile;
+      }
       const nextText = update.text ?? '';
       if (nextText.length > latestStreamText.length) {
         latestStreamText = nextText;
       }
-      if (!latestThought && !nextText && !latestSources) return;
+      if (!latestThought && !nextText && !latestSources && !latestToolSteps && !latestReasoningProfile) return;
 
       const streamMeta: ChatMessage['metadata'] = {
         engineSource: 'M2 Intelligence AI',
         streaming: true,
         thinkingContent: latestThought || undefined,
         sources: latestSources,
+        toolSteps: latestToolSteps,
+        reasoningProfile: latestReasoningProfile,
         isThinking: Boolean(update.isThinking),
       };
 
@@ -452,6 +464,8 @@ export class ChatUIEngine implements IChatUIEngine {
         ...metadata,
         thinkingContent: metadata?.thinkingContent || latestThought || undefined,
         sources: metadata?.sources || latestSources,
+        toolSteps: metadata?.toolSteps || latestToolSteps,
+        reasoningProfile: metadata?.reasoningProfile || latestReasoningProfile,
         isThinking: false,
         streaming: false,
       };
@@ -486,6 +500,13 @@ export class ChatUIEngine implements IChatUIEngine {
             content: m.content,
           }));
 
+        const convStore = ConversationStore.getInstance();
+        const sharedChatMemory = buildSharedChatMemoryContext({
+          conversations: convStore.getAllConversations(),
+          currentChatId: convStore.getActiveConversation().id,
+          prompt: content,
+        });
+
         const orchResult = await orchestrator.orchestrate({
           prompt: content,
           attachments,
@@ -494,8 +515,10 @@ export class ChatUIEngine implements IChatUIEngine {
           userId: effectiveUserId,
           priority: 'normal',
           history: conversationHistory,
+          sharedChatMemory: sharedChatMemory || undefined,
           voiceMode: options?.voiceMode,
           thinkHarder: options?.thinkHarder,
+          enableAgenticTools: options?.enableAgenticTools,
           activePlugins: options?.activePlugins,
           onToken,
           onStreamChunk,
@@ -525,6 +548,8 @@ export class ChatUIEngine implements IChatUIEngine {
             tokenUsage: orchResult.tokenUsage,
             thinkingContent: orchResult.thinkingContent || latestThought || undefined,
             sources: orchResult.sources || latestSources,
+            toolSteps: orchResult.toolSteps || latestToolSteps,
+            reasoningProfile: orchResult.reasoningProfile || latestReasoningProfile,
             pipelineStages: effectiveRole === 'admin' ? orchResult.stagesExecuted.map((s) => s.stage) : undefined,
             orchestrationVerdict: orchResult.verificationVerdict,
             verified: false,
@@ -546,6 +571,8 @@ export class ChatUIEngine implements IChatUIEngine {
           tokenUsage: orchResult.tokenUsage,
           thinkingContent: orchResult.thinkingContent || latestThought || undefined,
           sources: orchResult.sources || latestSources,
+          toolSteps: orchResult.toolSteps || latestToolSteps,
+          reasoningProfile: orchResult.reasoningProfile || latestReasoningProfile,
           pipelineStages: effectiveRole === 'admin' ? orchResult.stagesExecuted.map((s) => s.stage) : undefined,
           orchestrationVerdict: orchResult.verificationVerdict,
           verified: orchResult.verified,
@@ -667,14 +694,23 @@ export class ChatUIEngine implements IChatUIEngine {
     const aiCore = this.context?.getEngine<IAICoreEngine>('ai_core');
     if (aiCore) {
       try {
+        const convStore = ConversationStore.getInstance();
+        const sharedChatMemory = buildSharedChatMemoryContext({
+          conversations: convStore.getAllConversations(),
+          currentChatId: convStore.getActiveConversation().id,
+          prompt: content,
+        });
+
         const response = await aiCore.processPrompt({
           prompt: content,
           history: this.getConversationHistory()
             .filter((m) => m.id !== streamMsgId && m.id !== userMsg.id && !m.metadata?.isError)
             .map((m) => ({ role: m.role, content: m.content })),
+          sharedChatMemory: sharedChatMemory || undefined,
           attachments,
           voiceMode: options?.voiceMode,
           thinkHarder: options?.thinkHarder,
+          enableAgenticTools: options?.enableAgenticTools,
           activePlugins: options?.activePlugins,
           onToken,
           onStreamChunk,
@@ -686,6 +722,8 @@ export class ChatUIEngine implements IChatUIEngine {
           tokenUsage: response.tokenUsage,
           thinkingContent: response.thinkingContent || latestThought || undefined,
           sources: response.sources || latestSources,
+          toolSteps: response.toolSteps || latestToolSteps,
+          reasoningProfile: response.reasoningProfile || latestReasoningProfile,
         });
       } catch (err: any) {
         const errMsg = err instanceof Error ? err.message : String(err);

@@ -1,0 +1,42 @@
+{
+  "updatedAt": 1797529733257,
+  "threads": [],
+  "emailTickets": [],
+  "channelLogs": [
+    {
+      "id": "log-1797529733257",
+      "channel": "m2_alpha_ai",
+      "sessionId": "sess-1",
+      "summary": "How do I check sync?",
+      "timestamp": 1797529733257
+    },
+    {
+      "id": "log-1797527889620",
+      "channel": "m2_alpha_ai",
+      "sessionId": "sess-1",
+      "summary": "How do I check sync?",
+      "timestamp": 1797527889620
+    },
+    {
+      "id": "log-1797527508785",
+      "channel": "m2_alpha_ai",
+      "sessionId": "sess-1",
+      "summary": "How do I check sync?",
+      "timestamp": 1797527508785
+    },
+    {
+      "id": "log-1797527467929",
+      "channel": "m2_alpha_ai",
+      "sessionId": "sess-1",
+      "summary": "How do I check sync?",
+      "timestamp": 1797527467929
+    },
+    {
+      "id": "log-1797526626049",
+      "channel": "m2_alpha_ai",
+      "sessionId": "sess-1",
+      "summary": "How do I check sync?",
+      "timestamp": 1797526626049
+    }
+  ]
+}

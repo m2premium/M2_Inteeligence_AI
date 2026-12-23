@@ -4,7 +4,7 @@
  * No technical clutter, no hardcoded credentials, smooth animations via motion/react.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Eye,
@@ -16,8 +16,14 @@ import {
   User,
   Mail,
   ArrowLeft,
+  KeyRound,
+  X,
 } from 'lucide-react';
-import { AuthClient } from '../../core/auth/AuthClient.js';
+import {
+  AuthClient,
+  type AuthClientState,
+  type SavedLoginProfile,
+} from '../../core/auth/AuthClient.js';
 import { BackNavigationManager } from '../../core/navigation/BackNavigationManager.js';
 import { useHistoryOverlay } from '../../core/navigation/useBackNavigation.js';
 
@@ -31,14 +37,19 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
   onAuthenticated,
 }) => {
   const authClient = AuthClient.getInstance();
+  const credentialGroupRef = useRef<HTMLDivElement | null>(null);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [authState, setAuthState] = useState<AuthClientState>(() => authClient.getState());
   const [mode, setMode] = useState<AuthMode>('login');
 
   // Login form state
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [selectedVaultAccount, setSelectedVaultAccount] = useState<SavedLoginProfile | null>(null);
+  const [showCredentialClipboard, setShowCredentialClipboard] = useState(false);
 
   // Signup form state
   const [signupEmail, setSignupEmail] = useState('');
@@ -57,8 +68,40 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    const unsub = authClient.subscribe((next) => {
+      setAuthState(next);
+    });
+    void authClient.refreshSavedLogins();
+    return unsub;
+  }, [authClient]);
+
+  useEffect(() => {
+    if (!showCredentialClipboard) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        credentialGroupRef.current &&
+        !credentialGroupRef.current.contains(event.target as Node)
+      ) {
+        setShowCredentialClipboard(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowCredentialClipboard(false);
+      }
+    };
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showCredentialClipboard]);
+
   const switchMode = (next: AuthMode) => {
     setMode(next);
+    setShowCredentialClipboard(false);
     setErrorMsg(null);
     setInfoMsg(null);
   };
@@ -95,18 +138,54 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
   });
 
   const triggerSuccessAndEnter = () => {
+    setShowCredentialClipboard(false);
     setIsSuccessTransition(true);
     setTimeout(() => {
       onAuthenticated();
     }, 550);
   };
 
+  const handleOpenCredentialClipboard = () => {
+    // Saved-login popover intentionally hidden on login screen
+    setShowCredentialClipboard(false);
+  };
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
+    setShowCredentialClipboard(false);
 
     const cleanUser = username.trim();
+    const matchesSelectedVault =
+      selectedVaultAccount &&
+      !password &&
+      (cleanUser.toLowerCase() === (selectedVaultAccount.username || '').toLowerCase() ||
+        (selectedVaultAccount.email &&
+          cleanUser.toLowerCase() === selectedVaultAccount.email.toLowerCase()));
+
+    if (matchesSelectedVault && selectedVaultAccount) {
+      setIsSubmitting(true);
+      try {
+        const result = await authClient.loginWithSavedAccount(
+          selectedVaultAccount.userId,
+          rememberMe
+        );
+        if (!result.success) {
+          setSelectedVaultAccount(null);
+          setErrorMsg(
+            result.error || 'Saved credential expired. Please enter your password.'
+          );
+          setTimeout(() => passwordInputRef.current?.focus(), 60);
+          return;
+        }
+        triggerSuccessAndEnter();
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     if (!cleanUser || !password) {
       setErrorMsg('Please enter both username and password.');
       return;
@@ -114,7 +193,9 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
 
     setIsSubmitting(true);
     try {
-      const result = await authClient.login(cleanUser, password, rememberMe);
+      const shouldSave = rememberMe;
+      authClient.setLocalKeepSavingPreference(shouldSave);
+      const result = await authClient.login(cleanUser, password, rememberMe, shouldSave);
       if (!result.success) {
         setErrorMsg(result.error || 'Invalid username or password.');
         return;
@@ -147,7 +228,15 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
 
     setIsSubmitting(true);
     try {
-      const result = await authClient.signup(cleanEmail, signupPassword, signupConfirm, rememberMe);
+      const shouldSave = rememberMe;
+      authClient.setLocalKeepSavingPreference(shouldSave);
+      const result = await authClient.signup(
+        cleanEmail,
+        signupPassword,
+        signupConfirm,
+        rememberMe,
+        shouldSave
+      );
       if (!result.success) {
         setErrorMsg(result.error || 'Could not create account.');
         return;
@@ -205,14 +294,14 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
               : { scale: 1, opacity: 0.78 }
           }
           transition={{ duration: isSubmitting ? 1.4 : 0.35, repeat: isSubmitting ? Infinity : 0 }}
-          className={`w-[410px] h-[410px] sm:w-[540px] sm:h-[540px] rounded-full bg-white/58 backdrop-blur-3xl border border-white/95 transition-shadow duration-300 ${
+          className={`m2-auth-halo w-[410px] h-[410px] sm:w-[540px] sm:h-[540px] rounded-full bg-white/58 backdrop-blur-3xl border border-white/95 transition-shadow duration-300 ${
             isCardHovered
               ? 'shadow-[0_60px_150px_-6px_rgba(15,23,42,0.52),0_28px_70px_-8px_rgba(15,23,42,0.34)]'
               : 'shadow-[0_48px_130px_-8px_rgba(15,23,42,0.42),0_24px_56px_-10px_rgba(15,23,42,0.28)]'
           }`}
         />
-        <div className="absolute -top-20 -left-16 w-72 h-72 rounded-full bg-slate-200/50 blur-3xl" />
-        <div className="absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-slate-300/40 blur-3xl" />
+        <div className="m2-auth-orb absolute -top-20 -left-16 w-72 h-72 rounded-full bg-slate-200/50 blur-3xl" />
+        <div className="m2-auth-orb absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-slate-300/40 blur-3xl" />
       </div>
 
       {/* Centered Frosted Glass Auth Card */}
@@ -227,17 +316,17 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
         onHoverStart={() => setIsCardHovered(true)}
         onHoverEnd={() => setIsCardHovered(false)}
         transition={{ duration: 0.28, ease: 'easeOut' }}
-        className="relative z-10 w-full max-w-[400px] sm:max-w-[420px] rounded-[28px] bg-white/70 hover:bg-white/84 backdrop-blur-2xl border-2 border-white/90 hover:border-white shadow-[0_40px_100px_-10px_rgba(15,23,42,0.48),0_22px_50px_-10px_rgba(15,23,42,0.32),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_58px_135px_-6px_rgba(15,23,42,0.62),0_30px_65px_-6px_rgba(15,23,42,0.42),inset_0_1px_0_rgba(255,255,255,1)] transition-[background-color,border-color,box-shadow] duration-300 p-6 sm:p-8"
+        className="m2-auth-card relative z-10 w-full max-w-[400px] sm:max-w-[420px] rounded-[28px] bg-white/70 hover:bg-white/84 backdrop-blur-2xl border-2 border-white/90 hover:border-white shadow-[0_40px_100px_-10px_rgba(15,23,42,0.48),0_22px_50px_-10px_rgba(15,23,42,0.32),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_58px_135px_-6px_rgba(15,23,42,0.62),0_30px_65px_-6px_rgba(15,23,42,0.42),inset_0_1px_0_rgba(255,255,255,1)] transition-[background-color,border-color,box-shadow] duration-300 p-6 sm:p-8"
       >
         {/* Brand Identity */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-11 h-11 rounded-2xl bg-[#1c1c1e] text-white flex items-center justify-center font-black text-sm tracking-tight shadow-[0_14px_30px_-6px_rgba(15,23,42,0.58)] transition-all duration-300 hover:scale-110 hover:shadow-[0_18px_34px_-4px_rgba(15,23,42,0.72)] mb-3">
+          <div className="m2-auth-badge w-11 h-11 rounded-2xl bg-[#1c1c1e] text-white flex items-center justify-center font-black text-sm tracking-tight shadow-[0_14px_30px_-6px_rgba(15,23,42,0.58)] transition-all duration-300 hover:scale-110 hover:shadow-[0_18px_34px_-4px_rgba(15,23,42,0.72)] mb-3">
             M2
           </div>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-500 mb-1.5">
+          <span className="m2-auth-subtitle text-[11px] font-semibold uppercase tracking-[0.22em] text-stone-500 mb-1.5">
             M2 Intelligence AI
           </span>
-          <h1 className="font-['Playfair_Display',Georgia,serif] text-2xl sm:text-[27px] font-semibold text-stone-900 tracking-tight leading-tight">
+          <h1 className="m2-auth-title font-['Playfair_Display',Georgia,serif] text-2xl sm:text-[27px] font-semibold text-stone-900 tracking-tight leading-tight">
             Login &amp; Signup Form
           </h1>
         </div>
@@ -261,14 +350,14 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
           <>
             {/* Segmented Login / Signup Switcher */}
             {mode !== 'forgot' && (
-              <div className="grid grid-cols-2 p-1 rounded-2xl bg-stone-200/70 border border-white/85 shadow-inner mb-5">
+              <div className="m2-auth-tabs grid grid-cols-2 p-1 rounded-2xl bg-stone-200/70 border border-white/85 shadow-inner mb-5">
                 <button
                   id="auth-tab-login"
                   type="button"
                   onClick={() => switchMode('login')}
                   className={`py-2 rounded-xl text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
                     mode === 'login'
-                      ? 'bg-[#1c1c1e] text-white shadow-[0_8px_18px_-4px_rgba(17,17,19,0.45)]'
+                      ? 'm2-auth-tab-active bg-[#1c1c1e] text-white shadow-[0_8px_18px_-4px_rgba(17,17,19,0.45)]'
                       : 'text-stone-600 hover:text-stone-900 hover:bg-white/50'
                   }`}
                 >
@@ -280,7 +369,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                   onClick={() => switchMode('signup')}
                   className={`py-2 rounded-xl text-xs font-semibold tracking-wide transition-all duration-200 cursor-pointer ${
                     mode === 'signup'
-                      ? 'bg-[#1c1c1e] text-white shadow-[0_8px_18px_-4px_rgba(17,17,19,0.45)]'
+                      ? 'm2-auth-tab-active bg-[#1c1c1e] text-white shadow-[0_8px_18px_-4px_rgba(17,17,19,0.45)]'
                       : 'text-stone-600 hover:text-stone-900 hover:bg-white/50'
                   }`}
                 >
@@ -319,93 +408,138 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
 
             <AnimatePresence mode="wait">
               {mode === 'login' && (
-                <motion.form
-                  key="form-login"
+                <motion.div
+                  key="form-login-wrapper"
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 10 }}
                   transition={{ duration: 0.22 }}
-                  onSubmit={handleLoginSubmit}
                   className="space-y-4"
                 >
-                  <div className="space-y-3">
-                    <div className="relative">
-                      <User className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        id="auth-login-username"
-                        type="text"
-                        autoFocus
-                        autoComplete="username"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        placeholder="Username"
-                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
-                      />
+                  <form onSubmit={handleLoginSubmit} autoComplete="off" className="space-y-4">
+                    <div ref={credentialGroupRef} className="relative space-y-3">
+                      <div className="relative">
+                        <User className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="auth-login-username"
+                          name="username"
+                          type="text"
+                          autoComplete="off"
+                          value={username}
+                          onFocus={handleOpenCredentialClipboard}
+                          onClick={handleOpenCredentialClipboard}
+                          onChange={(e) => {
+                            const nextUser = e.target.value;
+                            setUsername(nextUser);
+                            if (
+                              selectedVaultAccount &&
+                              nextUser.trim().toLowerCase() !==
+                                (selectedVaultAccount.username || '').toLowerCase() &&
+                              nextUser.trim().toLowerCase() !==
+                                (selectedVaultAccount.email || '').toLowerCase()
+                            ) {
+                              setSelectedVaultAccount(null);
+                            }
+                          }}
+                          placeholder="Username"
+                          className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
+                        />
+                      </div>
+
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          ref={passwordInputRef}
+                          id="auth-login-password"
+                          name="password"
+                          type={showLoginPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          value={password}
+                          onFocus={handleOpenCredentialClipboard}
+                          onClick={handleOpenCredentialClipboard}
+                          onChange={(e) => {
+                            setPassword(e.target.value);
+                            if (selectedVaultAccount) {
+                              setSelectedVaultAccount(null);
+                            }
+                          }}
+                          placeholder={
+                            selectedVaultAccount
+                              ? '•••••••• (from clipboard)'
+                              : 'Password'
+                          }
+                          className={`w-full pl-10 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200 ${
+                            selectedVaultAccount && !password ? 'pr-24' : 'pr-10'
+                          }`}
+                        />
+                        {selectedVaultAccount && !password ? (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedVaultAccount(null)}
+                            title="Clear inserted credential"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 px-2 py-1 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-500/25 transition cursor-pointer"
+                          >
+                            <KeyRound className="w-3 h-3" />
+                            <span>Ready</span>
+                            <X className="w-3 h-3" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setShowLoginPassword((v) => !v)}
+                            aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer"
+                          >
+                            {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        )}
+                      </div>
+
                     </div>
 
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        id="auth-login-password"
-                        type={showLoginPassword ? 'text' : 'password'}
-                        autoComplete="current-password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Password"
-                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/88 hover:bg-white border border-stone-200/95 hover:border-stone-500/80 text-sm text-stone-900 placeholder:text-stone-400 shadow-[0_4px_14px_-4px_rgba(15,23,42,0.14)] hover:shadow-[0_10px_24px_-4px_rgba(15,23,42,0.24)] hover:-translate-y-0.5 focus:outline-hidden focus:border-stone-900 focus:bg-white focus:shadow-[0_12px_28px_-4px_rgba(15,23,42,0.28)] transition-all duration-200"
-                      />
+                    {/* Remember Me & Forgot Password */}
+                    <div className="flex items-center justify-between pt-0.5 text-xs">
+                      <label
+                        htmlFor="auth-remember-me"
+                        title="Check to save your login on this device"
+                        className="inline-flex items-center gap-2 text-stone-700 font-medium cursor-pointer select-none"
+                      >
+                        <input
+                          id="auth-remember-me"
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="w-4 h-4 rounded accent-[#1c1c1e] cursor-pointer"
+                        />
+                        <span>Remember Me</span>
+                      </label>
                       <button
                         type="button"
-                        onClick={() => setShowLoginPassword((v) => !v)}
-                        aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 cursor-pointer"
+                        id="auth-forgot-password-btn"
+                        onClick={() => switchMode('forgot')}
+                        className="text-stone-600 hover:text-stone-900 font-medium transition cursor-pointer"
                       >
-                        {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        Forgot Password?
                       </button>
                     </div>
-                  </div>
 
-                  {/* Remember Me & Forgot Password */}
-                  <div className="flex items-center justify-between text-xs pt-0.5">
-                    <label
-                      htmlFor="auth-remember-me"
-                      className="inline-flex items-center gap-2 text-stone-600 cursor-pointer select-none"
-                    >
-                      <input
-                        id="auth-remember-me"
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-3.5 h-3.5 rounded accent-[#1c1c1e] cursor-pointer"
-                      />
-                      <span>Remember Me</span>
-                    </label>
                     <button
-                      type="button"
-                      id="auth-forgot-password-btn"
-                      onClick={() => switchMode('forgot')}
-                      className="text-stone-600 hover:text-stone-900 font-medium transition cursor-pointer"
+                      id="auth-sign-in-btn"
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="m2-auth-primary-btn w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.18em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
-                      Forgot Password?
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Signing In...</span>
+                        </>
+                      ) : (
+                        <span>SIGN IN</span>
+                      )}
                     </button>
-                  </div>
-
-                  <button
-                    id="auth-sign-in-btn"
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.18em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Signing In...</span>
-                      </>
-                    ) : (
-                      <span>SIGN IN</span>
-                    )}
-                  </button>
-                </motion.form>
+                  </form>
+                </motion.div>
               )}
 
               {mode === 'signup' && (
@@ -416,6 +550,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                   exit={{ opacity: 0, x: -10 }}
                   transition={{ duration: 0.22 }}
                   onSubmit={handleSignupSubmit}
+                  autoComplete="off"
                   className="space-y-4"
                 >
                   <div className="space-y-3">
@@ -423,6 +558,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                       <Mail className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="auth-signup-email"
+                        name="email"
                         type="email"
                         autoFocus
                         autoComplete="email"
@@ -437,6 +573,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                       <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="auth-signup-password"
+                        name="password"
                         type={showSignupPassword ? 'text' : 'password'}
                         autoComplete="new-password"
                         value={signupPassword}
@@ -458,6 +595,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                       <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="auth-signup-confirm-password"
+                        name="confirm-password"
                         type={showSignupConfirm ? 'text' : 'password'}
                         autoComplete="new-password"
                         value={signupConfirm}
@@ -476,11 +614,29 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                     </div>
                   </div>
 
+                  {/* Remember Me (save login only when checked) */}
+                  <div className="flex items-center justify-between pt-0.5 text-xs">
+                    <label
+                      htmlFor="auth-signup-remember-me"
+                      title="Check to save your login on this device"
+                      className="inline-flex items-center gap-2 text-stone-700 font-medium cursor-pointer select-none"
+                    >
+                      <input
+                        id="auth-signup-remember-me"
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="w-4 h-4 rounded accent-[#1c1c1e] cursor-pointer"
+                      />
+                      <span>Remember Me</span>
+                    </label>
+                  </div>
+
                   <button
                     id="auth-sign-up-btn"
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.18em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="m2-auth-primary-btn w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.18em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isSubmitting ? (
                       <>
@@ -524,7 +680,7 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
                     id="auth-forgot-submit-btn"
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.14em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="m2-auth-primary-btn w-full py-3.5 rounded-xl bg-[#1c1c1e] hover:bg-[#0c0c0e] hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.985] text-white text-xs font-semibold uppercase tracking-[0.14em] shadow-[0_18px_38px_-6px_rgba(17,17,19,0.62)] hover:shadow-[0_26px_52px_-4px_rgba(17,17,19,0.82)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {isSubmitting ? (
                       <>

@@ -23,7 +23,7 @@ export interface ParsedExportDocument {
 }
 
 const DOWNLOAD_INTENT_RE =
-  /\b(download(?:able)?|sauke|sauko|zazzage|pdf|excell?|xlsx|csv|spreadsheet|export\s+(?:as|to|into)|save\s+(?:as|to)|nayi\s+download|yi\s+download|link\s+(?:na|ta|din)?\s*download)\b/i;
+  /\b(download(?:able)?|sauke|sauko|zazzage|nayi\s+download|yi\s+download|link\s+(?:na|ta|din)?\s*download|export\s+(?:as|to|into)|save\s+(?:as|to)|(?:as|in|to|into|format|file|bani|ban|send|give|create|make|generate)\s+(?:a\s+)?(?:pdf|excell?|xlsx|csv|spreadsheet))\b/i;
 
 /**
  * Detects whether a user message asks for downloadable output, PDF, or Excel format

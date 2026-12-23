@@ -12,16 +12,16 @@ import path from 'path';
 import crypto from 'crypto';
 import express from 'express';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { extractBearerToken, requireM2MasterAuth, verifyMasterSessionToken } from './masterAuth.js';
-import { buildAcademyContextAddon } from './academy/knowledgeGovernance.js';
-import { HumanityConstitutionEngine } from '../src/core/security/HumanityConstitutionEngine.js';
-import { GlobalDomainRegistry } from '../src/core/knowledge/GlobalDomainRegistry.js';
-import { WorldwideContextEngine } from '../src/core/knowledge/WorldwideContextEngine.js';
-import { MultilingualIntelligenceRegistry } from '../src/core/knowledge/MultilingualIntelligence.js';
-import { selectSpecializedModules } from '../src/core/knowledge/SpecializedIntelligenceModules.js';
-import { AnswerIntelligenceFormatter } from '../src/core/knowledge/AnswerIntelligence.js';
-import { UnifiedSourceConnectorRegistry } from './globalKnowledgeConnectors.js';
-import type { ExplanationLevel, ResearchMode } from '../src/core/contracts/knowledge.js';
+import { extractBearerToken, requireM2MasterAuth, verifyMasterSessionToken } from './masterAuth.ts';
+import { buildAcademyContextAddon } from './academy/knowledgeGovernance.ts';
+import { HumanityConstitutionEngine } from '../src/core/security/HumanityConstitutionEngine.ts';
+import { GlobalDomainRegistry } from '../src/core/knowledge/GlobalDomainRegistry.ts';
+import { WorldwideContextEngine } from '../src/core/knowledge/WorldwideContextEngine.ts';
+import { MultilingualIntelligenceRegistry } from '../src/core/knowledge/MultilingualIntelligence.ts';
+import { selectSpecializedModules } from '../src/core/knowledge/SpecializedIntelligenceModules.ts';
+import { AnswerIntelligenceFormatter } from '../src/core/knowledge/AnswerIntelligence.ts';
+import { UnifiedSourceConnectorRegistry } from './globalKnowledgeConnectors.ts';
+import type { ExplanationLevel, ResearchMode } from '../src/core/contracts/knowledge.ts';
 
 export interface GroundingSource {
   title: string;
@@ -450,17 +450,18 @@ export function shouldEnableWebGrounding(
     !/\b(latest|news|search|research)\b/i.test(lower);
   if (isCmdInstructionDraftRequest) return false;
 
-  // Always ground explicit web/current/factual/research/news queries
+  const isCrossChatOrContinuationRequest =
+    /\b(chart\s*[a-z0-9]|chat\s*[a-z0-9]|sabon\s+chart|tsohon\s+chat|aikin\s+da\s+muka\s+fara|cigaba\s+dashi|ci\s+gaba\s+da|previous\s+chat|earlier\s+chat|other\s+chat|chat\s+history|chart\s+history|duplicate\s+cmd|dev(?:elopment)?\s+env(?:ironment)?)\b/i.test(
+      lower
+    ) && !/\b(latest\s+news|search\s+online|google\s+search|current\s+price)\b/i.test(lower);
+  if (isCrossChatOrContinuationRequest) return false;
+
+  // Ground explicit web/current/news/real-time research queries
   if (
-    /\b(latest|recent|today|current|currently|now|news|update|updates|version|release|released|price|cost|weather|score|standings|election|ceo|president|who\s+(is|was)|what\s+is|when\s+did|search|research|yanzu|yau|sabon|sabuwar|labarai|labari|bincike|zamani|menene|minene|mi\s+ake\s+nufi|me\s+ake\s+nufi|2025|2026|2027)\b/i.test(
+    /\b(latest|recent|today|currently|news|release|released|price|cost|weather|score|standings|election|ceo|president|who\s+(?:is|was)\s+(?:the\s+)?(?:president|ceo|founder|prime\s+minister|owner)|when\s+did|search\s+(?:online|web|google)|research|yanzu\s+haka|labarai|labari|bincika\s+online|2025|2026|2027)\b/i.test(
       lower
     )
   ) {
-    return true;
-  }
-
-  // Ground substantive technical / factual questions when explicitSetting is enabled
-  if (explicitSetting === true && trimmed.length >= 20 && /\?|explain|how|what|who|why|compare|best|guide|me\s+yasa|yaya|menene|bayani/i.test(lower)) {
     return true;
   }
 
@@ -1123,6 +1124,17 @@ export async function fetchAuthorizedPageExcerpt(targetUrl: string): Promise<{
   }
 }
 
+type WebLookupResult = {
+  contextText: string;
+  sources: GroundingSource[];
+  searchQueries: string[];
+  enginesQueried: string[];
+};
+
+const WEB_LOOKUP_CACHE_TTL_MS = 90_000;
+const WEB_LOOKUP_CACHE_MAX = 100;
+const webLookupCache = new Map<string, { expiresAt: number; value: WebLookupResult }>();
+
 /**
  * Performs real-time public multi-source global research retrieval across:
  *   - HackerNews Algolia (Tech & Engineering)
@@ -1130,17 +1142,22 @@ export async function fetchAuthorizedPageExcerpt(targetUrl: string): Promise<{
  *   - DuckDuckGo Instant Reference
  *   - arXiv Academic Preprints
  *   - OpenAlex Scientific Literature
+ *   - Domain-matched global connectors (PubMed, Europe PMC, World Bank, Crossref, Wikidata, UNHCR)
  *   - Optional self-hosted SearXNG metasearch instance (SEARXNG_URL env)
  */
-export async function performLiveWebLookup(query: string): Promise<{
-  contextText: string;
-  sources: GroundingSource[];
-  searchQueries: string[];
-  enginesQueried: string[];
-}> {
+export async function performLiveWebLookup(query: string): Promise<WebLookupResult> {
   const cleanQuery = buildCompactSearchQuery(query);
   if (!cleanQuery) {
     return { contextText: '', sources: [], searchQueries: [], enginesQueried: [] };
+  }
+
+  const cacheKey = cleanQuery.toLowerCase();
+  const cached = webLookupCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+  if (cached) {
+    webLookupCache.delete(cacheKey);
   }
 
   const encoded = encodeURIComponent(cleanQuery);
@@ -1165,7 +1182,7 @@ export async function performLiveWebLookup(query: string): Promise<{
         'User-Agent': 'M2-Intelligence-Research/2.5',
         Accept: 'application/json',
       },
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(1800),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
@@ -1174,7 +1191,7 @@ export async function performLiveWebLookup(query: string): Promise<{
   const fetchText = async (url: string) => {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'M2-Intelligence-Research/2.5' },
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(1800),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.text();
@@ -1188,162 +1205,216 @@ export async function performLiveWebLookup(query: string): Promise<{
     enginesQueried.push('SearXNG');
   }
 
-  const [hnResult, wikiResult, ddgResult, arxivResult, openAlexResult, localWikiResult, searxResult] =
-    await Promise.allSettled([
-      fetchJson(`https://hn.algolia.com/api/v1/search?query=${encoded}&tags=story&hitsPerPage=4`),
-      fetchJson(
-        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=3&utf8=1`
-      ),
-      fetchJson(`https://api.duckduckgo.com/?q=${encoded}&format=json&no_html=1&skip_disambig=1`),
-      fetchText(`https://export.arxiv.org/api/query?search_query=all:${encoded}&start=0&max_results=3`),
-      fetchJson(`https://api.openalex.org/works?search=${encoded}&per-page=3`),
-      wikiLang !== 'en'
-        ? fetchJson(
-            `https://${wikiLang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=2&utf8=1`
-          )
-        : Promise.resolve(null),
-      searxBase && searxValid
-        ? fetchJson(`${searxBase.replace(/\/+$/, '')}/search?q=${encoded}&format=json`)
-        : Promise.resolve(null),
-    ]);
-
-  if (searxResult?.status === 'fulfilled' && Array.isArray(searxResult.value?.results)) {
-    for (const r of searxResult.value.results.slice(0, 4)) {
-      const title = typeof r?.title === 'string' ? r.title.trim() : '';
-      const url = typeof r?.url === 'string' ? r.url.trim() : '';
-      const content = sanitizeRetrievedWebText(typeof r?.content === 'string' ? r.content : '');
-      if (title && url.startsWith('http')) {
-        addSource(title, url);
-        snippets.push(`- [SearXNG: ${title}] ${content}`);
-      }
-    }
-  }
-
-  if (hnResult?.status === 'fulfilled' && Array.isArray(hnResult.value?.hits)) {
-    for (const hit of hnResult.value.hits.slice(0, 4)) {
-      const title = sanitizeRetrievedWebText(typeof hit?.title === 'string' ? hit.title : '');
-      const url =
-        typeof hit?.url === 'string' && hit.url.startsWith('http')
-          ? hit.url
-          : hit?.objectID
-          ? `https://news.ycombinator.com/item?id=${hit.objectID}`
-          : '';
-      const dateStr = typeof hit?.created_at === 'string' ? hit.created_at.split('T')[0] : '';
-      if (title && url) {
-        addSource(title, url);
-        snippets.push(`- [Tech/News ${dateStr}] ${title} (${url})`);
-      }
-    }
-  }
-
-  if (arxivResult?.status === 'fulfilled' && typeof arxivResult.value === 'string') {
-    for (const paper of extractArxivEntries(arxivResult.value)) {
-      addSource(`${paper.title} — arXiv`, paper.uri);
-      snippets.push(`- [Academic arXiv ${paper.published}] ${paper.title}: ${paper.summary.slice(0, 220)}`);
-    }
-  }
-
-  if (openAlexResult?.status === 'fulfilled' && Array.isArray(openAlexResult.value?.results)) {
-    for (const work of openAlexResult.value.results.slice(0, 3)) {
-      const title = sanitizeRetrievedWebText(typeof work?.title === 'string' ? work.title : '');
-      const uri =
-        typeof work?.doi === 'string' && work.doi.startsWith('http')
-          ? work.doi
-          : typeof work?.id === 'string'
-          ? work.id
-          : '';
-      const year = work?.publication_year ? String(work.publication_year) : '';
-      if (title && uri.startsWith('http')) {
-        addSource(`${title} — OpenAlex`, uri);
-        snippets.push(`- [Scientific Paper ${year}] ${title} (${uri})`);
-      }
-    }
-  }
-
-  if (localWikiResult?.status === 'fulfilled' && Array.isArray(localWikiResult.value?.query?.search)) {
-    for (const item of localWikiResult.value.query.search.slice(0, 2)) {
-      const title = typeof item?.title === 'string' ? item.title.trim() : '';
-      const snippet = sanitizeRetrievedWebText(item?.snippet || '');
-      if (title) {
-        const uri = `https://${wikiLang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
-        addSource(`${title} — Wikipedia (${wikiLang.toUpperCase()})`, uri);
-        if (snippet) {
-          snippets.push(`- [Wikipedia (${wikiLang.toUpperCase()}): ${title}] ${snippet}`);
-        }
-      }
-    }
-  }
-
-  if (wikiResult?.status === 'fulfilled' && Array.isArray(wikiResult.value?.query?.search)) {
-    for (const item of wikiResult.value.query.search.slice(0, 3)) {
-      const title = typeof item?.title === 'string' ? item.title.trim() : '';
-      const snippet = sanitizeRetrievedWebText(item?.snippet || '');
-      if (title) {
-        const uri = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
-        addSource(`${title} — Wikipedia`, uri);
-        if (snippet) {
-          snippets.push(`- [Wikipedia: ${title}] ${snippet}`);
-        }
-      }
-    }
-  }
-
-  if (ddgResult?.status === 'fulfilled' && ddgResult.value) {
-    const ddg = ddgResult.value;
-    if (typeof ddg.AbstractText === 'string' && ddg.AbstractText.trim() && typeof ddg.AbstractURL === 'string') {
-      addSource(ddg.Heading || cleanQuery, ddg.AbstractURL);
-      snippets.push(`- [Reference: ${ddg.Heading || cleanQuery}] ${sanitizeRetrievedWebText(ddg.AbstractText).slice(0, 360)}`);
-    }
-    if (Array.isArray(ddg.RelatedTopics)) {
-      for (const topic of ddg.RelatedTopics.slice(0, 2)) {
-        if (typeof topic?.FirstURL === 'string' && typeof topic?.Text === 'string' && topic.Text.trim()) {
-          addSource(topic.Text.slice(0, 72), topic.FirstURL);
-          snippets.push(`- [Related] ${sanitizeRetrievedWebText(topic.Text).slice(0, 220)}`);
-        }
-      }
-    }
-  }
-
-  // Enrich with domain-matched global connectors (PubMed, Europe PMC, World Bank, Crossref, Wikidata)
+  // Resolve domain-matched connectors synchronously up front so they run in parallel with core engines
+  let specializedConnectorIds: string[] = [];
   try {
     const matchedDomains = GlobalDomainRegistry.getInstance().resolveDomainsForQuery(query, 2);
-    const specializedConnectorIds = Array.from(
+    specializedConnectorIds = Array.from(
       new Set(
         matchedDomains
           .flatMap((d) => d.searchConnectors)
           .filter((c) => ['pubmed', 'europepmc', 'worldbank', 'crossref', 'wikidata', 'unhcr'].includes(c))
       )
     ).slice(0, 3);
-
-    if (specializedConnectorIds.length > 0) {
-      const globalResults = await UnifiedSourceConnectorRegistry.getInstance().queryParallel({
-        query: cleanQuery,
-        connectorIds: specializedConnectorIds,
-        maxPerConnector: 2,
-      });
-      for (const cid of globalResults.consultedConnectors) {
-        if (!enginesQueried.includes(cid)) enginesQueried.push(cid);
-      }
-      for (const item of globalResults.results.slice(0, 5)) {
-        addSource(`${item.title} — ${item.providerId}`, item.url);
-        snippets.push(`- [${item.providerId.toUpperCase()} ${item.publishedDate || ''}] ${item.title}: ${sanitizeRetrievedWebText(item.snippet).slice(0, 240)}`);
-      }
-    }
   } catch {
-    // Keep core lookup resilient
+    specializedConnectorIds = [];
   }
+
+  const runTask = async (task: Promise<void>) => {
+    try {
+      await task;
+    } catch {
+      // Resilient per-engine handling so slow/failing endpoints never block fast ones
+    }
+  };
+
+  const tasks: Promise<void>[] = [
+    runTask(
+      fetchJson(`https://hn.algolia.com/api/v1/search?query=${encoded}&tags=story&hitsPerPage=4`).then((val) => {
+        if (!Array.isArray(val?.hits)) return;
+        for (const hit of val.hits.slice(0, 4)) {
+          const title = sanitizeRetrievedWebText(typeof hit?.title === 'string' ? hit.title : '');
+          const url =
+            typeof hit?.url === 'string' && hit.url.startsWith('http')
+              ? hit.url
+              : hit?.objectID
+              ? `https://news.ycombinator.com/item?id=${hit.objectID}`
+              : '';
+          const dateStr = typeof hit?.created_at === 'string' ? hit.created_at.split('T')[0] : '';
+          if (title && url) {
+            addSource(title, url);
+            snippets.push(`- [Tech/News ${dateStr}] ${title} (${url})`);
+          }
+        }
+      })
+    ),
+    runTask(
+      fetchJson(
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=3&utf8=1`
+      ).then((val) => {
+        if (!Array.isArray(val?.query?.search)) return;
+        for (const item of val.query.search.slice(0, 3)) {
+          const title = typeof item?.title === 'string' ? item.title.trim() : '';
+          const snippet = sanitizeRetrievedWebText(item?.snippet || '');
+          if (title) {
+            const uri = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
+            addSource(`${title} — Wikipedia`, uri);
+            if (snippet) {
+              snippets.push(`- [Wikipedia: ${title}] ${snippet}`);
+            }
+          }
+        }
+      })
+    ),
+    runTask(
+      fetchJson(`https://api.duckduckgo.com/?q=${encoded}&format=json&no_html=1&skip_disambig=1`).then((ddg) => {
+        if (!ddg) return;
+        if (typeof ddg.AbstractText === 'string' && ddg.AbstractText.trim() && typeof ddg.AbstractURL === 'string') {
+          addSource(ddg.Heading || cleanQuery, ddg.AbstractURL);
+          snippets.push(
+            `- [Reference: ${ddg.Heading || cleanQuery}] ${sanitizeRetrievedWebText(ddg.AbstractText).slice(0, 360)}`
+          );
+        }
+        if (Array.isArray(ddg.RelatedTopics)) {
+          for (const topic of ddg.RelatedTopics.slice(0, 2)) {
+            if (typeof topic?.FirstURL === 'string' && typeof topic?.Text === 'string' && topic.Text.trim()) {
+              addSource(topic.Text.slice(0, 72), topic.FirstURL);
+              snippets.push(`- [Related] ${sanitizeRetrievedWebText(topic.Text).slice(0, 220)}`);
+            }
+          }
+        }
+      })
+    ),
+    runTask(
+      fetchText(`https://export.arxiv.org/api/query?search_query=all:${encoded}&start=0&max_results=3`).then((val) => {
+        if (typeof val !== 'string') return;
+        for (const paper of extractArxivEntries(val)) {
+          addSource(`${paper.title} — arXiv`, paper.uri);
+          snippets.push(`- [Academic arXiv ${paper.published}] ${paper.title}: ${paper.summary.slice(0, 220)}`);
+        }
+      })
+    ),
+    runTask(
+      fetchJson(`https://api.openalex.org/works?search=${encoded}&per-page=3`).then((val) => {
+        if (!Array.isArray(val?.results)) return;
+        for (const work of val.results.slice(0, 3)) {
+          const title = sanitizeRetrievedWebText(typeof work?.title === 'string' ? work.title : '');
+          const uri =
+            typeof work?.doi === 'string' && work.doi.startsWith('http')
+              ? work.doi
+              : typeof work?.id === 'string'
+              ? work.id
+              : '';
+          const year = work?.publication_year ? String(work.publication_year) : '';
+          if (title && uri.startsWith('http')) {
+            addSource(`${title} — OpenAlex`, uri);
+            snippets.push(`- [Scientific Paper ${year}] ${title} (${uri})`);
+          }
+        }
+      })
+    ),
+  ];
+
+  if (wikiLang !== 'en') {
+    tasks.push(
+      runTask(
+        fetchJson(
+          `https://${wikiLang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&format=json&srlimit=2&utf8=1`
+        ).then((val) => {
+          if (!Array.isArray(val?.query?.search)) return;
+          for (const item of val.query.search.slice(0, 2)) {
+            const title = typeof item?.title === 'string' ? item.title.trim() : '';
+            const snippet = sanitizeRetrievedWebText(item?.snippet || '');
+            if (title) {
+              const uri = `https://${wikiLang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
+              addSource(`${title} — Wikipedia (${wikiLang.toUpperCase()})`, uri);
+              if (snippet) {
+                snippets.push(`- [Wikipedia (${wikiLang.toUpperCase()}): ${title}] ${snippet}`);
+              }
+            }
+          }
+        })
+      )
+    );
+  }
+
+  if (searxBase && searxValid) {
+    tasks.push(
+      runTask(
+        fetchJson(`${searxBase.replace(/\/+$/, '')}/search?q=${encoded}&format=json`).then((val) => {
+          if (!Array.isArray(val?.results)) return;
+          for (const r of val.results.slice(0, 4)) {
+            const title = typeof r?.title === 'string' ? r.title.trim() : '';
+            const url = typeof r?.url === 'string' ? r.url.trim() : '';
+            const content = sanitizeRetrievedWebText(typeof r?.content === 'string' ? r.content : '');
+            if (title && url.startsWith('http')) {
+              addSource(title, url);
+              snippets.push(`- [SearXNG: ${title}] ${content}`);
+            }
+          }
+        })
+      )
+    );
+  }
+
+  if (specializedConnectorIds.length > 0) {
+    tasks.push(
+      runTask(
+        UnifiedSourceConnectorRegistry.getInstance()
+          .queryParallel({
+            query: cleanQuery,
+            connectorIds: specializedConnectorIds,
+            maxPerConnector: 2,
+          })
+          .then((globalResults) => {
+            for (const cid of globalResults.consultedConnectors) {
+              if (!enginesQueried.includes(cid)) enginesQueried.push(cid);
+            }
+            for (const item of globalResults.results.slice(0, 5)) {
+              addSource(`${item.title} — ${item.providerId}`, item.url);
+              snippets.push(
+                `- [${item.providerId.toUpperCase()} ${item.publishedDate || ''}] ${item.title}: ${sanitizeRetrievedWebText(item.snippet).slice(0, 240)}`
+              );
+            }
+          })
+      )
+    );
+  }
+
+  // Enforce a strict 2200ms soft cutoff so already-resolved fast sources return immediately
+  let cutoffTimer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.allSettled(tasks),
+    new Promise<void>((resolve) => {
+      cutoffTimer = setTimeout(resolve, 2200);
+    }),
+  ]);
+  if (cutoffTimer) clearTimeout(cutoffTimer);
 
   const contextText =
     snippets.length > 0
       ? `\n\nLIVE GLOBAL MULTI-SOURCE RESEARCH RESULTS (query: "${cleanQuery}"; engines: ${enginesQueried.join(', ')}):\n${snippets.slice(0, 12).join('\n')}`
       : '';
 
-  return {
+  const result: WebLookupResult = {
     contextText,
     sources: sources.slice(0, 12),
     searchQueries: sources.length > 0 ? [cleanQuery] : [],
     enginesQueried,
   };
+
+  if (result.sources.length > 0 || snippets.length > 0) {
+    if (webLookupCache.size >= WEB_LOOKUP_CACHE_MAX) {
+      const oldestKey = webLookupCache.keys().next().value;
+      if (oldestKey) webLookupCache.delete(oldestKey);
+    }
+    webLookupCache.set(cacheKey, {
+      expiresAt: Date.now() + WEB_LOOKUP_CACHE_TTL_MS,
+      value: result,
+    });
+  }
+
+  return result;
 }
 
 function parseJsonObjectSafe(rawText: string): { summary?: string; keyFindings?: string[] } {

@@ -20,46 +20,33 @@ import {
   Pin,
   Archive,
   Trash2,
-  Edit2,
   Settings,
-  User,
   X,
   MessageSquare,
   ChevronRight,
-  Shield,
-  Layers,
-  Database,
   Check,
-  RotateCcw,
   CheckCircle2,
-  Cloud,
   Lock,
   StickyNote,
-  LifeBuoy,
   Hammer,
-  LogOut,
 } from 'lucide-react';
 import {
   ConversationStore,
   DEV_ENVIRONMENT_CONV_ID,
   type SavedConversation,
 } from '../core/chat/ConversationStore.js';
-import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js';
-import { AuthClient } from '../core/auth/AuthClient.js';
-import { CloudSyncManager, type SyncStateInfo } from '../core/sync/CloudSyncManager.js';
+import { CloudSyncManager } from '../core/sync/CloudSyncManager.js';
 import { SettingsDrawerPanel } from './SettingsDrawerPanel.js';
 import { AccountModal } from './AccountModal.js';
+import { PWAInstallButton } from './PWAInstallButton.js';
 import { MasterAuthClient, type SettingsAuthState } from '../core/security/MasterAuthClient.js';
-import {
-  reloadAndOptimizeSystem,
-  clearAllSystemCaches,
-} from '../core/bootstrap.js';
 import type { ActiveTab } from './Header.js';
 import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
 import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface NavigationDrawerProps {
   isOpen: boolean;
+  isDesktopDocked?: boolean;
   onClose: () => void;
   onSelectConversation: (id: string) => void;
   onNewChat: () => void;
@@ -71,6 +58,7 @@ interface NavigationDrawerProps {
 
 export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   isOpen,
+  isDesktopDocked = false,
   onClose,
   onSelectConversation,
   onNewChat,
@@ -80,14 +68,10 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onTabChange,
 }) => {
   const convStore = ConversationStore.getInstance();
-  const accountManager = AccountManager.getInstance();
 
   const [conversations, setConversations] = useState<SavedConversation[]>(
     convStore.getAllConversations()
   );
-  const [userProfile, setUserProfile] = useState<UserProfile>(accountManager.getProfile());
-  const [syncState, setSyncState] = useState<SyncStateInfo>(() => CloudSyncManager.getInstance().getSyncState());
-  const [searchQuery, setSearchQuery] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
   const [editingConvId, setEditingConvId] = useState<string | null>(null);
@@ -97,67 +81,25 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   const [settingsAuth, setSettingsAuth] = useState<SettingsAuthState>(() =>
     MasterAuthClient.getInstance().getSettingsState()
   );
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubSync = CloudSyncManager.getInstance().subscribe(setSyncState);
     const client = MasterAuthClient.getInstance();
     client.refreshSettingsStatus();
     const unsubSettings = client.subscribeSettings(setSettingsAuth);
     return () => {
-      unsubSync();
       unsubSettings();
     };
   }, []);
-
-  // Reload & optimization, cache management state
-  const [isReloading, setIsReloading] = useState(false);
-  const [isClearingCaches, setIsClearingCaches] = useState(false);
-  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
-
-  const handleReloadAndOptimize = async () => {
-    try {
-      setIsReloading(true);
-      setActionFeedback('Optimizing & reloading app from initial stage...');
-      const result = await reloadAndOptimizeSystem();
-      if (result.success) {
-        setActionFeedback('Optimized & re-bootstrapped! Refreshing...');
-        setTimeout(() => {
-          window.location.reload();
-        }, 500);
-      } else {
-        setActionFeedback('Reload error: ' + (result.error || 'Failed'));
-      }
-    } catch (err) {
-      setActionFeedback('Reload error: ' + (err instanceof Error ? err.message : String(err)));
-    } finally {
-      setIsReloading(false);
-      setTimeout(() => setActionFeedback(null), 4000);
-    }
-  };
-
-  const handleClearCaches = async () => {
-    try {
-      setIsClearingCaches(true);
-      const res = await clearAllSystemCaches();
-      setActionFeedback(res.message);
-    } catch (err) {
-      setActionFeedback('Failed to clear caches: ' + (err instanceof Error ? err.message : String(err)));
-    } finally {
-      setIsClearingCaches(false);
-      setTimeout(() => setActionFeedback(null), 4000);
-    }
-  };
 
   useEffect(() => {
     const unsubConv = convStore.subscribe(() => {
       setConversations(convStore.getAllConversations());
     });
-    const unsubAcc = accountManager.subscribe(setUserProfile);
     return () => {
       unsubConv();
-      unsubAcc();
     };
-  }, [convStore, accountManager]);
+  }, [convStore]);
 
   // Reset transient inline states when drawer closes
   useEffect(() => {
@@ -167,10 +109,10 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     }
   }, [isOpen]);
 
-  // Priority-ordered overlays: inline edit/delete popovers sit above drawer; drawer sits below Settings & AccountModal
+  // Priority-ordered overlays: mobile drawer sits in back stack; desktop docked sidebar stays open without trapping Back
   useHistoryOverlay({
     id: 'drawer:nav',
-    isOpen,
+    isOpen: isOpen && !isDesktopDocked,
     tier: 'drawer',
     label: 'Navigation Drawer',
     onClose,
@@ -192,7 +134,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     onClose: () => setConfirmDeleteId(null),
   });
 
-  const filtered = convStore.searchConversations(searchQuery);
+  const filtered = conversations;
   const pinnedList = filtered
     .filter((c) => (c.pinned && !c.archived) || c.id === DEV_ENVIRONMENT_CONV_ID)
     .sort((a, b) => {
@@ -202,11 +144,6 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     });
   const recentList = filtered.filter((c) => !c.pinned && !c.archived && c.id !== DEV_ENVIRONMENT_CONV_ID);
   const archivedList = filtered.filter((c) => c.archived && c.id !== DEV_ENVIRONMENT_CONV_ID);
-
-  const activeConv = conversations.find((c) => c.id === currentConversationId) || null;
-  const canRenameActiveConv = Boolean(
-    activeConv && activeConv.id !== DEV_ENVIRONMENT_CONV_ID && !activeConv.isSystemDefault
-  );
 
   const handleStartRename = (conv: SavedConversation, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -270,41 +207,62 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
     setConfirmDeleteId(null);
   };
 
+  const handleCollapseOrClose = () => {
+    if (isDesktopDocked) {
+      onClose();
+    } else {
+      BackNavigationManager.getInstance().requestBack('drawer:nav');
+    }
+  };
+
+  const closeOnMobileOnly = () => {
+    if (!isDesktopDocked) {
+      onClose();
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
     <>
-      {/* Backdrop: translucent so chat remains visible underneath */}
-      <div
-        onClick={() => BackNavigationManager.getInstance().requestBack('drawer:nav')}
-        aria-hidden="true"
-        className="fixed inset-0 z-40 bg-stone-950/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-      />
+      {/* Backdrop: mobile/tablet overlay mode only */}
+      {!isDesktopDocked && (
+        <div
+          onClick={() => BackNavigationManager.getInstance().requestBack('drawer:nav')}
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-stone-950/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        />
+      )}
 
-      {/* Left Sheet: matches chart area blue-ash skin color */}
+      {/* Left Sidebar (docked automatically on large screens, slide-over drawer on mobile) */}
       <aside
         id="m2-nav-drawer"
-        role="dialog"
+        role={isDesktopDocked ? 'navigation' : 'dialog'}
         aria-label="Navigation Drawer"
-        className="m2-nav-surface fixed inset-y-0 left-0 z-50 w-[88vw] xs:w-[84vw] sm:w-80 md:w-84 max-w-sm bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] text-stone-900 dark:text-stone-100 border-r border-[#bfd0e6] dark:border-[#2a384d] shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-left duration-250 ease-out"
+        className={`m2-nav-surface bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] text-stone-900 dark:text-stone-100 border-r border-[#bfd0e6] dark:border-[#2a384d] flex flex-col overflow-hidden ${
+          isDesktopDocked
+            ? 'relative z-20 w-72 xl:w-80 shrink-0 h-full shadow-sm'
+            : 'fixed inset-y-0 left-0 z-50 w-[88vw] xs:w-[84vw] sm:w-80 md:w-84 max-w-sm shadow-2xl animate-in slide-in-from-left duration-250 ease-out'
+        }`}
       >
         {/* Drawer Inner Settings Subview (if active) */}
         {isSettingsOpen && (
           <SettingsDrawerPanel
             isOpen={isSettingsOpen}
             onBack={() => setIsSettingsOpen(false)}
+            onOpenAccount={() => setIsAccountModalOpen(true)}
             onSelectTab={(tab) => {
               onTabChange(tab as ActiveTab);
               setIsSettingsOpen(false);
-              onClose();
+              closeOnMobileOnly();
             }}
           />
         )}
 
-        {/* Top Header - matches main chat header & chart area tone */}
-        <div className="p-3.5 sm:p-4 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/35 dark:bg-[#131b28]/60 text-stone-900 dark:text-stone-100 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-black text-xs shadow-sm">
+        {/* Top Header - compact to maximize chat list space */}
+        <div className="m2-nav-header px-3 py-2.5 border-b border-[#bfd0e6] dark:border-[#2a384d] bg-white/35 dark:bg-[#131b28]/60 text-stone-900 dark:text-stone-100 flex items-center justify-between shadow-xs">
+          <div className="flex items-center gap-2">
+            <div className="m2-auth-badge w-6 h-6 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-black text-[11px] shadow-sm">
               M2
             </div>
             <span className="font-semibold text-xs tracking-tight text-stone-900 dark:text-stone-100">
@@ -313,39 +271,26 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           </div>
 
           <button
-            onClick={() => BackNavigationManager.getInstance().requestBack('drawer:nav')}
-            aria-label="Close Navigation Drawer"
-            className="p-1.5 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-sky-500/12 dark:hover:bg-sky-400/12 transition cursor-pointer"
+            onClick={handleCollapseOrClose}
+            aria-label={isDesktopDocked ? 'Collapse Navigation Sidebar' : 'Close Navigation Drawer'}
+            title={isDesktopDocked ? 'Collapse sidebar' : 'Close navigation'}
+            className="p-1 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white rounded-lg hover:bg-sky-500/12 dark:hover:bg-sky-400/12 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Action: New Chat, Notes & Support */}
-        <div className="p-3 border-b border-[#bfd0e6]/80 dark:border-[#2a384d] space-y-2">
-          <button
-            onClick={() => {
-              onNewChat();
-              onClose();
-            }}
-            className="w-full py-2.5 px-3 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 dark:bg-[#1e293b] dark:hover:bg-[#273549] text-white border border-stone-800 dark:border-[#364863] rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs transition cursor-pointer"
-          >
-            <span className="flex items-center gap-2">
-              <Plus className="w-4 h-4" />
-              New Chat
-            </span>
-            <span className="text-[10px] opacity-80 font-mono bg-stone-800 dark:bg-[#151e2c] px-1.5 py-0.5 rounded">⌘N</span>
-          </button>
-
-          {onOpenNotes && (
+        {/* Top Search only (New Chat & Settings live in bottom footer for max chat list height) */}
+        {onOpenNotes && (
+          <div className="px-2.5 py-2 border-b border-[#bfd0e6]/80 dark:border-[#2a384d]">
             <button
               type="button"
               id="navbar-notes-search-btn"
               onClick={() => {
-                onClose();
+                closeOnMobileOnly();
                 onOpenNotes();
               }}
-              className="w-full py-2 px-3 bg-white/50 hover:bg-white/75 dark:bg-[#1b2434]/80 dark:hover:bg-[#222e42] text-stone-900 dark:text-stone-100 border border-[#b8cae2] dark:border-[#2c3c54] rounded-xl text-xs font-medium flex items-center justify-between transition cursor-pointer"
+              className="m2-skin-card w-full py-1.5 px-3 bg-white/50 hover:bg-white/75 dark:bg-[#1b2434]/80 dark:hover:bg-[#222e42] text-stone-900 dark:text-stone-100 border border-[#b8cae2] dark:border-[#2c3c54] rounded-xl text-xs font-medium flex items-center justify-between transition cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 <StickyNote className="w-3.5 h-3.5 text-stone-700 dark:text-stone-300" />
@@ -353,76 +298,11 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               </span>
               <Search className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
             </button>
-          )}
-
-          <button
-            type="button"
-            id="navbar-support-center-btn"
-            onClick={() => {
-              onTabChange('support');
-              onClose();
-            }}
-            className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition cursor-pointer border ${
-              activeTab === 'support'
-                ? 'bg-[#0f766e] text-white border-[#0f766e] shadow-xs'
-                : 'bg-white/60 hover:bg-white/85 dark:bg-[#1b2434]/85 dark:hover:bg-[#222e42] text-stone-900 dark:text-stone-100 border-[#b8cae2] dark:border-[#2c3c54]'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <LifeBuoy className={`w-3.5 h-3.5 ${activeTab === 'support' ? 'text-white' : 'text-[#0f766e] dark:text-teal-300'}`} />
-              Support &amp; Instant Channels
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 opacity-75" />
-          </button>
-        </div>
-
-        {/* Search Chats Input + Quick Active Chat Rename */}
-        <div className="px-3 pt-3 space-y-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-stone-500 dark:text-stone-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search conversations..."
-              className="w-full pl-8 pr-7 py-1.5 bg-white/55 dark:bg-[#161f2d] border border-[#b8cae2] dark:border-[#2c3c54] rounded-lg text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden focus:ring-1 focus:ring-sky-500 dark:focus:ring-sky-400"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute right-2 top-1.5 text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 text-xs px-1 cursor-pointer"
-              >
-                ×
-              </button>
-            )}
           </div>
-
-          {canRenameActiveConv && activeConv && (
-            <button
-              type="button"
-              id="navbar-rename-active-chat-btn"
-              onClick={(e) => handleStartRename(activeConv, e)}
-              className="w-full px-2.5 py-1.5 bg-white/55 hover:bg-white/85 dark:bg-[#192334]/85 dark:hover:bg-[#223047] border border-[#b8cae2] dark:border-[#2c3c54] rounded-lg text-xs flex items-center justify-between gap-2 transition cursor-pointer"
-              title={`Rename "${activeConv.title}"`}
-            >
-              <span className="flex items-center gap-1.5 min-w-0">
-                <MessageSquare className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
-                <span className="truncate font-medium text-stone-800 dark:text-stone-200">
-                  {activeConv.title}
-                </span>
-              </span>
-              <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                <Edit2 className="w-3 h-3" />
-                Rename
-              </span>
-            </button>
-          )}
-        </div>
+        )}
 
         {/* Conversations Scroll Area */}
-        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4 text-xs">
+        <div className="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-3 text-xs">
           {/* Pinned Section */}
           {pinnedList.length > 0 && (
             <div className="space-y-1">
@@ -442,7 +322,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                     setEditingTitle={setEditingTitle}
                     onSelect={() => {
                       onSelectConversation(conv.id);
-                      onClose();
+                      closeOnMobileOnly();
                     }}
                     onStartRename={(e) => handleStartRename(conv, e)}
                     onSaveRename={(e) => handleSaveRename(conv.id, e)}
@@ -478,7 +358,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                     setEditingTitle={setEditingTitle}
                     onSelect={() => {
                       onSelectConversation(conv.id);
-                      onClose();
+                      closeOnMobileOnly();
                     }}
                     onStartRename={(e) => handleStartRename(conv, e)}
                     onSaveRename={(e) => handleSaveRename(conv.id, e)}
@@ -525,7 +405,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
                       setEditingTitle={setEditingTitle}
                       onSelect={() => {
                         onSelectConversation(conv.id);
-                        onClose();
+                        closeOnMobileOnly();
                       }}
                       onStartRename={(e) => handleStartRename(conv, e)}
                       onSaveRename={(e) => handleSaveRename(conv.id, e)}
@@ -543,92 +423,38 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           </div>
         </div>
 
-        {/* Footer: Profile & Responsive Shortcuts */}
-        <div className="p-2.5 border-t border-[#bfd0e6] dark:border-[#2a384d] bg-white/35 dark:bg-[#131b28]/60 space-y-2">
-          {/* Compact Profile Row */}
-          <button
-            onClick={() => setIsAccountModalOpen(true)}
-            id="navbar-profile-card-btn"
-            className="w-full px-2.5 py-2 bg-white/55 dark:bg-[#1a2333]/85 hover:bg-white/80 dark:hover:bg-[#222f43] border border-[#b8cae2] dark:border-[#2c3c54] rounded-xl flex items-center justify-between transition cursor-pointer text-left"
-            title="Account Profile & Real-Time Sync"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-6 h-6 rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-[11px] shrink-0">
-                {userProfile.name.charAt(0).toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1 truncate">
-                <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
-                  {userProfile.name}
-                </div>
-                <div className="text-[10px] text-stone-600 dark:text-stone-400 font-mono truncate flex items-center gap-1">
-                  <span>{userProfile.email || (userProfile.provider === 'guest' ? 'Public Guest' : 'Verified')}</span>
-                </div>
-                {userProfile.email && (
-                  <div className="text-[9px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                    <Cloud className={`w-2.5 h-2.5 ${syncState.status === 'syncing' ? 'animate-bounce' : ''}`} />
-                    <span>{syncState.status === 'syncing' ? 'Syncing...' : 'Multi-device sync active'}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-            <span className="text-[10px] font-semibold text-emerald-800 dark:text-emerald-400 bg-emerald-500/15 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded shrink-0">
-              {userProfile.tier || 'Free'}
-            </span>
-          </button>
+        {/* Minimal Bottom Footer: Install App, New Chat & Settings (Profile, Support, Reload, Clear Cache & Sign Out live in Settings) */}
+        <div className="m2-nav-footer p-2 border-t border-[#bfd0e6] dark:border-[#2a384d] bg-white/35 dark:bg-[#131b28]/60 space-y-1.5">
+          <PWAInstallButton variant="nav" />
 
-          {/* Responsive Action Grid: Settings, Reload & Optimize, Clear Caches */}
-          <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
-            {/* 1. Settings Shortcut (PIN-protected Settings only; Profile remains open) */}
+          <div className="flex items-center gap-1.5">
+            <button
+              id="navbar-new-chat-btn"
+              onClick={() => {
+                onNewChat();
+                closeOnMobileOnly();
+              }}
+              className="m2-skin-primary-btn flex-1 py-2 px-3 bg-stone-900 hover:bg-stone-800 active:bg-stone-950 dark:bg-[#1e293b] dark:hover:bg-[#273549] text-white border border-stone-800 dark:border-[#364863] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
+              title="Start a new chat"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>New Chat</span>
+            </button>
+
             <button
               onClick={() => setIsSettingsOpen(true)}
               id="navbar-settings-btn"
-              className="px-1.5 sm:px-2 py-2 text-stone-900 dark:text-stone-200 hover:text-stone-950 dark:hover:text-white bg-white/55 dark:bg-[#1a2333]/85 hover:bg-white/80 dark:hover:bg-[#222f43] border border-[#b8cae2] dark:border-[#2c3c54] rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs min-h-[40px]"
-              title="Open Settings (PIN protected)"
+              className="m2-skin-card px-2.5 py-2 text-stone-900 dark:text-stone-100 hover:text-stone-950 dark:hover:text-white bg-white/55 dark:bg-[#1a2333]/85 hover:bg-white/80 dark:hover:bg-[#222f43] border border-[#b8cae2] dark:border-[#2c3c54] rounded-xl flex items-center justify-center gap-1 text-xs font-semibold transition cursor-pointer shadow-xs shrink-0"
+              title="Open Settings (Account, Support, Themes & Controls)"
+              aria-label="Open Settings"
             >
-              <Settings className="w-3.5 h-3.5 text-stone-700 dark:text-stone-400 shrink-0" />
-              <span className="truncate">Settings</span>
+              <Settings className="w-3.5 h-3.5 text-stone-700 dark:text-stone-300 shrink-0" />
+              <span>Settings</span>
               {!settingsAuth.authorized && (
                 <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
               )}
             </button>
-
-            {/* 2. Reload & Optimize Shortcut */}
-            <button
-              id="navbar-reload-app-btn"
-              onClick={handleReloadAndOptimize}
-              disabled={isReloading}
-              className="px-1.5 sm:px-2 py-2 text-stone-900 dark:text-stone-200 hover:text-emerald-800 dark:hover:text-emerald-300 bg-white/55 dark:bg-[#1a2333]/85 hover:bg-white/80 dark:hover:bg-[#222f43] border border-[#b8cae2] dark:border-[#2c3c54] rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs disabled:opacity-60 min-h-[40px]"
-              title="Refresh and reload the app from initial stage with full system performance optimization"
-            >
-              <RotateCcw className={`w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 ${isReloading ? 'animate-spin' : ''}`} />
-              <span className="truncate">{isReloading ? 'Reloading...' : 'Reload & Opt'}</span>
-            </button>
-
-            {/* 3. Clear Caches Shortcut */}
-            <button
-              id="navbar-clear-caches-btn"
-              onClick={handleClearCaches}
-              disabled={isClearingCaches}
-              className="px-1.5 sm:px-2 py-2 text-stone-900 dark:text-stone-200 hover:text-rose-700 dark:hover:text-rose-400 bg-white/55 dark:bg-[#1a2333]/85 hover:bg-rose-500/15 dark:hover:bg-rose-950/30 border border-[#b8cae2] dark:border-[#2c3c54] rounded-lg flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-medium transition cursor-pointer shadow-xs disabled:opacity-60 min-h-[40px]"
-              title="Clear temporary subsystem caches, LRU caches, and vector buffers"
-            >
-              <Trash2 className={`w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0 ${isClearingCaches ? 'animate-pulse' : ''}`} />
-              <span className="truncate">{isClearingCaches ? 'Clearing...' : 'Clear Cache'}</span>
-            </button>
           </div>
-
-          <button
-            type="button"
-            id="navbar-sign-out-btn"
-            onClick={() => {
-              onClose();
-              void AuthClient.getInstance().logout();
-            }}
-            className="w-full py-2 px-3 rounded-xl border border-[#b8cae2] dark:border-[#2c3c54] bg-white/55 hover:bg-rose-500/15 dark:bg-[#1a2333]/85 dark:hover:bg-rose-950/35 text-stone-800 hover:text-rose-700 dark:text-stone-200 dark:hover:text-rose-300 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5 shrink-0" />
-            <span>Sign Out</span>
-          </button>
 
           {/* Operation Feedback Toast / Notification */}
           {actionFeedback && (
@@ -773,14 +599,13 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
       onClick={onSelect}
       className={`group px-2.5 py-1.5 rounded-xl cursor-pointer flex items-center justify-between gap-1.5 transition min-w-0 ${
         isActive
-          ? 'bg-white/75 dark:bg-[#223047] text-stone-950 dark:text-white border border-[#9cb7dc] dark:border-[#3d5374] font-semibold shadow-xs'
-          : 'text-stone-800 dark:text-stone-300 hover:bg-white/45 dark:hover:bg-[#1b2638] hover:text-stone-950 dark:hover:text-white'
+          ? 'm2-nav-row-active bg-white/75 dark:bg-[#223047] text-stone-950 dark:text-white border border-[#9cb7dc] dark:border-[#3d5374] font-semibold shadow-xs'
+          : 'm2-nav-row text-stone-800 dark:text-stone-300 hover:bg-white/45 dark:hover:bg-[#1b2638] hover:text-stone-950 dark:hover:text-white'
       }`}
     >
       <div
         className="flex items-center gap-2 min-w-0 flex-1"
-        onDoubleClick={!isDevEnvironment ? onStartRename : undefined}
-        title={!isDevEnvironment ? `${conv.title} (double-click to rename)` : conv.title}
+        title={conv.title}
       >
         {isDevEnvironment ? (
           <Hammer className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
@@ -797,15 +622,6 @@ const ConversationRow: React.FC<ConversationRowProps> = ({
         </div>
       ) : (
         <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={onStartRename}
-            title="Rename chat"
-            aria-label={`Rename ${conv.title}`}
-            className="p-1 text-stone-600 dark:text-stone-300 hover:text-sky-700 dark:hover:text-sky-300 rounded hover:bg-white/70 dark:hover:bg-[#2a3b56] transition cursor-pointer"
-          >
-            <Edit2 className="w-3 h-3" />
-          </button>
           <button
             type="button"
             onClick={onTogglePin}

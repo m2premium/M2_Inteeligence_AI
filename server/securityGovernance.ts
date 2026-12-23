@@ -11,13 +11,13 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import express from 'express';
-import { extractBearerToken, requireM2MasterAuth, verifyMasterSessionToken } from './masterAuth.js';
+import { extractBearerToken, requireM2MasterAuth, verifyMasterSessionToken } from './masterAuth.ts';
 import {
   HUMANITY_CONSTITUTION_VERSION,
   HUMANITY_PRINCIPLES,
   HumanityConstitutionEngine,
-} from '../src/core/security/HumanityConstitutionEngine.js';
-import { SupervisedAutonomyEngine } from '../src/core/security/SupervisedAutonomyEngine.js';
+} from '../src/core/security/HumanityConstitutionEngine.ts';
+import { SupervisedAutonomyEngine } from '../src/core/security/SupervisedAutonomyEngine.ts';
 
 export interface CyberThreatEvent {
   id: string;

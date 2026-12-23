@@ -28,10 +28,41 @@ export const M2_BLUE_ASH_THEME_COLORS: ThemeColors = {
 export interface SurfaceColorPreset {
   id: string;
   name: string;
+  linkedThemeId?: GlobalThemeId;
   colors: ThemeColors;
 }
 
 export const THEME_COLOR_PRESETS: readonly SurfaceColorPreset[] = [
+  {
+    id: 'solar_amber',
+    name: 'Solar Amber Glow',
+    linkedThemeId: 'solar_amber',
+    colors: {
+      headerColor: '#180c04',
+      chartBgColor: '#07090f',
+      navBarColor: '#120903',
+    },
+  },
+  {
+    id: 'electric_cobalt',
+    name: 'Electric Cobalt Wave',
+    linkedThemeId: 'electric_cobalt',
+    colors: {
+      headerColor: '#071636',
+      chartBgColor: '#030816',
+      navBarColor: '#051029',
+    },
+  },
+  {
+    id: 'neon_violet',
+    name: 'Neon Violet Aura',
+    linkedThemeId: 'neon_violet',
+    colors: {
+      headerColor: '#1a0738',
+      chartBgColor: '#090215',
+      navBarColor: '#120529',
+    },
+  },
   {
     id: 'navy_slate',
     name: 'Navy & Slate',
@@ -44,6 +75,7 @@ export const THEME_COLOR_PRESETS: readonly SurfaceColorPreset[] = [
   {
     id: 'm2_blue_ash',
     name: 'M2 Blue-Ash',
+    linkedThemeId: 'default',
     colors: {
       headerColor: '#dfe4ec',
       chartBgColor: '#ffffff',
@@ -118,26 +150,33 @@ function getContrastTokens(bgHex: string) {
     tone: isDark ? ('dark' as const) : ('light' as const),
     fg: isDark ? '#f8fafc' : '#0f172a',
     fgMuted: isDark ? '#cbd5e1' : '#475569',
-    border: isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(15, 23, 42, 0.16)',
-    card: isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(255, 255, 255, 0.62)',
-    cardHover: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.85)',
-    inputBg: isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)',
+    border: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(15, 23, 42, 0.16)',
+    card: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.68)',
+    cardHover: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.88)',
+    inputBg: isDark ? 'rgba(15, 23, 42, 0.62)' : 'rgba(255, 255, 255, 0.82)',
   };
 }
 
 function getColorsForPreset(id: GlobalThemeId): ThemeColors {
-  if (id === 'black_white') {
+  if (id === 'solar_amber') {
     return {
-      headerColor: '#f4f4f4',
-      chartBgColor: '#ffffff',
-      navBarColor: '#f4f4f4',
+      headerColor: '#180c04',
+      chartBgColor: '#07090f',
+      navBarColor: '#120903',
     };
   }
-  if (id === 'black') {
+  if (id === 'electric_cobalt') {
     return {
-      headerColor: '#0d0d0d',
-      chartBgColor: '#000000',
-      navBarColor: '#141414',
+      headerColor: '#071636',
+      chartBgColor: '#030816',
+      navBarColor: '#051029',
+    };
+  }
+  if (id === 'neon_violet') {
+    return {
+      headerColor: '#1a0738',
+      chartBgColor: '#090215',
+      navBarColor: '#120529',
     };
   }
   return { ...M2_BLUE_ASH_THEME_COLORS };
@@ -162,12 +201,12 @@ function loadInitialSurfaceState(): PersistedSurfaceState {
       }
     }
   } catch {
-    // Fallback cleanly to default M2 theme state
+    // Fallback cleanly to active global theme state
   }
 
   return {
     enabled: false,
-    colors: { ...defaultTheme },
+    colors: getColorsForPreset(GlobalThemeManager.getInstance().getTheme()),
   };
 }
 
@@ -188,6 +227,8 @@ function applySurfaceColorsToDOM(enabled: boolean, colors: ThemeColors): void {
     root.removeAttribute('data-header-tone');
     root.removeAttribute('data-chart-tone');
     root.removeAttribute('data-navbar-tone');
+    const gm = GlobalThemeManager.getInstance();
+    gm.applyToDOM(gm.getTheme());
     return;
   }
 
@@ -196,6 +237,7 @@ function applySurfaceColorsToDOM(enabled: boolean, colors: ThemeColors): void {
   const navContrast = getContrastTokens(navHex);
 
   root.setAttribute('data-custom-surface', 'true');
+  root.setAttribute('data-skin-active', 'true');
   root.setAttribute('data-header-tone', headerContrast.tone);
   root.setAttribute('data-chart-tone', chartContrast.tone);
   root.setAttribute('data-navbar-tone', navContrast.tone);
@@ -218,6 +260,35 @@ function applySurfaceColorsToDOM(enabled: boolean, colors: ThemeColors): void {
   root.style.setProperty('--m2-navbar-card', navContrast.card);
   root.style.setProperty('--m2-navbar-card-hover', navContrast.cardHover);
   root.style.setProperty('--m2-navbar-input-bg', navContrast.inputBg);
+
+  // Sync unified app-wide skin variables for custom surfaces everywhere
+  root.style.setProperty('--m2-skin-bg', chartHex);
+  root.style.setProperty('--m2-skin-bg-secondary', navHex);
+  root.style.setProperty('--m2-skin-wave-bg', 'none');
+  root.style.setProperty('--m2-skin-header-bg', headerHex);
+  root.style.setProperty('--m2-skin-header-fg', headerContrast.fg);
+  root.style.setProperty('--m2-skin-header-border', headerContrast.border);
+  root.style.setProperty('--m2-skin-nav-bg', navHex);
+  root.style.setProperty('--m2-skin-nav-fg', navContrast.fg);
+  root.style.setProperty('--m2-skin-nav-border', navContrast.border);
+  root.style.setProperty('--m2-skin-surface', chartContrast.card);
+  root.style.setProperty('--m2-skin-panel', navHex);
+  root.style.setProperty('--m2-skin-card', chartContrast.card);
+  root.style.setProperty('--m2-skin-card-hover', chartContrast.cardHover);
+  root.style.setProperty('--m2-skin-bubble-bg', headerHex);
+  root.style.setProperty('--m2-skin-fg', chartContrast.fg);
+  root.style.setProperty('--m2-skin-fg-secondary', chartContrast.fgMuted);
+  root.style.setProperty('--m2-skin-fg-muted', chartContrast.fgMuted);
+  root.style.setProperty('--m2-skin-border', chartContrast.border);
+  root.style.setProperty('--m2-skin-border-subtle', chartContrast.border);
+  root.style.setProperty('--m2-skin-accent', headerHex);
+  root.style.setProperty('--m2-skin-accent-2', headerContrast.fg);
+  root.style.setProperty('--m2-skin-btn-bg', headerHex);
+  root.style.setProperty('--m2-skin-btn-text', headerContrast.fg);
+  root.style.setProperty('--m2-skin-input-bg', chartContrast.inputBg);
+  root.style.setProperty('--m2-skin-input-border', chartContrast.border);
+  root.style.setProperty('--m2-skin-input-text', chartContrast.fg);
+  root.style.setProperty('--m2-skin-glow', 'none');
 }
 
 const ThemeContext = createContext<ThemeContextValue>({

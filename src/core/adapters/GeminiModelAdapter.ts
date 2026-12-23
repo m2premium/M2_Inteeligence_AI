@@ -6,11 +6,13 @@
 
 import type {
   AdapterConfigValidation,
+  AgentToolStepTrace,
   GroundingSource,
   IModelAdapter,
   InferenceRequest,
   ModelAdapterMetadata,
   ModelAdapterResponse,
+  ReasoningEngineProfile,
 } from '../contracts/neural.js';
 import { LocalNeuralSynthesizer } from '../neural/LocalNeuralSynthesizer.js';
 import { SettingsManager } from '../settings/SettingsManager.js';
@@ -311,20 +313,41 @@ export class GeminiModelAdapter implements IModelAdapter {
     let fullText = '';
     let modelUsed = this.metadata.id;
     let collectedSources: GroundingSource[] = [];
+    let collectedToolSteps: AgentToolStepTrace[] = [];
+    let collectedReasoningProfile: ReasoningEngineProfile | undefined = undefined;
+
+    const upsertToolStep = (step: AgentToolStepTrace) => {
+      const idx = collectedToolSteps.findIndex((s) => s.id === step.id);
+      if (idx >= 0) {
+        collectedToolSteps = collectedToolSteps.map((s, i) => (i === idx ? step : s));
+      } else {
+        collectedToolSteps = [...collectedToolSteps, step];
+      }
+    };
 
     try {
+      const enableAgenticTools =
+        request.enableAgenticTools !== undefined
+          ? request.enableAgenticTools
+          : activePlugins
+          ? activePlugins.includes('agentic_tools') || activePlugins.includes('reasoning_engine')
+          : true;
+      const effectiveThinkHarder =
+        Boolean(request.thinkHarder) || Boolean(activePlugins?.includes('reasoning_engine'));
       const requestPayload = {
         prompt: request.prompt,
         history: request.history,
+        sharedChatMemory: request.sharedChatMemory,
         systemInstruction: request.systemInstruction,
         attachments: serializedAttachments,
         voiceMode: request.voiceMode,
-        thinkHarder: Boolean(request.thinkHarder),
+        thinkHarder: effectiveThinkHarder,
         activePlugins,
         modelTier: effectiveModelTier,
         reasoningDepth: effectiveReasoningDepth,
         enableWebGrounding: effectiveWebGrounding,
         enableAdaptiveLearning: effectiveAdaptiveLearning,
+        enableAgenticTools,
         userEmail: effectiveUserEmail,
         assistantGender: activeSettings.assistantGender || 'female',
       };
@@ -387,8 +410,37 @@ export class GeminiModelAdapter implements IModelAdapter {
             throw sseErr;
           }
 
-          if (evt.status === 'thinking') {
+          if (evt.reasoningProfile && typeof evt.reasoningProfile === 'object') {
+            collectedReasoningProfile = evt.reasoningProfile as ReasoningEngineProfile;
+          }
+
+          if (evt.status === 'thinking' || evt.status === 'reasoning_engine_active' || evt.status === 'agentic_planning') {
             if (evt.modelId) modelUsed = evt.modelId;
+            if (collectedReasoningProfile) {
+              request.onStreamChunk?.({
+                thought: fullThought || undefined,
+                text: fullText,
+                isThinking: true,
+                modelId: modelUsed,
+                toolSteps: collectedToolSteps.length > 0 ? collectedToolSteps : undefined,
+                reasoningProfile: collectedReasoningProfile,
+              });
+            }
+            return;
+          }
+
+          if (evt.toolStep && typeof evt.toolStep === 'object' && typeof evt.toolStep.toolName === 'string') {
+            if (evt.modelId) modelUsed = evt.modelId;
+            upsertToolStep(evt.toolStep as AgentToolStepTrace);
+            request.onStreamChunk?.({
+              thought: fullThought || undefined,
+              text: fullText,
+              isThinking: true,
+              modelId: modelUsed,
+              sources: collectedSources.length > 0 ? collectedSources : undefined,
+              toolSteps: collectedToolSteps,
+              reasoningProfile: collectedReasoningProfile,
+            });
             return;
           }
 
@@ -400,6 +452,8 @@ export class GeminiModelAdapter implements IModelAdapter {
               text: fullText,
               isThinking: true,
               modelId: modelUsed,
+              toolSteps: collectedToolSteps.length > 0 ? collectedToolSteps : undefined,
+              reasoningProfile: collectedReasoningProfile,
             });
           }
 
@@ -412,6 +466,8 @@ export class GeminiModelAdapter implements IModelAdapter {
                 text: fullText,
                 isThinking: false,
                 modelId: modelUsed,
+                toolSteps: collectedToolSteps.length > 0 ? collectedToolSteps : undefined,
+                reasoningProfile: collectedReasoningProfile,
               });
             } else {
               request.onToken?.(fullText);
@@ -429,12 +485,24 @@ export class GeminiModelAdapter implements IModelAdapter {
               isThinking: false,
               modelId: modelUsed,
               sources: collectedSources,
+              toolSteps: collectedToolSteps.length > 0 ? collectedToolSteps : undefined,
+              reasoningProfile: collectedReasoningProfile,
             });
           }
 
           if (evt.done) {
             if (evt.modelId) modelUsed = evt.modelId;
             if (evt.tokenUsage) tokenUsage = evt.tokenUsage;
+            if (Array.isArray(evt.toolSteps)) {
+              for (const step of evt.toolSteps) {
+                if (step && typeof step.toolName === 'string') {
+                  upsertToolStep(step as AgentToolStepTrace);
+                }
+              }
+            }
+            if (evt.reasoningProfile && typeof evt.reasoningProfile === 'object') {
+              collectedReasoningProfile = evt.reasoningProfile as ReasoningEngineProfile;
+            }
           }
         };
 
@@ -468,6 +536,8 @@ export class GeminiModelAdapter implements IModelAdapter {
               text: fullText,
               thinkingContent: fullThought || undefined,
               sources: collectedSources.length > 0 ? collectedSources : undefined,
+              toolSteps: collectedToolSteps.length > 0 ? collectedToolSteps : undefined,
+              reasoningProfile: collectedReasoningProfile,
               modelId: modelUsed,
               tokenUsage,
               finishReason: 'stop',
@@ -495,6 +565,8 @@ export class GeminiModelAdapter implements IModelAdapter {
               text: fullText,
               thinkingContent: fullThought || undefined,
               sources: collectedSources.length > 0 ? collectedSources : undefined,
+              toolSteps: collectedToolSteps.length > 0 ? collectedToolSteps : undefined,
+              reasoningProfile: collectedReasoningProfile,
               modelId: modelUsed,
               tokenUsage,
               finishReason: 'stop',
@@ -624,18 +696,31 @@ export class GeminiModelAdapter implements IModelAdapter {
                 Boolean(s && typeof s.uri === 'string' && typeof s.title === 'string')
             )
           : undefined;
+        const toolSteps = Array.isArray(data.toolSteps)
+          ? (data.toolSteps as AgentToolStepTrace[])
+          : undefined;
+        const reasoningProfile =
+          data.reasoningProfile && typeof data.reasoningProfile === 'object'
+            ? (data.reasoningProfile as ReasoningEngineProfile)
+            : undefined;
         if (shouldFallbackToGenerate) {
           request.onStreamChunk?.({
+            thought: typeof data.thinkingContent === 'string' ? data.thinkingContent : undefined,
             text: data.text,
             isThinking: false,
             modelId: data.modelId || this.metadata.id,
             sources: sources && sources.length > 0 ? sources : undefined,
+            toolSteps: toolSteps && toolSteps.length > 0 ? toolSteps : undefined,
+            reasoningProfile,
           });
           request.onToken?.(data.text);
         }
         return {
           text: data.text,
+          thinkingContent: typeof data.thinkingContent === 'string' ? data.thinkingContent : undefined,
           sources: sources && sources.length > 0 ? sources : undefined,
+          toolSteps: toolSteps && toolSteps.length > 0 ? toolSteps : undefined,
+          reasoningProfile,
           modelId: data.modelId || this.metadata.id,
           tokenUsage: data.tokenUsage || {
             promptTokens: Math.ceil(request.prompt.length / 4),

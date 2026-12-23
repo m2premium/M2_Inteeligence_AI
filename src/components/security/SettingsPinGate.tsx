@@ -134,7 +134,7 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
 
   return (
     <div className="flex-1 overflow-y-auto p-4 flex flex-col justify-center">
-      <div className="rounded-2xl border border-stone-400/70 dark:border-stone-700/80 bg-stone-300/65 dark:bg-[#181818] p-4 space-y-4 shadow-sm">
+      <div className="m2-skin-modal rounded-2xl border border-stone-400/70 dark:border-stone-700/80 bg-stone-300/65 dark:bg-[#181818] p-4 space-y-4 shadow-sm">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-stone-900 text-white dark:bg-[#222222] border border-stone-800 dark:border-stone-700 flex items-center justify-center shrink-0">
             <Lock className="w-5 h-5 text-amber-400" />
@@ -183,7 +183,7 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
                     ? `Locked for ${authState.remainingLockSeconds}s...`
                     : 'Enter Settings PIN...'
                 }
-                className="w-full pl-9 pr-9 py-2 rounded-xl border border-stone-400/70 dark:border-stone-700 bg-stone-200 dark:bg-[#121212] text-sm tracking-widest font-mono text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-600 disabled:opacity-50"
+                className="m2-skin-input w-full pl-9 pr-9 py-2 rounded-xl border border-stone-400/70 dark:border-stone-700 bg-stone-200 dark:bg-[#121212] text-sm tracking-widest font-mono text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-600 disabled:opacity-50"
               />
               <button
                 type="button"
@@ -254,7 +254,7 @@ export const SettingsPinGate: React.FC<SettingsPinGateProps> = ({
               type="submit"
               id="btn-submit-settings-pin"
               disabled={busy || isLockedOut}
-              className="flex-1 px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="m2-skin-primary-btn flex-1 px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               {busy ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

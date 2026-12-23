@@ -295,7 +295,11 @@ export class ErrorRecoveryEngine implements IErrorRecoveryEngine {
         memoryUsageMb: 48,
         activeWorkflows: 0,
         circuitBreakerTrips: this.healthMonitor.getOpenCircuits().length,
-        uptimeSeconds: Math.floor(process.uptime ? process.uptime() : 120),
+        uptimeSeconds: Math.floor(
+          typeof process !== 'undefined' && typeof process.uptime === 'function'
+            ? process.uptime()
+            : 120
+        ),
       },
       customDiagnostics: { ...event.context },
     };

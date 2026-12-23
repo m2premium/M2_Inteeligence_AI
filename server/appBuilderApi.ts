@@ -10,7 +10,7 @@ import type { GoogleGenAI } from '@google/genai';
 import {
   extractBearerToken,
   verifyMasterSessionToken,
-} from './masterAuth.js';
+} from './masterAuth.ts';
 
 export type AppPlatformId =
   | 'web_pwa'
@@ -979,6 +979,28 @@ export function createAppBuilderRouter(getGeminiClient: () => GoogleGenAI | null
     const rawPlatform = typeof req.body?.platform === 'string' ? req.body.platform.trim() : 'web_pwa';
     const rawInstructions = typeof req.body?.instructions === 'string' ? req.body.instructions.trim() : '';
     const masterConfirmed = Boolean(req.body?.masterConfirmed);
+    const isContinuation = Boolean(req.body?.isContinuation);
+    const currentVersion =
+      typeof req.body?.version === 'string' && req.body.version.trim() ? req.body.version.trim() : '0.1.0';
+    const existingSummary =
+      typeof req.body?.existingSummary === 'string' ? req.body.existingSummary.trim().slice(0, 800) : '';
+    const existingStartArch =
+      typeof req.body?.existingStartArchitecture === 'string'
+        ? req.body.existingStartArchitecture.trim().slice(0, 2000)
+        : '';
+    const existingDevArch =
+      typeof req.body?.existingDevelopingArchitecture === 'string'
+        ? req.body.existingDevelopingArchitecture.trim().slice(0, 2000)
+        : '';
+    const existingMod000Summary =
+      typeof req.body?.existingModule000Summary === 'string'
+        ? req.body.existingModule000Summary.trim().slice(0, 600)
+        : '';
+    const previousCommands: string[] = Array.isArray(req.body?.previousCommands)
+      ? req.body.previousCommands
+          .filter((c: unknown): c is string => typeof c === 'string' && c.trim().length > 0)
+          .slice(-8)
+      : [];
 
     if (!rawInstructions || rawInstructions.length < 4) {
       return res.status(400).json({
@@ -1024,99 +1046,187 @@ export function createAppBuilderRouter(getGeminiClient: () => GoogleGenAI | null
       instructions: rawInstructions,
     });
 
-    const ai = getGeminiClient();
-    if (ai) {
-      try {
-        const existingContext =
-          existingFilePaths.length > 0
-            ? `\n- Existing Project Files (integrate cleanly without duplicating existing modules): ${existingFilePaths.join(', ')}`
-            : '';
-        const prompt = `You are M2 Intelligence AI operating strictly under M2 Master's direct command inside the In-Chat App Builder Environment.
-Design and produce real, tailored, complete application artifacts for:
-- App Name: "${appName}"
-- Platform: "${platform}"${existingContext}
-- M2 Master Instructions: "${rawInstructions.slice(0, 2400)}"
+    if (isContinuation) {
+      if (existingSummary) scaffold.summary = existingSummary;
+      if (existingStartArch) scaffold.startArchitecture = existingStartArch;
+      if (existingMod000Summary) scaffold.module000Summary = existingMod000Summary;
+      if (existingDevArch) {
+        scaffold.developingArchitecture = `${existingDevArch}\n\n### Continuation Increment (v${currentVersion})\n- ${rawInstructions.split('\n')[0].slice(0, 180)}`;
+      }
+      // In continuation mode, avoid overwriting established core foundation files on deterministic fallback
+      const continuationSkipPaths = new Set([
+        'modules/000_core_foundation/core_000_spec.json',
+        'architecture/START_ARCHITECTURE.md',
+        'modules/001_domain_features/domain_service.ts',
+        '.env.example',
+        '.env.production',
+      ]);
+      scaffold.files = scaffold.files.filter(
+        (f) => !continuationSkipPaths.has(f.path) && !preservePathSet.has(f.path)
+      );
+      const devFile = scaffold.files.find((f) => f.path === 'architecture/DEVELOPING_ARCHITECTURE.md');
+      if (devFile) {
+        devFile.content = scaffold.developingArchitecture;
+      }
+    }
 
-Return strictly JSON matching:
+    const extractParsedJson = (raw: string): Record<string, unknown> | null => {
+      const cleaned = raw
+        .trim()
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      if (!cleaned) return null;
+      try {
+        return JSON.parse(cleaned) as Record<string, unknown>;
+      } catch {
+        const startIdx = cleaned.indexOf('{');
+        const endIdx = cleaned.lastIndexOf('}');
+        if (startIdx >= 0 && endIdx > startIdx) {
+          try {
+            return JSON.parse(cleaned.slice(startIdx, endIdx + 1)) as Record<string, unknown>;
+          } catch {
+            return null;
+          }
+        }
+        return null;
+      }
+    };
+
+    const envPrimary = process.env.GEMINI_PRIMARY_MODEL?.trim();
+    const safeEnvModel =
+      envPrimary && !/^gemini-(?:1|2)\./i.test(envPrimary) && !/pro-deprecated/i.test(envPrimary)
+        ? envPrimary
+        : null;
+    const modelCandidates = Array.from(
+      new Set(
+        [safeEnvModel, 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'].filter(
+          (m): m is string => Boolean(m)
+        )
+      )
+    );
+
+    const ai = getGeminiClient();
+    let aiApplied = false;
+    let modelUsed: string | null = null;
+
+    if (ai) {
+      res.setTimeout?.(120_000);
+      const existingContext =
+        existingFilePaths.length > 0
+          ? `\n- Existing Files (integrate cleanly without duplication): ${existingFilePaths.slice(0, 12).join(', ')}`
+          : '';
+      const continuationContext = isContinuation
+        ? `\n- CONTINUATION MODE (v${currentVersion}): Continue directly from where development stopped.${
+            previousCommands.length > 0 ? `\n- Previous CMDs: ${previousCommands.slice(-4).join(' | ')}` : ''
+          }${existingSummary ? `\n- App Summary: ${existingSummary.slice(0, 240)}` : ''}`
+        : '';
+
+      const prompt = `Build concise, tailored JSON artifacts for "${appName}" (${platform}).${continuationContext}${existingContext}
+Instructions: "${rawInstructions.slice(0, 2000)}"
+
+Keep every field clean and compact so output stays fast (no external CDN scripts, no secret keys, no TODO placeholders):
 {
-  "summary": "concise technical overview",
-  "startArchitecture": "detailed markdown for Start Architecture",
-  "developingArchitecture": "detailed markdown for Developing Architecture",
-  "module000Summary": "summary of Module 000 core foundation",
-  "previewHtml": "complete self-contained interactive single-file HTML/CSS/JS live demo representing THIS exact requested app UI (no external CDN scripts, clean modern UI, working buttons/interactions)",
+  "summary": "1-2 sentence technical overview",
+  ${isContinuation ? '' : '"startArchitecture": "concise markdown Start Architecture (under 16 lines)",\n  '}"developingArchitecture": "concise markdown Developing Architecture (under 16 lines)",
+  "module000Summary": "1 sentence Module 000 integration note",
+  "previewHtml": "compact self-contained single-file HTML/CSS/JS interactive UI demo for this exact request (under 75 lines)",
   "files": [
-    { "path": "modules/001_domain_features/...", "content": "..." }
+    { "path": "modules/001_domain_features/<feature>.ts", "content": "working TypeScript implementation (under 50 lines)" }
   ]
 }
-Include 3 to 5 domain-specific source/module files tailored to M2 Master's request. Never include real secret keys or placeholders like TODO.`;
+Include ${isContinuation ? '1 to 2' : '2'} focused domain files in "files". Return ONLY raw valid JSON.`;
 
-        const aiResult = await Promise.race([
-          ai.models.generateContent({
-            model: 'gemini-2.5-flash',
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            config: {
-              responseMimeType: 'application/json',
-              temperature: 0.35,
-            },
-          }),
-          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('App generation timed out')), 26000)),
-        ]);
+      for (const candidateModel of modelCandidates) {
+        const isHydrogen = candidateModel.includes('hydrogen');
+        const timeoutMs = isHydrogen ? 45000 : 40000;
+        const generationConfig = isHydrogen
+          ? { thinking_level: 'low' }
+          : { thinking_level: 'minimal' };
+        try {
+          let timeoutId: ReturnType<typeof setTimeout> | undefined;
+          const interaction = await Promise.race([
+            ai.interactions.create({
+              model: candidateModel,
+              input: prompt,
+              response_format: {
+                type: 'text',
+                mime_type: 'application/json',
+              },
+              generation_config: generationConfig as any,
+              store: false,
+            }),
+            new Promise<never>((_, reject) => {
+              timeoutId = setTimeout(() => reject(new Error(`App generation timed out (${candidateModel})`)), timeoutMs);
+            }),
+          ]).finally(() => {
+            if (timeoutId) clearTimeout(timeoutId);
+          });
 
-        const rawJson = (aiResult.text || '').trim();
-        if (rawJson) {
-          const parsed = JSON.parse(rawJson) as {
+          const rawJson = ((interaction as { output_text?: string })?.output_text || '').trim();
+          const parsed = rawJson ? (extractParsedJson(rawJson) as {
             summary?: string;
             startArchitecture?: string;
             developingArchitecture?: string;
             module000Summary?: string;
             previewHtml?: string;
             files?: Array<{ path?: string; content?: string }>;
-          };
+          } | null) : null;
 
-          if (typeof parsed.summary === 'string' && parsed.summary.trim()) {
-            scaffold.summary = parsed.summary.trim();
-          }
-          if (typeof parsed.startArchitecture === 'string' && parsed.startArchitecture.trim()) {
-            scaffold.startArchitecture = parsed.startArchitecture.trim();
-            const startFile = scaffold.files.find((f) => f.path === 'architecture/START_ARCHITECTURE.md');
-            if (startFile) startFile.content = scaffold.startArchitecture;
-          }
-          if (typeof parsed.developingArchitecture === 'string' && parsed.developingArchitecture.trim()) {
-            scaffold.developingArchitecture = parsed.developingArchitecture.trim();
-            const devFile = scaffold.files.find((f) => f.path === 'architecture/DEVELOPING_ARCHITECTURE.md');
-            if (devFile) devFile.content = scaffold.developingArchitecture;
-          }
-          if (typeof parsed.module000Summary === 'string' && parsed.module000Summary.trim()) {
-            scaffold.module000Summary = parsed.module000Summary.trim();
-          }
-          if (typeof parsed.previewHtml === 'string' && /<html|<body|<!doctype/i.test(parsed.previewHtml)) {
-            scaffold.previewHtml = parsed.previewHtml;
-          }
-          if (Array.isArray(parsed.files)) {
-            const byPath = new Map(scaffold.files.map((f) => [f.path, f]));
-            for (const item of parsed.files.slice(0, 12)) {
-              const safePath = sanitizeRelativeFilePath(item.path || '');
-              if (!safePath || typeof item.content !== 'string' || !item.content.trim()) continue;
-              // Never overwrite safety templates, env files, or explicitly preserved manual files
-              if (safePath === '.env.example' || safePath === '.env.production' || preservePathSet.has(safePath)) continue;
-              byPath.set(safePath, {
-                path: safePath,
-                language: inferLanguageFromPath(safePath),
-                category: inferCategoryFromPath(safePath),
-                content: item.content,
-              });
+          if (parsed) {
+            if (typeof parsed.summary === 'string' && parsed.summary.trim()) {
+              scaffold.summary = parsed.summary.trim();
             }
-            scaffold.files = Array.from(byPath.values());
+            if (!isContinuation && typeof parsed.startArchitecture === 'string' && parsed.startArchitecture.trim()) {
+              scaffold.startArchitecture = parsed.startArchitecture.trim();
+              const startFile = scaffold.files.find((f) => f.path === 'architecture/START_ARCHITECTURE.md');
+              if (startFile) startFile.content = scaffold.startArchitecture;
+            }
+            if (typeof parsed.developingArchitecture === 'string' && parsed.developingArchitecture.trim()) {
+              scaffold.developingArchitecture = parsed.developingArchitecture.trim();
+              const devFile = scaffold.files.find((f) => f.path === 'architecture/DEVELOPING_ARCHITECTURE.md');
+              if (devFile) devFile.content = scaffold.developingArchitecture;
+            }
+            if (typeof parsed.module000Summary === 'string' && parsed.module000Summary.trim()) {
+              scaffold.module000Summary = parsed.module000Summary.trim();
+            }
+            if (typeof parsed.previewHtml === 'string' && /<html|<body|<!doctype/i.test(parsed.previewHtml)) {
+              scaffold.previewHtml = parsed.previewHtml;
+            }
+            if (Array.isArray(parsed.files)) {
+              const byPath = new Map(scaffold.files.map((f) => [f.path, f]));
+              for (const item of parsed.files.slice(0, 12)) {
+                const safePath = sanitizeRelativeFilePath(item.path || '');
+                if (!safePath || typeof item.content !== 'string' || !item.content.trim()) continue;
+                // Never overwrite safety templates, env files, or explicitly preserved manual files
+                if (safePath === '.env.example' || safePath === '.env.production' || preservePathSet.has(safePath)) continue;
+                byPath.set(safePath, {
+                  path: safePath,
+                  language: inferLanguageFromPath(safePath),
+                  category: inferCategoryFromPath(safePath),
+                  content: item.content,
+                });
+              }
+              scaffold.files = Array.from(byPath.values());
+            }
+            aiApplied = true;
+            modelUsed = candidateModel;
+            break;
           }
+        } catch (err) {
+          console.warn(
+            `[AppBuilder] Model ${candidateModel} unavailable or failed, trying fallback:`,
+            err instanceof Error ? err.message : err
+          );
         }
-      } catch (err) {
-        console.warn('[AppBuilder] Falling back cleanly to deterministic Module 000 scaffold:', err instanceof Error ? err.message : err);
       }
     }
 
     return res.json({
       success: true,
       project: scaffold,
+      aiApplied,
+      modelUsed,
     });
   });
 

@@ -22,13 +22,14 @@ import {
   RefreshCw,
   ChevronDown,
   ChevronRight,
-  Stethoscope,
+  Trash2,
   X,
   Loader2,
   ShieldCheck,
   Archive,
   ArrowUpCircle,
   MessageSquarePlus,
+  Activity,
 } from 'lucide-react';
 import type { ChatMessage } from '../core/contracts/layers.js';
 import { MasterAuthClient, type MasterAuthState } from '../core/security/MasterAuthClient.js';
@@ -58,7 +59,8 @@ import {
 } from '../core/builder/TaskContinuityEngine.js';
 import type { EditorLifecycleContext } from '../core/builder/LifecycleEngine.js';
 import { UnifiedWorkspaceEditor } from './builder/UnifiedWorkspaceEditor.js';
-import { LifecycleAndTasksPanel } from './builder/LifecycleAndTasksPanel.js';
+import { RuntimeMonitorPanel } from './builder/RuntimeMonitorPanel.js';
+import { RuntimeMonitor } from '../core/observability/RuntimeMonitor.js';
 import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
 import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
@@ -238,9 +240,20 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
   );
   const [showExecAppEditor, setShowExecAppEditor] = useState(false);
   const [confirmDeleteApp, setConfirmDeleteApp] = useState(false);
+  const [showRuntimeMonitor, setShowRuntimeMonitor] = useState(false);
+  const [monitorErrorCount, setMonitorErrorCount] = useState<number>(
+    () => RuntimeMonitor.getSnapshot().totalErrors
+  );
   const [stagedItemId, setStagedItemId] = useState<string | null>(null);
+  const lastAppliedIntakeIdRef = useRef<string | null>(null);
   const [isExecuting, setIsExecuting] = useState(false);
   const fileUploadRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return RuntimeMonitor.subscribe(() => {
+      setMonitorErrorCount(RuntimeMonitor.getSnapshot().totalErrors);
+    });
+  }, []);
 
   // Stage 3 Preview state
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
@@ -276,6 +289,7 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
   const activeCmdTitle = workspaceState?.cmdState.draftTitle || 'Task';
 
   const applyIntakeItemToWorkspace = (proj: UnifiedStudioProject, item: DevIntakeItem) => {
+    lastAppliedIntakeIdRef.current = item.id;
     setStagedItemId(item.id);
     if (item.kind === 'json') {
       EditorWorkspaceStore.setJsonDraft(proj, item.content);
@@ -292,8 +306,9 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
       }
       EditorWorkspaceStore.setActiveMode(proj, 'code');
     } else {
-      EditorWorkspaceStore.setCmdDraft(proj, item.content, item.title);
+      EditorWorkspaceStore.setCmdDraft(proj, item.content, item.title, { startNewEntry: true });
       EditorWorkspaceStore.setActiveMode(proj, 'cmd');
+      setNoticeBanner(null);
     }
   };
 
@@ -316,6 +331,7 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
       const curProj = UnifiedStudioEngine.getActiveProject();
       if (latest.length > 0 && curProj) {
         applyIntakeItemToWorkspace(curProj, latest[0]);
+        setShowWorkspace(true);
         setActiveStage('execute');
       }
     });
@@ -384,10 +400,14 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
 
   // Absorb newly pushed chat intake when studio opens with an active project
   useEffect(() => {
-    if (activeProject && intakeItems.length > 0 && !stagedItemId) {
+    if (
+      activeProject &&
+      intakeItems.length > 0 &&
+      intakeItems[0].id !== lastAppliedIntakeIdRef.current
+    ) {
       applyIntakeItemToWorkspace(activeProject, intakeItems[0]);
     }
-  }, [activeProject?.id, intakeItems.length]);
+  }, [activeProject?.id, intakeItems[0]?.id]);
 
   useEffect(() => {
     if (!isOpen || !pendingCodeImport || !activeProject) return;
@@ -807,11 +827,12 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
     }
   };
 
-  const handleDeleteCurrentApp = () => {
-    if (!activeProject) return;
-    const deletedName = activeProject.name;
-    const deletedId = activeProject.id;
-    UnifiedStudioEngine.deleteProject(deletedId);
+  const handleDeleteCurrentApp = (targetId?: string, startFresh = true) => {
+    const idToDelete = targetId || activeProject?.id;
+    if (!idToDelete) return;
+    const targetProj = projects.find((p) => p.id === idToDelete) || activeProject;
+    const deletedName = targetProj?.name || 'App';
+    UnifiedStudioEngine.deleteProject(idToDelete);
     if (stagedItemId) {
       DevEnvironmentBus.removeItem(stagedItemId);
       setStagedItemId(null);
@@ -819,11 +840,14 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
     setConfirmDeleteApp(false);
     setShowExecAppEditor(false);
 
-    const nextActive = UnifiedStudioEngine.getActiveProject();
-    setActiveProject(nextActive);
-    setShowWorkspace(false);
-    setEntryMode('choose');
-    setNoticeBanner(`Deleted ${deletedName}.`);
+    if (activeProject?.id === idToDelete || !targetId) {
+      setActiveProject(null);
+      setShowWorkspace(false);
+      setNewName('');
+      setNewVersion('0.1.0');
+      setEntryMode(startFresh ? 'new_app' : 'choose');
+    }
+    setNoticeBanner(`Deleted "${deletedName}". Ready to start fresh.`);
   };
 
   const handleExecuteTask = async () => {
@@ -868,6 +892,11 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
         ])
       );
 
+      const isContinuation =
+        activeProject.commands.length > 0 ||
+        activeProject.executionHistory.some((h) => h.status === 'executed') ||
+        activeProject.files.length > 2;
+
       const res = await fetch('/api/builder/generate', {
         method: 'POST',
         headers: {
@@ -877,7 +906,14 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
         body: JSON.stringify({
           appName: activeProject.name,
           platform: activeProject.platform,
+          version: activeProject.version,
           instructions: payload,
+          isContinuation,
+          existingSummary: activeProject.summary,
+          existingStartArchitecture: activeProject.startArchitecture,
+          existingDevelopingArchitecture: activeProject.developingArchitecture,
+          existingModule000Summary: activeProject.module000Summary,
+          previousCommands: activeProject.commands.slice(-8),
           existingFilePaths: activeProject.files.map((f) => f.path),
           preservePaths,
           masterConfirmed: true,
@@ -949,30 +985,39 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
         status: 'executed',
         filesChanged: safeMerge.appliedPaths,
       };
-      const updated = UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
-        ...cur,
-        summary: generated.summary || cur.summary,
-        masterInstructions: payload,
-        startArchitecture: generated.startArchitecture || cur.startArchitecture,
-        developingArchitecture: generated.developingArchitecture || cur.developingArchitecture,
-        module000Summary: generated.module000Summary || cur.module000Summary,
-        envVariables: generated.envVariables?.length ? generated.envVariables : cur.envVariables,
-        files: safeMerge.mergedFiles,
-        previewHtml: generated.previewHtml || cur.previewHtml,
-        requirements: Array.from(new Set([...cur.requirements, routingDecision.summary])).slice(-15),
-        decisions: Array.from(new Set([...cur.decisions, `${routingDecision.label}: ${activeCmdTitle}`])).slice(-20),
-        commands: Array.from(new Set([...cur.commands, activeCmdTitle])).slice(-30),
-        pendingWork: (cur.pendingWork || []).filter((w) => w !== activeCmdTitle),
-        completedWork: Array.from(new Set([...(cur.completedWork || []), activeCmdTitle])).slice(-30),
-        currentTask: cur.currentTask
-          ? {
-              ...cur.currentTask,
-              status: safeMerge.conflicts.length > 0 ? 'paused' : 'completed',
-              updatedAt: Date.now(),
-            }
-          : undefined,
-        executionHistory: [okRec, ...cur.executionHistory].slice(0, 30),
-      }));
+      const updated = UnifiedStudioEngine.updateProject(activeProject.id, (cur) => {
+        const isContinuationCur =
+          cur.commands.length > 0 ||
+          cur.executionHistory.some((h) => h.status === 'executed') ||
+          cur.files.length > 2;
+        return {
+          ...cur,
+          summary: generated.summary || cur.summary,
+          masterInstructions: payload,
+          startArchitecture:
+            isContinuationCur && cur.startArchitecture
+              ? cur.startArchitecture
+              : generated.startArchitecture || cur.startArchitecture,
+          developingArchitecture: generated.developingArchitecture || cur.developingArchitecture,
+          module000Summary: generated.module000Summary || cur.module000Summary,
+          envVariables: generated.envVariables?.length ? generated.envVariables : cur.envVariables,
+          files: safeMerge.mergedFiles,
+          previewHtml: generated.previewHtml || cur.previewHtml,
+          requirements: Array.from(new Set([...cur.requirements, routingDecision.summary])).slice(-15),
+          decisions: Array.from(new Set([...cur.decisions, `${routingDecision.label}: ${activeCmdTitle}`])).slice(-20),
+          commands: Array.from(new Set([...cur.commands, activeCmdTitle])).slice(-30),
+          pendingWork: (cur.pendingWork || []).filter((w) => w !== activeCmdTitle),
+          completedWork: Array.from(new Set([...(cur.completedWork || []), activeCmdTitle])).slice(-30),
+          currentTask: cur.currentTask
+            ? {
+                ...cur.currentTask,
+                status: safeMerge.conflicts.length > 0 ? 'paused' : 'completed',
+                updatedAt: Date.now(),
+              }
+            : undefined,
+          executionHistory: [okRec, ...cur.executionHistory].slice(0, 30),
+        };
+      });
 
       if (updated) {
         UnifiedStudioEngine.recordCheckpoint(updated.id, {
@@ -1451,6 +1496,7 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
                 type="button"
                 id="btn-switch-project"
                 onClick={() => {
+                  setConfirmDeleteApp(false);
                   setShowWorkspace(false);
                   setEntryMode('choose');
                 }}
@@ -1460,16 +1506,44 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
               </button>
               <button
                 type="button"
-                id="btn-open-diagnostics"
-                onClick={() => setIsDiagnosticsOpen(true)}
-                title="Diagnostics"
-                aria-label="Open Diagnostics"
-                className="p-2 rounded-lg border border-[#bfd0e6] dark:border-[#32435c] bg-white/75 dark:bg-[#1b2434] hover:bg-white dark:hover:bg-[#232f44] transition cursor-pointer shrink-0"
+                id="btn-header-delete-app"
+                onClick={() => {
+                  setShowExecAppEditor(false);
+                  setConfirmDeleteApp((v) => !v);
+                }}
+                title="Delete this app and start fresh"
+                aria-label="Delete app and start fresh"
+                className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  confirmDeleteApp
+                    ? 'bg-rose-600 text-white border-rose-600'
+                    : 'border-rose-300 dark:border-rose-800 bg-rose-50/80 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60'
+                }`}
               >
-                <Stethoscope className="w-4 h-4" />
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Delete App</span>
               </button>
             </>
           )}
+
+          <button
+            type="button"
+            id="btn-open-runtime-monitor"
+            onClick={() => setShowRuntimeMonitor(true)}
+            title="Live Runtime Monitor & 5-Pillar Foundation"
+            className="px-2.5 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#32435c] bg-white/75 dark:bg-[#1b2434] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-white dark:hover:bg-[#232f44] transition cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Activity
+              className={`w-3.5 h-3.5 shrink-0 ${
+                monitorErrorCount > 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'
+              }`}
+            />
+            <span className="hidden sm:inline">Monitor</span>
+            {monitorErrorCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-mono leading-none">
+                {monitorErrorCount}
+              </span>
+            )}
+          </button>
 
           <button
             type="button"
@@ -1478,7 +1552,7 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
             className="px-3.5 py-1.5 rounded-lg bg-stone-950 dark:bg-white text-white dark:text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-            <span>Go Back to Chat</span>
+            <span>Back</span>
           </button>
         </div>
       </header>
@@ -1555,26 +1629,33 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
 
       {/* Main Content Body */}
       <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-        {!isShowingEntryGate && activeProject && (
-          <div className="max-w-4xl mx-auto mb-4">
-            <LifecycleAndTasksPanel
-              project={activeProject}
-              tasks={projectTasks.filter(
-                (t) => t.projectId === activeProject.id || t.projectId === null
-              )}
-              editorLifecycleContext={editorLifecycleContext}
-              onSelectStudioStage={(stage) => {
-                setActiveStage(stage);
-                setErrorBanner(null);
-              }}
-              onSyncTaskToChat={
-                onPostSummaryToChat
-                  ? (summaryText) => onPostSummaryToChat(summaryText)
-                  : undefined
-              }
-              onNotice={(msg) => setNoticeBanner(msg)}
-              onError={(msg) => setErrorBanner(msg)}
-            />
+        {/* Global Delete App & Start Fresh Confirmation (works on ANY stage) */}
+        {!isShowingEntryGate && activeProject && confirmDeleteApp && (
+          <div
+            role="alertdialog"
+            aria-label="Confirm delete app"
+            className="max-w-4xl mx-auto mb-4 p-3.5 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/45 flex flex-wrap items-center justify-between gap-3 text-xs"
+          >
+            <span className="font-semibold text-rose-900 dark:text-rose-200">
+              Delete &ldquo;{activeProject.name}&rdquo; (v{activeProject.version}) and start a new app?
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteApp(false)}
+                className="px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                id="btn-confirm-delete-app"
+                onClick={() => handleDeleteCurrentApp(activeProject.id, true)}
+                className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+              >
+                Delete &amp; Start New
+              </button>
+            </div>
           </div>
         )}
         {/* ============================================================
@@ -1729,6 +1810,14 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
                   </button>
                   <button
                     type="button"
+                    onClick={() => handleDeleteCurrentApp(projects[0].id, true)}
+                    className="py-2.5 px-3 rounded-lg border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-sm font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    title={`Delete ${projects[0].name}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setEntryMode('choose')}
                     className="py-2.5 px-4 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] text-sm font-semibold cursor-pointer"
                   >
@@ -1753,17 +1842,30 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
 
                 <div className="divide-y divide-[#e3eaf4] dark:divide-[#263449] border border-[#d6e1f0] dark:border-[#263449] rounded-lg overflow-hidden">
                   {projects.map((proj) => (
-                    <button
+                    <div
                       key={proj.id}
-                      type="button"
-                      onClick={() => openProjectAtLatestCheckpoint(proj)}
-                      className="w-full px-4 py-3 text-left bg-white dark:bg-[#1a2230] hover:bg-[#f2f6fb] dark:hover:bg-[#222d40] flex items-center justify-between gap-3 transition cursor-pointer"
+                      className="flex items-center justify-between gap-2 bg-white dark:bg-[#1a2230] hover:bg-[#f2f6fb] dark:hover:bg-[#222d40] transition pr-2"
                     >
-                      <span className="text-sm font-bold truncate">{proj.name}</span>
-                      <span className="text-xs text-stone-500 dark:text-stone-400 font-mono tabular-nums shrink-0">
-                        v{proj.version} · {proj.status}
-                      </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => openProjectAtLatestCheckpoint(proj)}
+                        className="flex-1 min-w-0 px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
+                      >
+                        <span className="text-sm font-bold truncate">{proj.name}</span>
+                        <span className="text-xs text-stone-500 dark:text-stone-400 font-mono tabular-nums shrink-0">
+                          v{proj.version}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCurrentApp(proj.id, projects.length <= 1)}
+                        title={`Delete ${proj.name}`}
+                        aria-label={`Delete ${proj.name}`}
+                        className="p-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -1868,31 +1970,7 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
               />
             )}
 
-            {/* Inline Delete App Confirmation inside Execution Stage */}
-            {confirmDeleteApp && (
-              <div className="p-3.5 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-rose-900 dark:text-rose-200">
-                  Delete &ldquo;{activeProject.name}&rdquo; (v{activeProject.version}) permanently?
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteApp(false)}
-                    className="px-3 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] font-semibold cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    id="btn-confirm-delete-app"
-                    onClick={handleDeleteCurrentApp}
-                    className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
-                  >
-                    Confirm Delete
-                  </button>
-                </div>
-              </div>
-            )}
+            {/* Execution Stage Body (Delete confirmation now sits globally under header for all stages) */}
 
             {/* Inline Edit App Form inside Execution Stage */}
             {showExecAppEditor && (
@@ -2436,6 +2514,11 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
           </div>
         </div>
       )}
+
+      <RuntimeMonitorPanel
+        isOpen={showRuntimeMonitor}
+        onClose={() => setShowRuntimeMonitor(false)}
+      />
     </section>
   );
 };

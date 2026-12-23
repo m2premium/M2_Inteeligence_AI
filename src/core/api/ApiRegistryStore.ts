@@ -54,9 +54,9 @@ export class ApiRegistryStore {
       // 1. AI Models: Google Gemini
       {
         id: 'gemini_flash_api',
-        name: 'Google Gemini 2.5 Flash',
+        name: 'Google Gemini 3.5 Flash-Lite',
         category: 'ai_models',
-        description: 'Ultra-fast multimodal reasoning, code synthesis, and structured JSON output.',
+        description: 'Ultra-fast multimodal reasoning, code synthesis, and structured JSON output via Interactions API.',
         version: 'v1beta',
         protocol: 'REST',
         baseUrl: 'https://generativelanguage.googleapis.com',
@@ -66,9 +66,9 @@ export class ApiRegistryStore {
         endpoints: [
           {
             id: 'generate_content',
-            path: '/v1beta/models/gemini-2.5-flash:generateContent',
+            path: '/v1beta/interactions',
             method: 'POST',
-            description: 'Generates text, code, or multimodal response from prompt and context.',
+            description: 'Generates text, code, or structured JSON via Interactions API (gemini-3.5-flash-lite).',
             timeoutMs: 15000,
             estimatedLatencyMs: 350,
           },

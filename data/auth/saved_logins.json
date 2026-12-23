@@ -1,0 +1,40 @@
+[
+  {
+    "vaultId": "vault_d792ab6f145c0c73e2131a0b",
+    "secretHash": "2070f31fd962bc8cc845ba2ebdbcae4fe404ac1f043481d241bfbe4f4fba8880",
+    "createdAt": 1797523591114,
+    "updatedAt": 1797527684412,
+    "entries": [
+      {
+        "userId": "usr_m2_bootstrap_admin",
+        "username": "M2-intelligence-ai",
+        "displayName": "M2 Administrator",
+        "role": "admin",
+        "savedAt": 1797523591114,
+        "lastLoginAt": 1797527684412,
+        "loginCount": 4,
+        "keepSaving": true,
+        "deviceName": "Chrome Desktop"
+      }
+    ]
+  },
+  {
+    "vaultId": "vault_fca650fd859677681f9c765a",
+    "secretHash": "8a896b42d771a0ffaf49c6364d0e57a3c4e86effc83a8687da4d306303c81189",
+    "createdAt": 1797795425577,
+    "updatedAt": 1797795425577,
+    "entries": [
+      {
+        "userId": "usr_m2_bootstrap_admin",
+        "username": "M2-intelligence-ai",
+        "displayName": "M2 Administrator",
+        "role": "admin",
+        "savedAt": 1797795425577,
+        "lastLoginAt": 1797795425577,
+        "loginCount": 1,
+        "keepSaving": true,
+        "deviceName": "Android Browser"
+      }
+    ]
+  }
+]

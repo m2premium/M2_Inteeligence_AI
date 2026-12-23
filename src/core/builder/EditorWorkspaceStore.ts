@@ -15,6 +15,13 @@ import {
   type StudioExecutionRecord,
   type UnifiedStudioProject,
 } from './UnifiedStudioEngine.js';
+import {
+  detectDuplicateCmd,
+  type CmdDuplicateResult,
+  type CmdQueuedCandidate,
+} from './cmdDuplicateDetector.js';
+
+export { detectDuplicateCmd, type CmdDuplicateResult };
 
 export type EditorMode = 'cmd' | 'json' | 'code' | 'file';
 
@@ -646,17 +653,29 @@ class EditorWorkspaceStoreImpl {
   public setCmdDraft(
     project: UnifiedStudioProject,
     text: string,
-    title?: string
+    title?: string,
+    options?: { startNewEntry?: boolean }
   ): ProjectEditorWorkspaceState {
     return this.mutateState(project, (cur) => {
       const prev = cur.cmdState.draftCommand;
       const pushUndo = prev !== text;
+      const activeEntry = cur.cmdState.activeCommandId
+        ? cur.cmdState.history.find((h) => h.id === cur.cmdState.activeCommandId)
+        : null;
+      const shouldResetActiveId =
+        Boolean(options?.startNewEntry) ||
+        Boolean(
+          activeEntry &&
+            (activeEntry.status === 'executed' || activeEntry.status === 'cancelled') &&
+            activeEntry.command.trim() !== text.trim()
+        );
       return {
         ...cur,
         cmdState: {
           ...cur.cmdState,
           draftCommand: text,
           draftTitle: title !== undefined ? title : cur.cmdState.draftTitle,
+          activeCommandId: shouldResetActiveId ? null : cur.cmdState.activeCommandId,
           undoStack: pushUndo ? [...cur.cmdState.undoStack, prev].slice(-MAX_UNDO) : cur.cmdState.undoStack,
           redoStack: pushUndo ? [] : cur.cmdState.redoStack,
         },
@@ -756,9 +775,17 @@ class EditorWorkspaceStoreImpl {
     const now = Date.now();
     return this.mutateState(project, (cur) => {
       const history = [...cur.cmdState.history];
-      const idx = cur.cmdState.activeCommandId
+      const idxById = cur.cmdState.activeCommandId
         ? history.findIndex((h) => h.id === cur.cmdState.activeCommandId)
-        : history.findIndex((h) => h.command.trim() === params.command.trim());
+        : -1;
+      const idxByText = history.findIndex((h) => h.command.trim() === params.command.trim());
+      const canUpdateActiveEntry =
+        idxById >= 0 &&
+        (history[idxById].command.trim() === params.command.trim() ||
+          history[idxById].status === 'draft' ||
+          history[idxById].status === 'saved' ||
+          history[idxById].status === 'running');
+      const idx = canUpdateActiveEntry ? idxById : idxByText;
 
       let entryId = cur.cmdState.activeCommandId;
       if (idx >= 0) {
@@ -1869,6 +1896,28 @@ class EditorWorkspaceStoreImpl {
     };
 
     return sortNodes(rootChildren);
+  }
+
+  public detectProjectDuplicateCmd(
+    project: UnifiedStudioProject,
+    candidateCommand?: string,
+    candidateTitle?: string,
+    queuedItems?: readonly CmdQueuedCandidate[],
+    excludeQueueItemId?: string | null
+  ): CmdDuplicateResult {
+    const st = this.ensureProjectState(project);
+    const cmdToCheck = candidateCommand !== undefined ? candidateCommand : st.cmdState.draftCommand;
+    const titleToCheck = candidateTitle !== undefined ? candidateTitle : st.cmdState.draftTitle;
+
+    return detectDuplicateCmd({
+      candidateCommand: cmdToCheck,
+      candidateTitle: titleToCheck,
+      history: st.cmdState.history,
+      activeCommandId: st.cmdState.activeCommandId,
+      queuedItems,
+      currentProjectId: project.id,
+      excludeQueueItemId,
+    });
   }
 }
 

@@ -1,0 +1,134 @@
+name: M2 CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+
+concurrency:
+  group: m2-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secret-scan:
+    name: Secret & Env Hygiene Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (pinned via .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Run M2 Secret Scanner
+        run: node scripts/check-secrets.mjs
+
+      - name: Run M2 Environment Drift Check
+        run: node scripts/check-env-drift.mjs
+
+  typecheck-and-test:
+    name: Typecheck, Monorepo Refs & Tests
+    runs-on: ubuntu-latest
+    needs: secret-scan
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (pinned via .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Build shared monorepo contracts
+        run: npx tsc -b tsconfig.monorepo.json
+
+      - name: TypeScript strict check
+        run: npm run lint
+
+      - name: Run unit & contract smoke tests
+        run: node scripts/smoke-test.mjs
+
+      - name: Security dependency audit (high/critical)
+        run: npm audit --audit-level=high || true
+
+  build:
+    name: Build Production Bundle
+    runs-on: ubuntu-latest
+    needs: typecheck-and-test
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (pinned via .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Build Vite production bundle
+        run: npm run build
+
+      - name: Enforce Bundle Size Budget
+        run: node scripts/check-bundle-budget.mjs
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: m2-dist-${{ github.sha }}
+          path: dist/
+          retention-days: 14
+
+  docker-verify:
+    name: Verify Uniform Docker Image
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build --target prod -t m2-intelligence:ci-${{ github.sha }} .
+
+  deploy-staging:
+    name: Deploy to Staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Switch to [self-hosted, linux] when deploying via your M2 Self-Hosted Runner
+    runs-on: ubuntu-latest
+    needs: [build, docker-verify]
+    environment: staging
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Download verified bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: m2-dist-${{ github.sha }}
+          path: dist/
+
+      - name: Staging deployment hook (configure STAGING_DEPLOY_WEBHOOK in GitHub Secrets)
+        env:
+          STAGING_DEPLOY_WEBHOOK: ${{ secrets.STAGING_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$STAGING_DEPLOY_WEBHOOK" ]; then
+            echo "Triggering staging deployment webhook..."
+            curl -fsS -X POST "$STAGING_DEPLOY_WEBHOOK" \
+              -H "Content-Type: application/json" \
+              -d '{"sha":"${{ github.sha }}","ref":"${{ github.ref }}","env":"staging"}'
+          else
+            echo "No STAGING_DEPLOY_WEBHOOK configured yet. Staging artifact verified and ready."
+          fi

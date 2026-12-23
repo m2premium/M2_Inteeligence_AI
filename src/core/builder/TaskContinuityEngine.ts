@@ -339,9 +339,7 @@ class TaskContinuityEngineImpl {
     });
 
     const existing = Array.from(this.tasks.values()).find(
-      (t) =>
-        t.dedupeFingerprint === fingerprint &&
-        t.completionStatus !== 'completed'
+      (t) => t.completionStatus !== 'completed' && t.dedupeFingerprint === fingerprint
     );
 
     const detectedStage = params.project

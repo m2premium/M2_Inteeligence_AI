@@ -1,0 +1,33 @@
+{
+  "name": "M2 Intelligence AI — Uniform DevContainer",
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "m2-app",
+  "workspaceFolder": "/app",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "M2 App (Port 3000)",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "postCreateCommand": "npm run lint && node scripts/check-secrets.mjs",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "typescript.tsdk": "node_modules/typescript/lib",
+        "editor.formatOnSave": true,
+        "files.exclude": {
+          "**/node_modules": true,
+          "**/dist": true
+        }
+      }
+    }
+  },
+  "remoteUser": "root"
+}

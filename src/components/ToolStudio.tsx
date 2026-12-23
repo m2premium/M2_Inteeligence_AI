@@ -64,10 +64,25 @@ interface ToolStudioProps {
   onOpenNav?: () => void;
 }
 
-type StudioTab = 'core_flow' | 'registry' | 'direct_runner' | 'tasks' | 'audit';
+type StudioTab = 'live_server' | 'core_flow' | 'registry' | 'direct_runner' | 'tasks' | 'audit';
+
+interface ServerCatalogTool {
+  readonly name: string;
+  readonly title: string;
+  readonly category: string;
+  readonly riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
+  readonly readOnly: boolean;
+  readonly requiresApproval: boolean;
+  readonly description: string;
+  readonly parameters: {
+    readonly type: string;
+    readonly properties: Record<string, { type?: string; description?: string }>;
+    readonly required?: readonly string[];
+  };
+}
 
 export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav }) => {
-  const [activeTab, setActiveTab] = useModuleSubTab<StudioTab>('tool', 'core_flow');
+  const [activeTab, setActiveTab] = useModuleSubTab<StudioTab>('tool', 'live_server');
   const [adapters, setAdapters] = useState<readonly IToolAdapter[]>([]);
   const [tasks, setTasks] = useState<readonly ToolExecutionRecord[]>([]);
   const [isOnline, setIsOnline] = useState<boolean>(true);
@@ -95,6 +110,30 @@ export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav })
   const [selectedRisk, setSelectedRisk] = usePreservedScreenState<string>('tool', 'risk', 'all');
   const [selectedAdapterDetail, setSelectedAdapterDetail] = useState<IToolAdapter | null>(null);
 
+  // Live Server Agentic Tool Framework State
+  const [serverTools, setServerTools] = useState<readonly ServerCatalogTool[]>([]);
+  const [serverConstitutionVersion, setServerConstitutionVersion] = useState<string>('');
+  const [serverMaxSteps, setServerMaxSteps] = useState<number>(6);
+  const [selectedServerToolName, setSelectedServerToolName] = useState<string>('calculate_math');
+  const [serverArgsJson, setServerArgsJson] = useState<string>('{\n  "expression": "(125000 * 0.075) + sqrt(144)",\n  "unit": "NGN"\n}');
+  const [serverExecLoading, setServerExecLoading] = useState<boolean>(false);
+  const [serverExecError, setServerExecError] = useState<string | null>(null);
+  const [serverExecOutput, setServerExecOutput] = useState<Record<string, unknown> | null>(null);
+
+  const loadServerToolsCatalog = async () => {
+    try {
+      const res = await fetch('/api/agent/tools', { credentials: 'include' });
+      const data = await res.json();
+      if (res.ok && data?.success && Array.isArray(data.tools)) {
+        setServerTools(data.tools);
+        setServerConstitutionVersion(String(data.constitutionVersion || ''));
+        setServerMaxSteps(Number(data.maxSteps || 6));
+      }
+    } catch {
+      // Non-fatal if offline
+    }
+  };
+
   useHistoryOverlay({
     id: 'modal:tool_adapter_detail',
     isOpen: selectedAdapterDetail !== null,
@@ -106,6 +145,7 @@ export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav })
   // Load initial engine state
   useEffect(() => {
     refreshEngineState();
+    loadServerToolsCatalog();
     const interval = setInterval(refreshEngineState, 2500);
     return () => clearInterval(interval);
   }, [toolEngine]);
@@ -165,6 +205,56 @@ export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav })
       setFlowError(err instanceof Error ? err.message : String(err));
     } finally {
       setIsExecutingFlow(false);
+    }
+  };
+
+  const handleSelectServerTool = (toolName: string) => {
+    setSelectedServerToolName(toolName);
+    setServerExecError(null);
+    setServerExecOutput(null);
+    const presets: Record<string, Record<string, unknown>> = {
+      calculate_math: { expression: '(125000 * 0.075) + sqrt(144)', unit: 'NGN' },
+      get_system_datetime: { timeZone: 'Africa/Lagos' },
+      web_search_live: { query: 'Google Gemini Interactions API tools' },
+      fetch_url_content: { url: 'https://example.com' },
+      query_knowledge_memory: { query: 'M2 Intelligence', limit: 5 },
+      validate_code_or_json: { code: '{"status":"ok","items":[1,2,3]}', language: 'json' },
+      analyze_attached_data: { query: '' },
+      verify_reasoning_plan: {
+        goal: 'Compute net settlement fee accurately',
+        assumptions: ['Fee rate is 7.5%', 'No negative tax brackets'],
+        candidateConclusion: 'Settlement fee is 9387 NGN using calculate_math verification.',
+        evidenceCited: ['calculate_math result = 9387'],
+      },
+      propose_supervised_action: {
+        title: 'Stage configuration update',
+        description: 'Request Master approval before applying runtime update',
+        targetSubsystem: 'automation',
+      },
+    };
+    setServerArgsJson(JSON.stringify(presets[toolName] || {}, null, 2));
+  };
+
+  const handleExecuteServerTool = async () => {
+    setServerExecLoading(true);
+    setServerExecError(null);
+    try {
+      const parsedArgs = serverArgsJson.trim() ? JSON.parse(serverArgsJson) : {};
+      const res = await fetch('/api/agent/execute-tool', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ toolName: selectedServerToolName, args: parsedArgs }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setServerExecError(data?.error || `HTTP ${res.status}`);
+      }
+      setServerExecOutput(data);
+    } catch (err: any) {
+      setServerExecError(err?.message || 'Invalid JSON arguments or network error.');
+    } finally {
+      setServerExecLoading(false);
     }
   };
 
@@ -373,6 +463,18 @@ export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav })
         {/* Sub-Navigation Tabs */}
         <div className="flex flex-wrap border-b border-stone-300 dark:border-stone-800 mt-5 gap-x-6 gap-y-2">
           <button
+            onClick={() => setActiveTab('live_server')}
+            className={`pb-2.5 text-xs font-medium flex items-center space-x-1.5 transition-colors border-b-2 -mb-px cursor-pointer ${
+              activeTab === 'live_server'
+                ? 'border-stone-900 dark:border-stone-100 text-stone-900 dark:text-stone-100 font-semibold'
+                : 'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+            }`}
+          >
+            <Cpu className="w-3.5 h-3.5" />
+            <span>Live Server Tools ({serverTools.length})</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('core_flow')}
             className={`pb-2.5 text-xs font-medium flex items-center space-x-1.5 transition-colors border-b-2 -mb-px ${
               activeTab === 'core_flow'
@@ -435,6 +537,94 @@ export const ToolStudio: React.FC<ToolStudioProps> = ({ toolEngine, onOpenNav })
           </button>
         </div>
       </div>
+
+      {/* ==================================================================== */}
+      {/* TAB 0: LIVE SERVER AGENTIC TOOL FRAMEWORK                            */}
+      {/* ==================================================================== */}
+      {activeTab === 'live_server' && (
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-300 dark:border-stone-800">
+            <div>
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                Server Agentic Tool-Use Runtime
+              </h3>
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
+                Live canonical JSON-schema tools executed server-side with Humanity Constitution gating, SSRF defense, and loop protection.
+              </p>
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-stone-600 dark:text-stone-400">
+              <span>Max Steps: {serverMaxSteps}</span>
+              {serverConstitutionVersion && <span> · Constitution {serverConstitutionVersion}</span>}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5 divide-y divide-stone-300 dark:divide-stone-800 border border-stone-300 dark:border-stone-800 rounded-lg bg-stone-100/70 dark:bg-[#181818] max-h-96 overflow-y-auto">
+              {serverTools.map((t) => {
+                const isSelected = t.name === selectedServerToolName;
+                return (
+                  <button
+                    key={t.name}
+                    type="button"
+                    onClick={() => handleSelectServerTool(t.name)}
+                    className={`w-full text-left px-3.5 py-2.5 transition cursor-pointer ${
+                      isSelected
+                        ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-950'
+                        : 'hover:bg-stone-200/80 dark:hover:bg-[#222222] text-stone-900 dark:text-stone-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-mono font-semibold truncate">{t.name}</span>
+                      <span className={`text-[10px] font-mono ${isSelected ? 'opacity-80' : 'text-stone-500 dark:text-stone-400'}`}>
+                        {t.category} · {t.riskLevel}
+                      </span>
+                    </div>
+                    <p className={`text-[11px] mt-1 line-clamp-2 ${isSelected ? 'opacity-90' : 'text-stone-600 dark:text-stone-400'}`}>
+                      {t.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-stone-800 dark:text-stone-200 font-mono">
+                  Arguments JSON ({selectedServerToolName})
+                </label>
+                <button
+                  type="button"
+                  onClick={handleExecuteServerTool}
+                  disabled={serverExecLoading}
+                  className="px-3.5 py-1.5 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>{serverExecLoading ? 'Executing...' : 'Execute Live Server Tool'}</span>
+                </button>
+              </div>
+
+              <textarea
+                value={serverArgsJson}
+                onChange={(e) => setServerArgsJson(e.target.value)}
+                rows={7}
+                className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-100 dark:bg-[#101010] p-3 font-mono text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden"
+              />
+
+              {serverExecError && (
+                <div className="p-2.5 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-800 dark:text-rose-200">
+                  {serverExecError}
+                </div>
+              )}
+
+              {serverExecOutput && (
+                <pre className="p-3 rounded-lg border border-stone-300 dark:border-stone-800 bg-stone-100 dark:bg-[#101010] font-mono text-[11px] text-stone-800 dark:text-stone-200 overflow-x-auto max-h-64">
+                  {JSON.stringify(serverExecOutput, null, 2)}
+                </pre>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ==================================================================== */}
       {/* TAB 1: INTELLIGENT CORE FLOW */}

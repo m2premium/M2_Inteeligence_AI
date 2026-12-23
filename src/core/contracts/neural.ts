@@ -369,12 +369,41 @@ export interface GroundingSource {
   readonly uri: string;
 }
 
+export interface AgentToolStepTrace {
+  readonly id: string;
+  readonly stepIndex: number;
+  readonly toolName: string;
+  readonly status: 'calling' | 'completed' | 'failed' | 'blocked' | 'approval_required';
+  readonly riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
+  readonly argsSummary: string;
+  readonly resultSummary?: string;
+  readonly error?: string;
+  readonly durationMs?: number;
+  readonly sourceUrls?: readonly string[];
+  readonly requiresApproval?: boolean;
+  readonly proposalId?: string;
+  readonly startedAt: number;
+  readonly completedAt?: number;
+}
+
+export interface ReasoningEngineProfile {
+  readonly active: boolean;
+  readonly mode: 'standard' | 'deep_reasoning';
+  readonly modelId: string;
+  readonly thinkingLevel: 'minimal' | 'low' | 'medium' | 'high';
+  readonly verificationPasses: number;
+  readonly toolsInvoked: number;
+  readonly selfCritiqueApplied: boolean;
+}
+
 export interface StreamChunkUpdate {
   readonly thought?: string;
   readonly text?: string;
   readonly isThinking?: boolean;
   readonly modelId?: string;
   readonly sources?: readonly GroundingSource[];
+  readonly toolSteps?: readonly AgentToolStepTrace[];
+  readonly reasoningProfile?: ReasoningEngineProfile;
 }
 
 export interface InferenceRequest {
@@ -385,12 +414,14 @@ export interface InferenceRequest {
   readonly topP?: number;
   readonly requestTrace?: boolean;
   readonly history?: readonly { readonly role: string; readonly content: string }[];
+  readonly sharedChatMemory?: string;
   readonly attachments?: readonly import('./multimodal.js').MultimodalAttachment[];
   readonly voiceMode?: boolean;
   readonly modelTier?: 'standard' | 'deep_reasoning' | 'fast_flash';
   readonly reasoningDepth?: 'concise' | 'balanced' | 'comprehensive';
   readonly enableWebGrounding?: boolean;
   readonly enableAdaptiveLearning?: boolean;
+  readonly enableAgenticTools?: boolean;
   readonly thinkHarder?: boolean;
   readonly activePlugins?: readonly string[];
   readonly userEmail?: string;
@@ -445,6 +476,8 @@ export interface ModelAdapterResponse {
   readonly text: string;
   readonly thinkingContent?: string;
   readonly sources?: readonly GroundingSource[];
+  readonly toolSteps?: readonly AgentToolStepTrace[];
+  readonly reasoningProfile?: ReasoningEngineProfile;
   readonly modelId: string;
   readonly tokenUsage: {
     readonly promptTokens: number;

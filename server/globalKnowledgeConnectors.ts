@@ -11,9 +11,9 @@
  * HTTP request succeeds with valid data.
  */
 
-import type { SearchResultItem, SourceCredibilityTier } from '../src/core/contracts/knowledge.js';
-import { computeSimpleSha256 } from '../src/core/knowledge/hashUtils.js';
-import { HumanityConstitutionEngine } from '../src/core/security/HumanityConstitutionEngine.js';
+import type { SearchResultItem, SourceCredibilityTier } from '../src/core/contracts/knowledge.ts';
+import { computeSimpleSha256 } from '../src/core/knowledge/hashUtils.ts';
+import { HumanityConstitutionEngine } from '../src/core/security/HumanityConstitutionEngine.ts';
 
 export type ConnectorHealthStatus = 'operational' | 'degraded' | 'offline' | 'unverified';
 

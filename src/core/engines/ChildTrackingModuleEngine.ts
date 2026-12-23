@@ -32,7 +32,9 @@ function detectChildAppEnvironment(): 'development' | 'preview' | 'production' {
     if (isDevelopmentPreviewHost(h)) return 'preview';
     return 'production';
   }
-  return process.env.NODE_ENV === 'production' ? 'production' : 'development';
+  return typeof process !== 'undefined' && process.env?.NODE_ENV === 'production'
+    ? 'production'
+    : 'development';
 }
 
 function detectChildAppPlatform(): 'web' | 'android' | 'ios' | 'cross_platform' {
@@ -46,7 +48,7 @@ function detectChildAppPlatform(): 'web' | 'android' | 'ios' | 'cross_platform' 
 
 function isLocalBrowserLoopback(): boolean {
   if (typeof window === 'undefined' || !window.location?.hostname) {
-    return process.env.NODE_ENV !== 'production';
+    return typeof process !== 'undefined' ? process.env?.NODE_ENV !== 'production' : true;
   }
   const h = window.location.hostname.toLowerCase();
   return h === 'localhost' || h === '127.0.0.1' || h === '::1';

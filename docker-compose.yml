@@ -1,0 +1,47 @@
+services:
+  m2-app:
+    build:
+      context: .
+      target: dev
+    container_name: m2-intelligence-dev
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+    volumes:
+      - .:/app
+      - m2_node_modules:/app/node_modules
+      - m2_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  m2-prod:
+    profiles: ["prod"]
+    build:
+      context: .
+      target: prod
+    container_name: m2-intelligence-prod
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    volumes:
+      - m2_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  m2_node_modules:
+  m2_data:

@@ -252,7 +252,7 @@ export class LocalNeuralSynthesizer {
       raw.length <= 320 &&
       (/\b(cmd\s+instruction|cmd\s+insurrection|command\s+instruction)\b/i.test(lower) ||
         (/\b(cmd|m2-cmd)\b/i.test(lower) &&
-          /\b(write|create|generate|draft|make|build|design|give|rubuta|rubutawa|hada|tsara|bada|yin|saka)\b/i.test(
+          /\b(write|create|generate|draft|make|build|design|give|rubuta|rubutawa|hada|tsara|bada|bani|yin|saka)\b/i.test(
             lower
           )));
 
@@ -306,14 +306,14 @@ export class LocalNeuralSynthesizer {
       raw.length <= 320 &&
       (/\b(cmd\s+instruction|cmd\s+insurrection|command\s+instruction)\b/i.test(lower) ||
         (/\b(cmd|m2-cmd)\b/i.test(lower) &&
-          /\b(write|create|generate|draft|make|build|design|give|rubuta|rubutawa|hada|tsara|bada|yin|saka)\b/i.test(
+          /\b(write|create|generate|draft|make|build|design|give|rubuta|rubutawa|hada|tsara|bada|bani|yin|saka)\b/i.test(
             lower
           )));
 
     if (isCmdInstructionRequest) {
       const cleanedTopic = raw
         .replace(
-          /\b(write|create|generate|draft|make|build|design|give|me|please|for|about|on|a|an|the|cmd|command|instruction|insurrection|rubuta|rubutawa|hada|tsara|bada|min|mana|maka|akan|game\s+da|na|ta|cikin|kamar|yadda|zaka|iya)\b/gi,
+          /\b(write|create|generate|draft|make|build|design|give|me|please|for|about|on|a|an|the|cmd|command|instruction|insurrection|rubuta|rubutawa|hada|tsara|bada|bani|min|mana|maka|akan|game\s+da|na|ta|cikin|kamar|yadda|zaka|iya)\b/gi,
           ' '
         )
         .replace(/[?!.,;:]+$/g, '')
@@ -330,39 +330,17 @@ export class LocalNeuralSynthesizer {
       const cmdBlock = [
         '```cmd',
         `**M2-CMD-${slug}-001**`,
-        'Version: v1.0.0',
         '',
-        `Summary: Structured implementation instruction for ${topicLabel}, designed to upgrade existing functionality cleanly while preserving system stability.`,
-        '',
-        'Core Engineering Rules:',
-        '- Do not create duplicate files, services, connectors, or functions.',
-        '- Inspect the existing codebase first before modifying anything.',
-        '- If a function or module already exists, upgrade it in place or skip it.',
-        '- Preserve all existing application functionality.',
-        '',
-        '1. Inspect Existing Architecture & Dependencies',
-        `   - Locate existing modules, contracts, and state handlers related to ${topicLabel}.`,
-        '   - Reuse existing interfaces and configuration patterns instead of introducing parallel abstractions.',
-        '',
-        '2. Core Function Implementation & Upgrade',
-        `   - Implement or upgrade each required function for ${topicLabel} one by one cleanly.`,
-        '   - Ensure strict input validation, clear error handling, and clean type safety across every modified function.',
-        '   - If a helper or target function is already complete and compliant, skip rewriting it.',
-        '',
-        '3. Integration & State Consistency',
-        '   - Connect the upgraded functions into the active UI, API, and runtime lifecycle without breaking existing flows.',
-        '   - Keep all configuration, permissions, and state synchronization atomic and predictable.',
-        '',
-        '4. Read-Only Verification',
-        `   - Perform a read-only verification based strictly on the ${topicLabel} changes and commands executed.`,
-        '   - Verify compilation, type-checking, linting, and existing behavior without leaving test side effects or duplicate files behind.',
+        `1. Inspect existing modules for ${topicLabel} and update in place without duplicating files.`,
+        `2. Implement ${topicLabel} with proper validation, state persistence, and error handling.`,
+        `3. Integrate ${topicLabel} cleanly into active UI flows and preserve existing behavior.`,
         '```',
       ].join('\n');
 
       if (isHausaLang) {
-        return `Ok M2 my Master, ga cikakken **CMD Instruction** da aka tsara mataki-mataki:\n\n${cmdBlock}`;
+        return `Ok Master, ga CMD instruction ɗin:\n\n${cmdBlock}`;
       }
-      return `Ok M2 my Master, here is your structured **CMD Instruction**:\n\n${cmdBlock}`;
+      return `Ok Master, here is the CMD instruction:\n\n${cmdBlock}`;
     }
 
     // ========================================================================

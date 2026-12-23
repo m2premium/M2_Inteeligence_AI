@@ -27,9 +27,13 @@ import {
   Lock,
   Eye,
   EyeOff,
+  BookmarkCheck,
+  Trash2,
+  ToggleLeft,
+  ToggleRight,
 } from 'lucide-react';
 import { AccountManager, type UserProfile } from '../core/auth/AccountManager.js';
-import { AuthClient } from '../core/auth/AuthClient.js';
+import { AuthClient, type AuthClientState } from '../core/auth/AuthClient.js';
 import { CloudSyncManager, type SyncStateInfo } from '../core/sync/CloudSyncManager.js';
 import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
 import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
@@ -46,11 +50,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   initialMode = 'overview',
 }) => {
   const accountManager = AccountManager.getInstance();
+  const authClient = AuthClient.getInstance();
   const cloudSync = CloudSyncManager.getInstance();
 
   const [profile, setProfile] = useState<UserProfile>(accountManager.getProfile());
+  const [authState, setAuthState] = useState<AuthClientState>(() => authClient.getState());
   const [syncState, setSyncState] = useState<SyncStateInfo>(() => cloudSync.getSyncState());
   const [isSyncingNow, setIsSyncingNow] = useState(false);
+  const [isUpdatingSavedLogins, setIsUpdatingSavedLogins] = useState(false);
   const [activeTab, setActiveTab] = useState<'guest' | 'email'>(
     initialMode === 'email' ? 'email' : 'guest'
   );
@@ -69,12 +76,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
   useEffect(() => {
     const unsub = accountManager.subscribe(setProfile);
+    const unsubAuth = authClient.subscribe(setAuthState);
     const unsubSync = cloudSync.subscribe(setSyncState);
     return () => {
       unsub();
+      unsubAuth();
       unsubSync();
     };
-  }, [accountManager, cloudSync]);
+  }, [accountManager, authClient, cloudSync]);
 
   useEffect(() => {
     if (initialMode === 'email') {
@@ -86,7 +95,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     setOtpInput('');
     setStatusMessage(null);
     setErrorMessage(null);
-  }, [initialMode, isOpen]);
+    if (isOpen) {
+      void authClient.refreshSavedLogins();
+    }
+  }, [authClient, initialMode, isOpen]);
 
   useHistoryOverlay({
     id: 'modal:account',
@@ -287,6 +299,69 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     }
   };
 
+  const handleSaveCurrentLoginInfo = async () => {
+    setIsUpdatingSavedLogins(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const res = await authClient.saveCurrentLoginInfo();
+      if (res.success) {
+        setStatusMessage(res.message || 'Login info saved on this device.');
+      } else {
+        setErrorMessage(res.error || 'Could not save current login info.');
+      }
+    } finally {
+      setIsUpdatingSavedLogins(false);
+    }
+  };
+
+  const handleToggleKeepSavingPreference = async () => {
+    setIsUpdatingSavedLogins(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const next = !authState.keepSavingLoginInfo;
+      const res = await authClient.updateKeepSavingPreference(next);
+      if (res.success) {
+        setStatusMessage(res.message || (next ? 'Keep saving login info enabled.' : 'Auto-saving paused.'));
+      } else {
+        setErrorMessage(res.error || 'Could not update saved login preference.');
+      }
+    } finally {
+      setIsUpdatingSavedLogins(false);
+    }
+  };
+
+  const handleRemoveSavedProfile = async (userId: string) => {
+    setIsUpdatingSavedLogins(true);
+    setErrorMessage(null);
+    try {
+      const res = await authClient.removeSavedLogin(userId);
+      if (res.success) {
+        setStatusMessage(res.message || 'Saved login removed.');
+      } else {
+        setErrorMessage(res.error || 'Could not remove saved login.');
+      }
+    } finally {
+      setIsUpdatingSavedLogins(false);
+    }
+  };
+
+  const handleClearAllSavedProfiles = async () => {
+    setIsUpdatingSavedLogins(true);
+    setErrorMessage(null);
+    try {
+      const res = await authClient.clearAllSavedLogins();
+      if (res.success) {
+        setStatusMessage(res.message || 'All saved logins cleared from this device.');
+      } else {
+        setErrorMessage(res.error || 'Could not clear saved logins.');
+      }
+    } finally {
+      setIsUpdatingSavedLogins(false);
+    }
+  };
+
   return (
     <div
       role="dialog"
@@ -294,11 +369,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
       aria-labelledby="account-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-stone-950/70 backdrop-blur-sm overflow-y-auto"
     >
-      <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 text-stone-900 dark:text-stone-100">
+      <div className="m2-skin-modal bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in-95 duration-200 text-stone-900 dark:text-stone-100">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex items-center justify-between">
+        <div className="m2-skin-modal-bar px-5 py-4 border-b border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="m2-auth-badge w-8 h-8 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center font-bold text-xs shadow-xs">
               M2
             </div>
             <div>
@@ -323,7 +398,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         </div>
 
         {/* Current Identity Banner */}
-        <div className="p-4 bg-stone-300/50 dark:bg-[#181818] border-b border-stone-300 dark:border-stone-800 flex items-center justify-between text-xs">
+        <div className="m2-skin-panel p-4 bg-stone-300/50 dark:bg-[#181818] border-b border-stone-300 dark:border-stone-800 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-full bg-stone-900 dark:bg-stone-100 flex items-center justify-center font-bold text-xs text-white dark:text-stone-900 shrink-0">
               {profile.name.charAt(0).toUpperCase()}
@@ -350,7 +425,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
         {/* Multi-Device Cloud Sync Card */}
         {profile.email && (
-          <div className="mx-5 mt-4 p-3.5 bg-stone-300/60 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700/80 rounded-xl space-y-2 text-xs">
+          <div className="m2-skin-card mx-5 mt-4 p-3.5 bg-stone-300/60 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700/80 rounded-xl space-y-2 text-xs">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-semibold text-stone-900 dark:text-stone-100">
                 <Cloud className={`w-4 h-4 text-emerald-700 dark:text-emerald-400 ${isSyncingNow || syncState.status === 'syncing' ? 'animate-bounce' : ''}`} />
@@ -360,7 +435,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 type="button"
                 onClick={handleForceSync}
                 disabled={isSyncingNow || syncState.status === 'syncing'}
-                className="px-2.5 py-1 bg-stone-900 hover:bg-stone-800 dark:bg-[#262626] dark:hover:bg-[#323232] disabled:opacity-50 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                className="m2-skin-primary-btn px-2.5 py-1 bg-stone-900 hover:bg-stone-800 dark:bg-[#262626] dark:hover:bg-[#323232] disabled:opacity-50 text-white rounded-lg text-[11px] font-semibold transition cursor-pointer flex items-center gap-1 shadow-2xs"
               >
                 <RefreshCw className={`w-3 h-3 ${isSyncingNow || syncState.status === 'syncing' ? 'animate-spin' : ''}`} />
                 <span>{isSyncingNow || syncState.status === 'syncing' ? 'Syncing...' : 'Sync Now'}</span>
@@ -379,6 +454,110 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           </div>
         )}
 
+        {/* Saved Logins & Keep Saving Controls */}
+        <div
+          id="account-saved-logins-card"
+          className="m2-skin-card mx-5 mt-4 p-3.5 bg-stone-300/60 dark:bg-[#181818] border border-stone-400/60 dark:border-stone-700/80 rounded-xl space-y-2.5 text-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold text-stone-900 dark:text-stone-100">
+              <BookmarkCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+              <span>Saved Logins &amp; Auto-Save</span>
+            </div>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                authState.keepSavingLoginInfo
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-stone-400/25 text-stone-600 dark:text-stone-400'
+              }`}
+            >
+              {authState.keepSavingLoginInfo ? 'Auto-Save ON' : 'Paused'}
+            </span>
+          </div>
+
+          <button
+            id="account-keep-saving-toggle-btn"
+            type="button"
+            onClick={() => void handleToggleKeepSavingPreference()}
+            disabled={isUpdatingSavedLogins}
+            className="w-full py-2 px-3 rounded-lg bg-stone-200/80 dark:bg-[#121212] hover:bg-stone-200 dark:hover:bg-[#1c1c1c] border border-stone-400/50 dark:border-stone-700 flex items-center justify-between transition cursor-pointer disabled:opacity-60"
+          >
+            <span className="font-medium text-stone-800 dark:text-stone-200">
+              Keep saving login info automatically
+            </span>
+            {authState.keepSavingLoginInfo ? (
+              <ToggleRight className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            ) : (
+              <ToggleLeft className="w-5 h-5 text-stone-500 shrink-0" />
+            )}
+          </button>
+
+          {authState.authenticated && (
+            <button
+              id="account-save-current-login-btn"
+              type="button"
+              onClick={() => void handleSaveCurrentLoginInfo()}
+              disabled={isUpdatingSavedLogins}
+              className="m2-skin-primary-btn w-full py-2 px-3 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+            >
+              <BookmarkCheck className="w-3.5 h-3.5" />
+              <span>
+                {authState.isCurrentLoginSaved
+                  ? 'Saved on This Device — Refresh Login Info'
+                  : 'Save Current Login Info Now'}
+              </span>
+            </button>
+          )}
+
+          {authState.savedLogins.length > 0 ? (
+            <div className="space-y-1.5 pt-1 border-t border-stone-400/40 dark:border-stone-700/60">
+              <div className="flex items-center justify-between text-[10px] text-stone-600 dark:text-stone-400">
+                <span>{authState.savedLogins.length} saved account(s) on this device</span>
+                <button
+                  id="account-clear-saved-logins-btn"
+                  type="button"
+                  onClick={() => void handleClearAllSavedProfiles()}
+                  disabled={isUpdatingSavedLogins}
+                  className="text-rose-600 dark:text-rose-400 hover:underline font-medium cursor-pointer disabled:opacity-50"
+                >
+                  Clear All
+                </button>
+              </div>
+              <div className="space-y-1 max-h-32 overflow-y-auto pr-0.5">
+                {authState.savedLogins.map((entry) => (
+                  <div
+                    key={entry.userId}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-stone-200/75 dark:bg-[#121212] border border-stone-400/40 dark:border-stone-800"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[11px] text-stone-900 dark:text-stone-100 truncate">
+                        {entry.displayName}
+                      </p>
+                      <p className="text-[10px] text-stone-600 dark:text-stone-400 truncate">
+                        @{entry.username} • {entry.loginCount}x • {entry.deviceName}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveSavedProfile(entry.userId)}
+                      disabled={isUpdatingSavedLogins}
+                      aria-label={`Remove saved login ${entry.username}`}
+                      title="Remove saved login"
+                      className="p-1 rounded text-stone-500 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-[11px] text-stone-600 dark:text-stone-400">
+              No saved logins stored on this device yet. Tap Save Current Login Info above to enable 1-tap sign-in.
+            </p>
+          )}
+        </div>
+
         {/* Status / Error Toasts */}
         {statusMessage && (
           <div className="mx-5 mt-4 p-3 bg-emerald-500/15 dark:bg-emerald-950/40 border border-emerald-600/40 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 rounded-xl text-xs flex items-center gap-2 animate-in fade-in">
@@ -395,13 +574,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
         {/* Access Mode Selector: Guest vs Email */}
         <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 p-1 bg-stone-300/75 dark:bg-[#111111] border border-stone-400/50 dark:border-stone-800 rounded-xl text-xs font-semibold">
+          <div className="m2-auth-tabs grid grid-cols-2 p-1 bg-stone-300/75 dark:bg-[#111111] border border-stone-400/50 dark:border-stone-800 rounded-xl text-xs font-semibold">
             <button
               type="button"
               onClick={() => setActiveTab('guest')}
               className={`py-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'guest'
-                  ? 'bg-stone-200 dark:bg-[#1f1f1f] text-stone-900 dark:text-stone-100 shadow-xs border border-stone-400/50 dark:border-stone-700'
+                  ? 'm2-skin-tab-active bg-stone-200 dark:bg-[#1f1f1f] text-stone-900 dark:text-stone-100 shadow-xs border border-stone-400/50 dark:border-stone-700'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
@@ -413,7 +592,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               onClick={() => setActiveTab('email')}
               className={`py-2 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'email'
-                  ? 'bg-stone-200 dark:bg-[#1f1f1f] text-stone-900 dark:text-stone-100 shadow-xs border border-stone-400/50 dark:border-stone-700'
+                  ? 'm2-skin-tab-active bg-stone-200 dark:bg-[#1f1f1f] text-stone-900 dark:text-stone-100 shadow-xs border border-stone-400/50 dark:border-stone-700'
                   : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
               }`}
             >
@@ -425,7 +604,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           {/* TAB A: CONTINUE AS GUEST */}
           {activeTab === 'guest' && (
             <div className="space-y-4 pt-1">
-              <div className="p-4 rounded-xl border border-stone-400/60 dark:border-stone-800 bg-stone-300/55 dark:bg-[#181818] space-y-2">
+              <div className="m2-skin-card p-4 rounded-xl border border-stone-400/60 dark:border-stone-800 bg-stone-300/55 dark:bg-[#181818] space-y-2">
                 <div className="flex items-center gap-2 text-stone-900 dark:text-stone-100 font-semibold text-xs">
                   <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                   <span>Free Public Guest Session</span>
@@ -441,7 +620,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               <button
                 type="button"
                 onClick={handleContinueAsGuest}
-                className="w-full py-2.5 px-4 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
+                className="m2-skin-primary-btn w-full py-2.5 px-4 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
               >
                 <span>Continue as Guest</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -464,7 +643,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                       value={emailInput}
                       onChange={(e) => setEmailInput(e.target.value)}
                       placeholder="you@domain.com"
-                      className="w-full px-3 py-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-stone-700 dark:focus:ring-stone-400"
+                      className="m2-skin-input w-full px-3 py-2 bg-stone-300/65 dark:bg-[#181818] border border-stone-400/70 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-600 dark:placeholder:text-stone-400 focus:outline-hidden focus:ring-2 focus:ring-stone-700 dark:focus:ring-stone-400"
                     />
                     <p className="text-[10px] text-stone-600 dark:text-stone-400">
                       We use passwordless verification codes. No password required.
@@ -473,7 +652,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
                   <button
                     type="submit"
-                    className="w-full py-2.5 px-4 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+                    className="m2-skin-primary-btn w-full py-2.5 px-4 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
                   >
                     <span>Send 6-Digit Code</span>
                     <KeyRound className="w-3.5 h-3.5" />
@@ -616,7 +795,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   id="account-save-password-btn"
                   type="submit"
                   disabled={isUpdatingPassword}
-                  className="w-full py-2 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+                  className="m2-skin-primary-btn w-full py-2 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                 >
                   {isUpdatingPassword ? 'Saving...' : 'Update Password'}
                 </button>

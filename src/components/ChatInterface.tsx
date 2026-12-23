@@ -37,6 +37,11 @@ import {
   AlertTriangle,
   MessageSquare,
   Hammer,
+  Cpu,
+  Brain,
+  Clock,
+  Play,
+  Pencil,
 } from 'lucide-react';
 import { M2BrandEmblem } from './M2BrandEmblem.js';
 import { InChatAppBuilder } from './InChatAppBuilder.js';
@@ -59,6 +64,7 @@ import {
   DEV_ENVIRONMENT_CONV_ID,
   type SavedConversation,
 } from '../core/chat/ConversationStore.js';
+import { CmdActionStatusStore } from '../core/chat/CmdActionStatusStore.js';
 import { DevEnvironmentBus } from '../core/builder/DevEnvironmentBus.js';
 import {
   M2ChatTaskExtractionEngine,
@@ -92,6 +98,7 @@ interface ChatInterfaceProps {
   externalNotesOpen?: boolean;
   onOpenNotes?: () => void;
   onCloseNotes?: () => void;
+  onComposerCompactChange?: (compact: boolean) => void;
 }
 
 interface M2PluginOption {
@@ -121,6 +128,18 @@ const M2_COMPOSER_PLUGINS: readonly M2PluginOption[] = [
     icon: BookOpen,
   },
   {
+    id: 'agentic_tools',
+    label: 'Agentic Tools',
+    description: 'Autonomous math, code check, URL & memory tools',
+    icon: Cpu,
+  },
+  {
+    id: 'reasoning_engine',
+    label: 'Reasoning Engine',
+    description: 'Deep multi-pass planning & self-critique',
+    icon: Brain,
+  },
+  {
     id: 'visualization',
     label: 'Charts & Visuals',
     description: 'Structured tables & chart generation',
@@ -128,7 +147,7 @@ const M2_COMPOSER_PLUGINS: readonly M2PluginOption[] = [
   },
 ];
 
-const DEFAULT_ACTIVE_PLUGINS = ['web_search', 'code_expert', 'knowledge_base'];
+const DEFAULT_ACTIVE_PLUGINS = ['web_search', 'code_expert', 'knowledge_base', 'agentic_tools'];
 
 export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   chatEngine,
@@ -142,6 +161,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   externalNotesOpen = false,
   onOpenNotes,
   onCloseNotes,
+  onComposerCompactChange,
 }) => {
   const convStore = ConversationStore.getInstance();
 
@@ -157,6 +177,16 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [pipelineProgress, setPipelineProgress] = useState<MultimodalProcessingProgress | null>(null);
   const [abortController, setAbortController] = useState<AbortController | null>(null);
+  const [queuedPrompts, setQueuedPrompts] = useState<
+    Array<{
+      id: string;
+      conversationId: string;
+      text: string;
+      attachments: MultimodalAttachment[];
+      createdAt: number;
+    }>
+  >([]);
+  const [isQueuePaused, setIsQueuePaused] = useState(false);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
@@ -235,6 +265,24 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   });
 
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+  const [isComposerCompact, setIsComposerCompact] = useState(false);
+  const effectiveComposerCompact =
+    isComposerCompact &&
+    input.trim().length === 0 &&
+    stagedAttachments.length === 0 &&
+    queuedPrompts.length === 0 &&
+    !isRecording &&
+    !isTranscribing;
+
+  useEffect(() => {
+    onComposerCompactChange?.(effectiveComposerCompact);
+  }, [effectiveComposerCompact, onComposerCompactChange]);
+
+  useEffect(() => {
+    return () => {
+      onComposerCompactChange?.(false);
+    };
+  }, [onComposerCompactChange]);
 
   const attachMenuRef = useRef<HTMLDivElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -245,6 +293,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
   const isProcessingRef = useRef(false);
+  const queuedPromptsRef = useRef<
+    Array<{
+      id: string;
+      conversationId: string;
+      text: string;
+      attachments: MultimodalAttachment[];
+      createdAt: number;
+    }>
+  >([]);
+  const manualCancelRef = useRef(false);
+  const isQueuePausedRef = useRef(false);
   const activeConvIdRef = useRef(activeConv.id);
   const activeCaptureRef = useRef<ActiveAudioCapture | null>(null);
   const stopWebSpeechRef = useRef<(() => void) | null>(null);
@@ -940,6 +999,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
     setInput('');
     setStagedAttachments([]);
+    setIsComposerCompact(true);
+    textareaRef.current?.blur();
     isProcessingRef.current = true;
     setIsProcessing(true);
     setPipelineProgress(
@@ -958,16 +1019,25 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setAbortController(controller);
 
     try {
+      const agenticEnabled =
+        activePlugins.includes('agentic_tools') || activePlugins.includes('reasoning_engine');
+      const deepReasoningEnabled = thinkHarder || activePlugins.includes('reasoning_engine');
       await chatEngine.postUserMessage(
         textToSend,
         attachmentsToSend,
         (progress) => setPipelineProgress(progress),
         controller.signal,
-        { thinkHarder, activePlugins }
+        {
+          thinkHarder: deepReasoningEnabled,
+          enableAgenticTools: agenticEnabled,
+          activePlugins,
+        }
       );
     } catch (err) {
       console.error('Failed to send message:', err);
     } finally {
+      const wasManualCancel = manualCancelRef.current;
+      manualCancelRef.current = false;
       isProcessingRef.current = false;
       setIsProcessing(false);
       setPipelineProgress(null);
@@ -977,16 +1047,129 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         convStore.updateActiveMessages(latestHistory);
         CloudSyncManager.getInstance().flushPendingPush().catch(() => {});
       }
+
+      // Automatically dispatch next queued prompt for the active conversation
+      if (!wasManualCancel && !isQueuePausedRef.current) {
+        const nextIdx = queuedPromptsRef.current.findIndex(
+          (item) => item.conversationId === activeConvIdRef.current
+        );
+        if (nextIdx !== -1) {
+          const nextItem = queuedPromptsRef.current[nextIdx];
+          const remaining = queuedPromptsRef.current.filter((_, idx) => idx !== nextIdx);
+          queuedPromptsRef.current = remaining;
+          setQueuedPrompts(remaining);
+          window.setTimeout(() => {
+            if (!isProcessingRef.current && !isQueuePausedRef.current) {
+              void sendPrompt(nextItem.text, nextItem.attachments);
+            }
+          }, 80);
+        }
+      }
+    }
+  };
+
+  const enqueuePrompt = (rawText: string, attachmentsToQueue: MultimodalAttachment[]) => {
+    const item = {
+      id: `q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      conversationId: activeConvIdRef.current,
+      text: rawText,
+      attachments: attachmentsToQueue,
+      createdAt: Date.now(),
+    };
+    const nextQueue = [...queuedPromptsRef.current, item];
+    queuedPromptsRef.current = nextQueue;
+    setQueuedPrompts(nextQueue);
+    setInput('');
+    setStagedAttachments([]);
+    setPastedNoteInfo(null);
+    setPastedNoteFeedback(null);
+  };
+
+  const handleRemoveQueuedPrompt = (id: string) => {
+    const nextQueue = queuedPromptsRef.current.filter((item) => item.id !== id);
+    queuedPromptsRef.current = nextQueue;
+    setQueuedPrompts(nextQueue);
+    if (nextQueue.length === 0) {
+      isQueuePausedRef.current = false;
+      setIsQueuePaused(false);
+    }
+  };
+
+  const handleEditQueuedPrompt = (id: string) => {
+    const target = queuedPromptsRef.current.find((item) => item.id === id);
+    if (!target) return;
+    handleRemoveQueuedPrompt(id);
+    setInput(target.text);
+    if (target.attachments.length > 0) {
+      setStagedAttachments((prev) => [...prev, ...target.attachments]);
+    }
+    setIsComposerCompact(false);
+    window.setTimeout(() => textareaRef.current?.focus(), 20);
+  };
+
+  const handleClearQueue = () => {
+    queuedPromptsRef.current = [];
+    setQueuedPrompts([]);
+    isQueuePausedRef.current = false;
+    setIsQueuePaused(false);
+  };
+
+  const handleSendQueuedNow = (id: string) => {
+    const target = queuedPromptsRef.current.find((item) => item.id === id);
+    if (!target) return;
+    const remaining = queuedPromptsRef.current.filter((item) => item.id !== id);
+    queuedPromptsRef.current = remaining;
+    setQueuedPrompts(remaining);
+    isQueuePausedRef.current = false;
+    setIsQueuePaused(false);
+
+    if (isProcessingRef.current && abortController) {
+      manualCancelRef.current = true;
+      abortController.abort();
+      isProcessingRef.current = false;
+      setIsProcessing(false);
+      setPipelineProgress(null);
+      setAbortController(null);
+      window.setTimeout(() => {
+        void sendPrompt(target.text, target.attachments);
+      }, 60);
+    } else {
+      void sendPrompt(target.text, target.attachments);
+    }
+  };
+
+  const handleResumeQueue = () => {
+    isQueuePausedRef.current = false;
+    setIsQueuePaused(false);
+    if (isProcessingRef.current) return;
+    const nextIdx = queuedPromptsRef.current.findIndex(
+      (item) => item.conversationId === activeConvIdRef.current
+    );
+    if (nextIdx !== -1) {
+      const nextItem = queuedPromptsRef.current[nextIdx];
+      const remaining = queuedPromptsRef.current.filter((_, idx) => idx !== nextIdx);
+      queuedPromptsRef.current = remaining;
+      setQueuedPrompts(remaining);
+      void sendPrompt(nextItem.text, nextItem.attachments);
     }
   };
 
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if ((!input.trim() && stagedAttachments.length === 0) || isProcessingRef.current) return;
+    if (!input.trim() && stagedAttachments.length === 0) return;
 
     if (isRecording) {
       await handleToggleVoiceRecord();
     }
+
+    // Gemini-style waiting queue: accept & queue new prompt while a response is running
+    if (isProcessingRef.current) {
+      enqueuePrompt(input, [...stagedAttachments]);
+      return;
+    }
+
+    isQueuePausedRef.current = false;
+    setIsQueuePaused(false);
     await sendPrompt(input, [...stagedAttachments]);
   };
 
@@ -1001,6 +1184,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   const handleCancelProcessing = () => {
     if (abortController) {
+      manualCancelRef.current = true;
+      if (queuedPromptsRef.current.some((q) => q.conversationId === activeConvIdRef.current)) {
+        isQueuePausedRef.current = true;
+        setIsQueuePaused(true);
+      }
       abortController.abort();
       isProcessingRef.current = false;
       setIsProcessing(false);
@@ -1028,7 +1216,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           msg.id,
           (progress) => setPipelineProgress(progress),
           controller.signal,
-          { thinkHarder, activePlugins }
+          {
+            thinkHarder: thinkHarder || activePlugins.includes('reasoning_engine'),
+            enableAgenticTools:
+              activePlugins.includes('agentic_tools') || activePlugins.includes('reasoning_engine'),
+            activePlugins,
+          }
         );
       } catch (err) {
         console.error('Failed to regenerate message:', err);
@@ -1069,7 +1262,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           trimmed,
           (progress) => setPipelineProgress(progress),
           controller.signal,
-          { thinkHarder, activePlugins }
+          {
+            thinkHarder: thinkHarder || activePlugins.includes('reasoning_engine'),
+            enableAgenticTools:
+              activePlugins.includes('agentic_tools') || activePlugins.includes('reasoning_engine'),
+            activePlugins,
+          }
         );
       } catch (err) {
         console.error('Failed to edit and resubmit message:', err);
@@ -1121,20 +1319,38 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     const sourceTitle = sourceConv?.title || convStore.getReturnChatTitle();
     convStore.setReturnChatId(sourceId);
 
-    // Ensure target project routing respects project isolation & preserves existing lifecycle stage
-    if (taskPackage.projectResolution === 'resolved' && taskPackage.projectId) {
-      UnifiedStudioEngine.setActiveProjectId(taskPackage.projectId);
-      UnifiedStudioEngine.updateProject(taskPackage.projectId, (cur) => ({
+    // Ensure target project routing respects project isolation & continues the active project seamlessly
+    const preservedActive =
+      taskPackage.projectResolution === 'new_app_required'
+        ? null
+        : UnifiedStudioEngine.getActiveProject();
+    const resolvedTargetId =
+      taskPackage.projectId || (preservedActive ? preservedActive.id : null);
+
+    const routedPackage: StructuredTaskPackage =
+      resolvedTargetId && !taskPackage.projectId && preservedActive
+        ? {
+            ...taskPackage,
+            projectId: preservedActive.id,
+            projectName: preservedActive.name,
+            projectVersion: preservedActive.version,
+            projectResolution: 'resolved',
+          }
+        : taskPackage;
+
+    if (routedPackage.projectResolution !== 'new_app_required' && resolvedTargetId) {
+      UnifiedStudioEngine.setActiveProjectId(resolvedTargetId);
+      UnifiedStudioEngine.updateProject(resolvedTargetId, (cur) => ({
         ...cur,
         currentTask: {
-          taskId: taskPackage.taskId,
-          title: taskPackage.taskTitle,
-          executionMode: taskPackage.executionMode,
-          objective: taskPackage.objective,
+          taskId: routedPackage.taskId,
+          title: routedPackage.taskTitle,
+          executionMode: routedPackage.executionMode,
+          objective: routedPackage.objective,
           status: 'staged',
           updatedAt: Date.now(),
         },
-        pendingWork: Array.from(new Set([taskPackage.taskTitle, ...(cur.pendingWork || [])])).slice(0, 15),
+        pendingWork: Array.from(new Set([routedPackage.taskTitle, ...(cur.pendingWork || [])])).slice(0, 15),
       }));
     } else {
       UnifiedStudioEngine.setActiveProjectId(null);
@@ -1144,11 +1360,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       sourceChatId: sourceId,
       sourceChatTitle: sourceTitle,
       sourceMessageId,
-      taskPackage,
+      taskPackage: routedPackage,
     });
     setRouterNotice(
       pushed.deduplicated
-        ? `Continued existing task "${pushed.task.title}" (${pushed.task.lifecycleStage}).`
+        ? `Continued task "${pushed.task.title}" (${pushed.task.lifecycleStage}).`
         : `Sent "${pushed.task.title}" to Development Environment (${pushed.task.lifecycleStage}).`
     );
     convStore.selectConversation(DEV_ENVIRONMENT_CONV_ID);
@@ -1160,6 +1376,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     language?: string;
     sourceMessageId?: string;
   }) => {
+    const langLower = (payload.language || '').toLowerCase();
+    const statusKind: 'cmd' | 'code' =
+      langLower === 'cmd' || langLower === 'm2cmd' || langLower === 'command' ? 'cmd' : 'code';
+    CmdActionStatusStore.markSentToDev(statusKind, payload.content, {
+      title: payload.title,
+      chatId: activeConv.id,
+    });
     const taskPackage = M2ChatTaskExtractionEngine.extractTaskPackage({
       messages,
       focusedContent: payload.content,
@@ -1223,10 +1446,59 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     );
   }
 
+  const hasActiveStream = messages.some(
+    (m) => Boolean(m.metadata?.streaming) || Boolean(m.metadata?.isThinking)
+  );
+  const isSearchingAtmosphere = isProcessing || hasActiveStream;
+  const activeResearchLabel =
+    pipelineProgress?.stageDescription ||
+    (thinkHarder || activePlugins.includes('reasoning_engine')
+      ? 'Deep Reasoning Engine researching...'
+      : 'Searching & researching...');
+
   return (
-    <div className="m2-chat-root flex flex-col flex-1 h-full min-h-0 w-full bg-white dark:bg-[#212121] overflow-hidden transition-colors relative">
+    <div
+      data-searching={isSearchingAtmosphere ? 'true' : 'false'}
+      className="m2-chat-root flex flex-col flex-1 h-full min-h-0 w-full bg-white dark:bg-[#212121] overflow-hidden transition-colors relative"
+    >
+      {/* Gemini-Inspired Ambient Color-Shifting Chart Backdrop while Searching / Researching */}
+      <div
+        aria-hidden="true"
+        className={`m2-gemini-search-aura ${isSearchingAtmosphere ? 'm2-gemini-search-aura--active' : ''}`}
+      >
+        <div className="m2-gemini-aura-lobe m2-gemini-aura-lobe--sapphire" />
+        <div className="m2-gemini-aura-lobe m2-gemini-aura-lobe--violet" />
+        <div className="m2-gemini-aura-lobe m2-gemini-aura-lobe--aqua-rose" />
+      </div>
+
+      {/* Live Full-Screen Perimeter Frame & Dual Sweeping Beams while Waiting for Result */}
+      <div
+        aria-hidden="true"
+        className={`m2-live-wait-frame ${isSearchingAtmosphere ? 'm2-live-wait-frame--active' : ''}`}
+      />
+      <div
+        aria-hidden="true"
+        className={`m2-gemini-scan-beam ${isSearchingAtmosphere ? 'm2-gemini-scan-beam--active' : ''}`}
+      >
+        <div className="m2-gemini-scan-beam-bar" />
+      </div>
+      <div
+        aria-hidden="true"
+        className={`m2-gemini-scan-beam m2-gemini-scan-beam--bottom ${
+          isSearchingAtmosphere ? 'm2-gemini-scan-beam--active' : ''
+        }`}
+      >
+        <div className="m2-gemini-scan-beam-bar" />
+      </div>
+
+      {isSearchingAtmosphere && (
+        <span role="status" aria-live="polite" className="sr-only">
+          {activeResearchLabel}
+        </span>
+      )}
+
       {/* Message Stream Wrapper (anchors bottom-right scroll-to-bottom button cleanly above composer) */}
-      <div className="relative flex-1 min-h-0 flex flex-col">
+      <div className="relative z-10 flex-1 min-h-0 flex flex-col">
         <div
           ref={messageStreamRef}
           onScroll={updateScrollState}
@@ -1274,7 +1546,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   key={idx}
                   type="button"
                   onClick={() => sendPrompt(item.prompt)}
-                  className="p-3.5 text-left rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-[#2a2a2a] hover:bg-stone-100 dark:hover:bg-[#323232] transition cursor-pointer"
+                  className="m2-suggestion-card p-3.5 text-left rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/70 dark:bg-[#2a2a2a] hover:bg-stone-100 dark:hover:bg-[#323232] transition cursor-pointer"
                 >
                   <span className="font-medium block text-stone-900 dark:text-stone-100 text-sm">
                     {item.title}
@@ -1306,7 +1578,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </button>
 
             {/* Subtle Account / Guest Session Link Bar */}
-            <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-stone-700 dark:text-stone-300 bg-stone-200/90 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 px-3.5 py-1.5 rounded-full mx-auto">
+            <div className="m2-guest-session-pill inline-flex flex-wrap items-center justify-center gap-2 text-xs text-stone-700 dark:text-stone-300 bg-stone-200/90 dark:bg-[#111111] border border-stone-300 dark:border-stone-800 px-3.5 py-1.5 rounded-full mx-auto">
               <span className="inline-flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5 text-stone-600 dark:text-stone-400" />
                 <span>{userProfile.provider === 'email' ? `Synced as ${userProfile.email}` : 'Free Guest Session'}</span>
@@ -1346,7 +1618,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             >
               {!isUser && (
                 <div className="shrink-0 mt-1">
-                  <M2BrandEmblem size="sm" />
+                  <M2BrandEmblem
+                    size="sm"
+                    animate={isStreaming || Boolean(msg.metadata?.isThinking)}
+                  />
                 </div>
               )}
 
@@ -1478,6 +1753,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     content={msg.content}
                     thinkingContent={msg.metadata?.thinkingContent}
                     sources={msg.metadata?.sources}
+                    toolSteps={msg.metadata?.toolSteps}
+                    reasoningProfile={msg.metadata?.reasoningProfile}
                     isThinking={msg.metadata?.isThinking}
                     isUser={isUser}
                     isStreaming={isStreaming}
@@ -1526,15 +1803,16 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           );
         })}
 
-        {/* Waiting / Thinking Indicator before first streamed token arrives */}
+        {/* Visual waiting pulse before first streamed token arrives (text hidden cleanly) */}
         {isProcessing && !messages.some((m) => m.metadata?.streaming === true) && (
           <div className="flex items-center gap-3 max-w-3xl mx-auto w-full">
             <div className="shrink-0">
               <M2BrandEmblem size="sm" animate />
             </div>
-            <div className="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
-              <span className="w-2.5 h-2.5 rounded-full bg-stone-400 dark:bg-stone-500 animate-pulse" />
-              <span>{pipelineProgress?.stageDescription || 'Thinking...'}</span>
+            <div className="flex items-center gap-1.5 py-1" aria-hidden="true">
+              <span className="w-2 h-2 rounded-full bg-sky-500/75 dark:bg-sky-400/80 animate-bounce [animation-delay:-0.24s]" />
+              <span className="w-2 h-2 rounded-full bg-indigo-500/75 dark:bg-indigo-400/80 animate-bounce [animation-delay:-0.12s]" />
+              <span className="w-2 h-2 rounded-full bg-rose-500/75 dark:bg-rose-400/80 animate-bounce" />
             </div>
           </div>
         )}
@@ -1569,8 +1847,21 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         </div>
       )}
 
-      {/* Full-Width Edge-to-Edge Composer Matching Header Width */}
-      <div className="m2-composer-wrap w-full border-t-[2.5px] border-black px-1.5 sm:px-3 md:px-4 pb-2.5 sm:pb-4 pt-1.5 bg-white dark:bg-[#212121] shrink-0">
+      {/* Bottom Chat Composer (compacts after send to maximize reading space, expands on tap) */}
+      {(() => {
+        const showCompactComposer = effectiveComposerCompact;
+        const expandComposerAndFocus = () => {
+          setIsComposerCompact(false);
+          setTimeout(() => textareaRef.current?.focus(), 20);
+        };
+        return (
+      <div
+        className={`m2-composer-wrap relative z-10 w-full border-t-[2.5px] border-black transition-all duration-200 bg-white/90 dark:bg-[#212121]/90 backdrop-blur-xs shrink-0 ${
+          showCompactComposer
+            ? 'px-2 py-1.5'
+            : 'px-1.5 sm:px-3 md:px-4 pb-2.5 sm:pb-4 pt-1.5'
+        } ${isSearchingAtmosphere ? 'm2-composer-wrap--searching' : ''}`}
+      >
         <div className="w-full space-y-2">
           {routerNotice && (
             <div className="flex items-center justify-between gap-2 text-xs bg-[#e8eff8] dark:bg-[#192334] border border-[#bfd0e6] dark:border-[#2e3e57] rounded-xl px-3 py-2 text-stone-900 dark:text-stone-100 font-medium">
@@ -1638,7 +1929,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
           {/* Pasted Long Note Quick Actions (Search, Open in Notes, Save — zero silent truncation) */}
           {(pastedNoteInfo || pastedNoteFeedback) && input.trim().length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-stone-200/90 dark:bg-[#191919] border border-stone-300 dark:border-stone-700 rounded-xl px-3 py-2 text-stone-800 dark:text-stone-200">
+            <div className="m2-skin-card flex flex-wrap items-center justify-between gap-2 text-xs bg-stone-200/90 dark:bg-[#191919] border border-stone-300 dark:border-stone-700 rounded-xl px-3 py-2 text-stone-800 dark:text-stone-200">
               <div className="flex items-center gap-2 min-w-0">
                 {pastedNoteInfo?.exceedsLimit ? (
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -1696,13 +1987,106 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </div>
           )}
 
+          {/* Waiting Queue (Gemini-style follow-up prompts waiting for active reply to finish) */}
+          {(() => {
+            const convQueue = queuedPrompts.filter((q) => q.conversationId === activeConv.id);
+            if (convQueue.length === 0) return null;
+            return (
+              <div
+                id="chat-waiting-queue"
+                aria-label="Waiting queue"
+                className="m2-skin-card rounded-xl border border-[#bfd0e6] dark:border-[#2a384d] bg-white/85 dark:bg-[#141a24] px-3 py-2 space-y-1.5 shadow-xs"
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center gap-1.5 font-semibold text-stone-800 dark:text-stone-200">
+                    <Clock className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                    <span>
+                      Waiting queue ({convQueue.length})
+                      {isQueuePaused && !isProcessing ? ' · Paused' : ''}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isQueuePaused && !isProcessing && (
+                      <button
+                        type="button"
+                        onClick={handleResumeQueue}
+                        className="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+                      >
+                        <Play className="w-2.5 h-2.5 fill-current" />
+                        <span>Resume</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleClearQueue}
+                      className="text-stone-500 hover:text-rose-600 dark:text-stone-400 dark:hover:text-rose-400 font-medium cursor-pointer transition"
+                    >
+                      Clear all
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1 max-h-32 overflow-y-auto m2-scroll-clean">
+                  {convQueue.map((item, idx) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-[#eef3fa] dark:bg-[#1b2433] border border-[#d6e1f0] dark:border-[#2a384d] px-2.5 py-1.5 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[10px] font-mono font-bold text-sky-700 dark:text-sky-300 shrink-0">
+                          #{idx + 1}
+                        </span>
+                        <span className="truncate text-stone-900 dark:text-stone-100">
+                          {item.text.trim() || `${item.attachments.length} attachment(s)`}
+                        </span>
+                        {item.text.trim() && item.attachments.length > 0 && (
+                          <span className="text-[10px] text-stone-500 dark:text-stone-400 shrink-0">
+                            +{item.attachments.length} file
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleEditQueuedPrompt(item.id)}
+                          title="Edit in message box"
+                          aria-label="Edit queued prompt"
+                          className="p-1 rounded hover:bg-stone-200 dark:hover:bg-[#2a384d] text-stone-600 dark:text-stone-300 cursor-pointer transition"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSendQueuedNow(item.id)}
+                          title="Send now (stops current reply)"
+                          aria-label="Send queued prompt now"
+                          className="p-1 rounded hover:bg-sky-100 dark:hover:bg-sky-900/40 text-sky-700 dark:text-sky-300 cursor-pointer transition"
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveQueuedPrompt(item.id)}
+                          title="Remove from queue"
+                          aria-label="Remove queued prompt"
+                          className="p-1 rounded hover:bg-rose-100 dark:hover:bg-rose-900/40 text-stone-500 hover:text-rose-600 dark:text-stone-400 dark:hover:text-rose-400 cursor-pointer transition"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Staged Attachments Preview */}
           {stagedAttachments.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 px-1">
               {stagedAttachments.map((att, attIdx) => (
                 <div
                   key={`${att.id || 'staged'}-${attIdx}`}
-                  className="inline-flex items-center space-x-2 bg-stone-200/90 dark:bg-[#191919] border border-stone-300 dark:border-stone-700 px-2.5 py-1.5 rounded-xl text-xs text-stone-900 dark:text-stone-100"
+                  className="m2-skin-card inline-flex items-center space-x-2 bg-stone-200/90 dark:bg-[#191919] border border-stone-300 dark:border-stone-700 px-2.5 py-1.5 rounded-xl text-xs text-stone-900 dark:text-stone-100"
                 >
                   {att.modality === 'image' && att.rawBase64 ? (
                     <img
@@ -1739,10 +2123,22 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </div>
           )}
 
-          <form
-            onSubmit={handleSend}
-            className="m2-composer-surface w-full rounded-2xl sm:rounded-3xl border border-[#bfd0e6] dark:border-[#2a384d] bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] px-3 py-2 shadow-sm focus-within:border-[#7ca2d6] dark:focus-within:border-[#4b6b94] transition-colors relative"
-          >
+          <div className={`relative ${showCompactComposer ? 'flex justify-center' : ''}`}>
+            <div
+              aria-hidden="true"
+              className={`m2-composer-color-shadow ${
+                showCompactComposer && !isSearchingAtmosphere ? 'hidden' : ''
+              } ${isSearchingAtmosphere ? 'm2-composer-color-shadow--active' : ''}`}
+            />
+            <form
+              onSubmit={handleSend}
+              data-composer-mode={showCompactComposer ? 'compact' : 'expanded'}
+              className={`m2-composer-surface relative z-10 border border-[#bfd0e6] dark:border-[#2a384d] bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] focus-within:border-[#7ca2d6] dark:focus-within:border-[#4b6b94] transition-all duration-200 ${
+                showCompactComposer
+                  ? 'w-fit min-w-[260px] max-w-[92vw] sm:max-w-[360px] rounded-full px-2 py-1.5 shadow-sm'
+                  : 'w-full rounded-2xl sm:rounded-3xl px-3 py-2'
+              } ${isSearchingAtmosphere ? 'm2-composer-searching' : ''}`}
+            >
             {/* Camera, Photos, and Broad File + Multi-Language Source Code Inputs */}
             <input
               ref={cameraInputRef}
@@ -1774,8 +2170,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
             {/* Active Chat Name inside Typing Box */}
             <div
-              onClick={() => textareaRef.current?.focus()}
-              className="flex items-center gap-1.5 px-2 pt-0.5 pb-1 mb-0.5 border-b border-[#c2d1e5]/80 dark:border-[#2a384d]/80 min-w-0 select-none cursor-text text-xs font-extrabold tracking-tight text-stone-950 dark:text-white leading-tight"
+              onClick={expandComposerAndFocus}
+              className={`${
+                showCompactComposer ? 'hidden' : 'flex'
+              } items-center gap-1.5 px-2 pt-0.5 pb-1 mb-0.5 border-b border-[#c2d1e5]/80 dark:border-[#2a384d]/80 min-w-0 select-none cursor-text text-xs font-extrabold tracking-tight text-stone-950 dark:text-white leading-tight`}
               title={`Active chat: ${activeConv.title}`}
             >
               <MessageSquare className="w-3.5 h-3.5 shrink-0 text-sky-700 dark:text-sky-400" />
@@ -1789,9 +2187,15 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               id="input-chat-prompt"
               rows={1}
               value={input}
+              onFocus={() => {
+                if (isComposerCompact) setIsComposerCompact(false);
+              }}
               onChange={(e) => {
                 const val = e.target.value;
                 setInput(val);
+                if (val.length > 0 && isComposerCompact) {
+                  setIsComposerCompact(false);
+                }
                 if (!val.trim()) {
                   setPastedNoteInfo(null);
                   setPastedNoteFeedback(null);
@@ -1812,10 +2216,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   : 'Message M2 Intelligence AI...'
               }
               disabled={isTranscribing}
-              className="w-full bg-transparent px-2 py-1.5 text-[15px] font-semibold text-stone-950 dark:text-white placeholder:font-extrabold placeholder:tracking-tight placeholder:text-stone-950/85 dark:placeholder:text-white/85 focus:outline-hidden resize-none max-h-[180px] leading-relaxed select-text"
+              className={`${
+                showCompactComposer ? 'hidden' : 'block'
+              } w-full bg-transparent px-2 py-1.5 text-[15px] font-semibold text-stone-950 dark:text-white placeholder:font-extrabold placeholder:tracking-tight placeholder:text-stone-950/85 dark:placeholder:text-white/85 focus:outline-hidden resize-none max-h-[180px] leading-relaxed select-text`}
             />
 
-            <div className="flex items-center justify-between pt-1">
+            <div className={`flex items-center justify-between ${showCompactComposer ? 'gap-2 pt-0' : 'pt-1'}`}>
               <div ref={attachMenuRef} className="relative flex items-center gap-1.5 min-w-0">
                 {/* ChatGPT-Style "+" Attachment & Tools Menu Button */}
                 <button
@@ -1845,7 +2251,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   />
                 </button>
 
-                {/* Embedded Development Environment Trigger */}
+                {/* Embedded Development Environment Trigger (hidden while composer is compacted) */}
+                {!showCompactComposer && (
                 <button
                   type="button"
                   id="btn-composer-app-builder"
@@ -1856,9 +2263,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   <Hammer className="w-3.5 h-3.5 shrink-0" />
                   <span>Dev Env</span>
                 </button>
+                )}
 
                 {/* Active Think Harder Pill */}
-                {thinkHarder && (
+                {!showCompactComposer && thinkHarder && (
                   <button
                     type="button"
                     onClick={() => setThinkHarder(false)}
@@ -1876,7 +2284,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   <div
                     role="menu"
                     aria-label="Attachment and capability options"
-                    className="absolute bottom-full left-0 mb-3 w-64 rounded-2xl border border-stone-300 dark:border-stone-700/80 bg-stone-200/95 dark:bg-[#1b1b1b] backdrop-blur-md shadow-2xl p-1.5 z-40 text-stone-900 dark:text-stone-100"
+                    className="m2-attach-popover absolute bottom-full left-0 mb-3 w-64 rounded-2xl border border-stone-300 dark:border-stone-700/80 bg-stone-200/95 dark:bg-[#1b1b1b] backdrop-blur-md shadow-2xl p-1.5 z-40 text-stone-900 dark:text-stone-100"
                   >
                     {attachMenuView === 'main' ? (
                       <div className="space-y-0.5">
@@ -2115,13 +2523,32 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              {/* Compact Center Brand Trigger: tap to expand composer back to full width */}
+              {showCompactComposer && (
+                <button
+                  type="button"
+                  id="btn-expand-composer"
+                  onClick={expandComposerAndFocus}
+                  className="flex-1 min-w-0 px-2 py-1 text-center text-[13px] font-extrabold tracking-tight text-stone-950 dark:text-white truncate cursor-text hover:opacity-80 transition"
+                  title="Tap to expand typing box"
+                  aria-label="Tap to type in M2 Intelligence AI"
+                >
+                  M2 Intelligence AI
+                </button>
+              )}
+
+              <div className="flex items-center gap-1.5 shrink-0">
                 {/* Dictate Voice Button */}
                 <button
                   type="button"
-                  onClick={handleToggleVoiceRecord}
+                  onClick={() => {
+                    if (showCompactComposer) setIsComposerCompact(false);
+                    void handleToggleVoiceRecord();
+                  }}
                   disabled={isProcessing || isTranscribing}
-                  className={`p-2 min-w-[40px] min-h-[40px] rounded-full transition cursor-pointer inline-flex items-center justify-center ${
+                  className={`${
+                    showCompactComposer ? 'w-9 h-9' : 'p-2 min-w-[40px] min-h-[40px]'
+                  } rounded-full transition cursor-pointer inline-flex items-center justify-center shrink-0 ${
                     isRecording
                       ? 'bg-rose-600 text-white animate-pulse'
                       : isTranscribing
@@ -2141,22 +2568,53 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 </button>
 
                 {/* ChatGPT-style Live Voice Mode OR Send / Stop */}
-                {isProcessing ? (
+                {showCompactComposer ? (
                   <button
                     type="button"
-                    onClick={handleCancelProcessing}
-                    className="w-10 h-10 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:opacity-85 transition cursor-pointer inline-flex items-center justify-center"
-                    title="Stop generating"
-                    aria-label="Stop generating"
+                    id="btn-compact-voice-mode"
+                    onClick={() => {
+                      if (onOpenVoiceMode) onOpenVoiceMode();
+                      else setLocalVoiceModeOpen(true);
+                    }}
+                    className="m2-skin-primary-btn w-9 h-9 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:opacity-85 transition cursor-pointer inline-flex items-center justify-center shrink-0"
+                    title="Use Voice Mode"
+                    aria-label="Open Voice Mode"
                   >
-                    <Square className="w-3.5 h-3.5 fill-current" />
+                    <AudioLines className="w-4 h-4" />
                   </button>
+                ) : isProcessing ? (
+                  <div className="flex items-center gap-1.5">
+                    {(input.trim().length > 0 || stagedAttachments.length > 0) && (
+                      <button
+                        id="btn-queue-chat"
+                        type="submit"
+                        disabled={isTranscribing}
+                        className="w-10 h-10 rounded-full bg-sky-600 hover:bg-sky-700 text-white disabled:opacity-40 transition cursor-pointer inline-flex items-center justify-center relative"
+                        title="Add to waiting queue"
+                        aria-label="Add to waiting queue"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                        <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-stone-950 dark:bg-white text-white dark:text-stone-950 text-[8px] font-bold flex items-center justify-center border border-white dark:border-stone-900">
+                          +
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleCancelProcessing}
+                      className="m2-skin-primary-btn w-10 h-10 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:opacity-85 transition cursor-pointer inline-flex items-center justify-center"
+                      title="Stop generating"
+                      aria-label="Stop generating"
+                    >
+                      <Square className="w-3.5 h-3.5 fill-current" />
+                    </button>
+                  </div>
                 ) : input.trim().length > 0 || stagedAttachments.length > 0 ? (
                   <button
                     id="btn-submit-chat"
                     type="submit"
                     disabled={isTranscribing}
-                    className="w-10 h-10 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:opacity-85 disabled:opacity-40 transition cursor-pointer inline-flex items-center justify-center"
+                    className="m2-skin-primary-btn w-10 h-10 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:opacity-85 disabled:opacity-40 transition cursor-pointer inline-flex items-center justify-center"
                     title="Send message"
                     aria-label="Send message"
                   >
@@ -2169,7 +2627,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                       if (onOpenVoiceMode) onOpenVoiceMode();
                       else setLocalVoiceModeOpen(true);
                     }}
-                    className="w-10 h-10 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:opacity-85 transition cursor-pointer inline-flex items-center justify-center"
+                    className="m2-skin-primary-btn w-10 h-10 rounded-full bg-stone-900 dark:bg-white text-white dark:text-stone-900 hover:opacity-85 transition cursor-pointer inline-flex items-center justify-center"
                     title="Use Voice Mode"
                     aria-label="Open Voice Mode"
                   >
@@ -2179,8 +2637,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               </div>
             </div>
           </form>
+          </div>
         </div>
       </div>
+        );
+      })()}
 
       {/* Navigation Drawer Sheet (if standalone without parent drawer) */}
       {!onOpenNav && (
@@ -2208,8 +2669,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       {/* Package Inspection Modal */}
       {selectedInspection && selectedInspection.packageInspection && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4 backdrop-blur-xs">
-          <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] flex flex-col overflow-hidden text-stone-900 dark:text-stone-100">
-            <div className="px-5 py-4 border-b border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
+          <div className="m2-skin-modal bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] flex flex-col overflow-hidden text-stone-900 dark:text-stone-100">
+            <div className="m2-skin-modal-bar px-5 py-4 border-b border-stone-300 dark:border-stone-800 flex items-center justify-between bg-stone-300/75 dark:bg-[#111111]">
               <div className="flex items-center space-x-2">
                 <FileArchive className="w-4 h-4 text-amber-600 dark:text-amber-500" />
                 <span className="font-semibold text-sm text-stone-900 dark:text-stone-100">
@@ -2227,19 +2688,19 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
             <div className="p-5 overflow-y-auto space-y-4 text-xs text-stone-800 dark:text-stone-300">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
+                <div className="m2-skin-card bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
                   <span className="text-[10px] text-stone-600 dark:text-stone-400 block uppercase">Platform</span>
                   <span className="font-semibold">{selectedInspection.packageInspection.detectedPlatform}</span>
                 </div>
-                <div className="bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
+                <div className="m2-skin-card bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
                   <span className="text-[10px] text-stone-600 dark:text-stone-400 block uppercase">Framework</span>
                   <span className="font-semibold">{selectedInspection.packageInspection.detectedFramework || 'Standard'}</span>
                 </div>
-                <div className="bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
+                <div className="m2-skin-card bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
                   <span className="text-[10px] text-stone-600 dark:text-stone-400 block uppercase">Total Files</span>
                   <span className="font-semibold">{selectedInspection.packageInspection.totalFiles}</span>
                 </div>
-                <div className="bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
+                <div className="m2-skin-card bg-stone-300/65 dark:bg-[#181818] p-2.5 rounded-xl border border-stone-400/60 dark:border-stone-700/80">
                   <span className="text-[10px] text-stone-600 dark:text-stone-400 block uppercase">Security</span>
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400">Non-Executing</span>
                 </div>
@@ -2262,11 +2723,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex justify-end">
+            <div className="m2-skin-modal-bar px-5 py-3 border-t border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex justify-end">
               <button
                 type="button"
                 onClick={() => BackNavigationManager.getInstance().requestBack('modal:package_inspection')}
-                className="px-4 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-xl text-xs font-semibold cursor-pointer"
+                className="m2-skin-primary-btn px-4 py-2 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 rounded-xl text-xs font-semibold cursor-pointer"
               >
                 Close Inspection
               </button>

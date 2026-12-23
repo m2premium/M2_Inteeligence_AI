@@ -10,14 +10,13 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
-import { createChildTrackingRouter } from './server/childTrackingApi.js';
-import { createAuthRouter, requireAuthenticatedUser } from './server/authSystem.js';
-import { createMasterAuthRouter } from './server/masterAuth.js';
+import { createChildTrackingRouter } from './server/childTrackingApi.ts';
+import { createAuthRouter, requireAuthenticatedUser, type AuthenticatedRequest } from './server/authSystem.ts';
+import { createMasterAuthRouter } from './server/masterAuth.ts';
 import {
   buildContextualIntelligenceAddon,
   canUseNativeGoogleSearch,
@@ -32,17 +31,46 @@ import {
   shouldEnableWebGrounding,
   startBackgroundSchedulers,
   type GroundingSource,
-} from './server/continuousIntelligence.js';
-import { createAcademyRouter } from './server/academy/knowledgeGovernance.js';
-import { createProvidersRouter } from './server/hybridProviders.js';
-import { createSecurityGovernanceRouter, recordCyberThreatEvent, scanPayloadForCyberThreats } from './server/securityGovernance.js';
-import { createGlobalKnowledgeRouter } from './server/globalKnowledgeApi.js';
-import { createSupportDeskRouter } from './server/supportDesk.js';
-import { createAppBuilderRouter } from './server/appBuilderApi.js';
-import { HumanityConstitutionEngine } from './src/core/security/HumanityConstitutionEngine.js';
+} from './server/continuousIntelligence.ts';
+import { createAcademyRouter } from './server/academy/knowledgeGovernance.ts';
+import { createProvidersRouter } from './server/hybridProviders.ts';
+import { createSecurityGovernanceRouter, recordCyberThreatEvent, scanPayloadForCyberThreats } from './server/securityGovernance.ts';
+import { createGlobalKnowledgeRouter } from './server/globalKnowledgeApi.ts';
+import { createSupportDeskRouter } from './server/supportDesk.ts';
+import { createAppBuilderRouter } from './server/appBuilderApi.ts';
+import { createHotelPaymentsRouter } from './server/hotelPaymentsApi.ts';
+import { createHotelNotificationsRouter } from './server/hotelNotificationsApi.ts';
+import { createAppUpdateRouter } from './server/appUpdateApi.ts';
+import { HumanityConstitutionEngine } from './src/core/security/HumanityConstitutionEngine.ts';
+import {
+  buildReasoningEngineInstruction,
+  executeRegisteredTool,
+  getAgentToolCatalog,
+  resolveReasoningEngineProfile,
+  runAgenticToolLoop,
+  shouldRunAgenticToolLoop,
+  type AgentToolStepTrace,
+  type CallerRole,
+} from './server/agenticToolFramework.ts';
+
+function resolveServerPort(): number {
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--port' && argv[i + 1]) {
+      const parsed = Number(argv[i + 1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    } else if (arg.startsWith('--port=')) {
+      const parsed = Number(arg.slice('--port='.length));
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+  }
+  const envPort = Number(process.env.PORT);
+  return Number.isFinite(envPort) && envPort > 0 ? envPort : 3000;
+}
 
 const app = express();
-const PORT = 3000;
+const PORT = resolveServerPort();
 const SYNC_DIR = path.resolve(process.cwd(), 'data/cloud_sync');
 
 // Shared server-side Gemini client for frontier AI generation
@@ -161,7 +189,13 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api', (req, res, next) => {
-  if (req.path === '/health' || req.path === '/auth' || req.path.startsWith('/auth/')) {
+  if (
+    req.path === '/health' ||
+    req.path === '/auth' ||
+    req.path.startsWith('/auth/') ||
+    (req.method === 'GET' &&
+      (req.path === '/app/update-manifest' || req.path === '/app/platform-status'))
+  ) {
     return next();
   }
   return requireAuthenticatedUser(req, res, next);
@@ -511,6 +545,9 @@ app.use('/api/knowledge', createGlobalKnowledgeRouter());
 app.use('/api/providers', createProvidersRouter(getGeminiClient));
 app.use('/api/support', createSupportDeskRouter(getGeminiClient));
 app.use('/api/builder', createAppBuilderRouter(getGeminiClient));
+app.use('/api/hotel/payments', createHotelPaymentsRouter());
+app.use('/api/hotel/notifications', createHotelNotificationsRouter());
+app.use('/api/app', createAppUpdateRouter());
 app.use('/api', createSecurityGovernanceRouter());
 
 app.all('/api/research/query', async (req, res) => {
@@ -551,7 +588,22 @@ app.all('/api/research/query', async (req, res) => {
 
 const PRIMARY_AI_MODEL = 'gemini-3.1-flash-lite';
 const FALLBACK_AI_MODEL = 'gemini-4-hydrogen';
-const AI_REQUEST_TIMEOUT_MS = 90000;
+const AI_REQUEST_TIMEOUT_MS = 45000;
+
+function sanitizeSharedChatMemoryAddon(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().slice(0, 4200);
+  if (!trimmed) return '';
+  return (
+    '\n\nUNIFIED ACCOUNT SHARED MEMORY (NON-DELETED CHATS ONLY):\n' +
+    trimmed +
+    '\n\nSHARED MEMORY RULES:\n' +
+    '- All non-deleted chats for this signed-in account belong to ONE shared memory; chats differ only by name.\n' +
+    '- If the user mentions another chat title/heading or asks to summarize or continue prior work from Chart A in Chart B, give a clear concise summary from the memory above and continue right where it stopped.\n' +
+    '- NEVER repeat or duplicate modules, commands, or work already completed in another saved chat unless the user explicitly asks to redo it.\n' +
+    '- NEVER invent facts about chats not listed above, and never mention deleted chats.'
+  );
+}
 
 const TRANSCRIBE_MODEL = 'gemini-3.5-transcribe';
 const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
@@ -895,14 +947,11 @@ CORE INTELLIGENCE FOUNDATIONS:
 8. Structured CMD Instruction Mode (Only When Explicitly Requested in the Current Turn):
    - ONLY activate this structured CMD format when the user's CURRENT message explicitly asks you to write, draft, generate, or open a "CMD instruction", "CMD prompt", "command instruction", "rubuta cmd", or M2 engineering command (in English, Hausa, or any language).
    - Once you deliver that CMD instruction, DO NOT stay in CMD mode on subsequent turns! Whenever the user moves on to a normal question, greeting, explanation, or follow-up chat—or asks to return to normal chat—reply immediately in normal conversational prose without \`\`\`cmd blocks.
-   - When CMD instruction mode IS requested, put the entire CMD instruction inside a single \`\`\`cmd ... \`\`\` fenced block so it renders in M2 Intelligence AI's dedicated CMD Instruction card visually separated from normal chat, strictly following this 6-part structure inside \`\`\`cmd ... \`\`\`:
+   - When CMD instruction mode IS requested, put ONLY the exact, pure actionable CMD instruction itself inside a single \`\`\`cmd ... \`\`\` fenced block (the block used for **Copy** and **Send to Dev Env**).
+   - Inside \`\`\`cmd ... \`\`\`, include strictly what belongs to the instruction:
      1) **Bold Heading & Name** on the very first line (e.g., \`**M2-CMD-<DESCRIPTIVE-FEATURE-NAME>-001**\`).
-     2) **Version** directly beneath the heading (e.g., \`Version: v1.0.0\`).
-     3) **Summary**: A brief, clear overview of what the command will accomplish.
-     4) **Implementation Rule (Mandatory)**: Explicitly state: \`Do not create duplicate files, services, or functions. Inspect existing implementations first; if a function already exists, upgrade it in place or skip it.\`
-     5) **Function-by-Function Body**: Numbered sections (\`1.\`, \`2.\`, \`3.\`, ...) organized one-by-one by function/module, specifying exact behavior, rules, and constraints for each function.
-     6) **Read-Only Verification**: End the CMD instruction with a final \`Read-Only Verification\` section instructing a read-only check/audit tailored strictly to the specific functions and goals requested.
-   - Keep any brief greeting or intro outside the \`\`\`cmd block in the user's language (e.g., Hausa if requested in Hausa).`;
+     2) **Exact Implementation Steps** (numbered \`1.\`, \`2.\`, \`3.\`, ...) describing only the requested changes/behavior.
+   - CRITICAL: NEVER include greetings ("Ok Master..."), conversational remarks, disclaimers, unrelated commentary, follow-up suggestions, or extra explanations inside the \`\`\`cmd ... \`\`\` block—keep that copyable/pushable box 100% pure instruction only. Keep any brief greeting or reply strictly outside the \`\`\`cmd block.`;
 
 export function isExplicitCmdInstructionRequest(promptText: string): boolean {
   const lower = (promptText || '').toLowerCase().trim();
@@ -942,7 +991,8 @@ const CMD_MODE_TURN_ADDON = `
 
 CURRENT TURN MODE — CMD INSTRUCTION REQUESTED:
 - The user explicitly requested a CMD instruction in this turn.
-- Deliver the structured 6-part instruction inside a single \`\`\`cmd ... \`\`\` block (Bold Heading, Version, Summary, No-Duplicate Implementation Rule, Function-by-Function Body, Read-Only Verification), with brief friendly intro/outro outside in the user's language so the user knows they can continue normal chat right after.`;
+- Inside the \`\`\`cmd ... \`\`\` block (the exact area for Copy / Send to Dev Env), output STRICTLY ONLY the instruction itself (Heading + numbered actionable steps for the exact requested task).
+- Do NOT place greetings, commentary, unrelated notes, or extra conversational text inside the \`\`\`cmd ... \`\`\` block.`;
 
 const NORMAL_CHAT_TURN_ADDON = `
 
@@ -977,7 +1027,7 @@ LIVE STEP-BY-STEP THINKING FORMAT:
 
 export function isDownloadExportRequest(promptText: string): boolean {
   const lower = (promptText || '').toLowerCase();
-  return /\b(download(?:able)?|sauke|sauko|zazzage|nayi\s+download|pdf|excell?|xlsx|spreadsheet|export\s+(?:as|to|into)|link\s+(?:na|ta|din)?\s*download)\b/i.test(
+  return /\b(download(?:able)?|sauke|sauko|zazzage|nayi\s+download|yi\s+download|link\s+(?:na|ta|din)?\s*download|export\s+(?:as|to|into)|save\s+(?:as|to)|(?:as|in|to|into|format|file|bani|ban|send|give|create|make|generate)\s+(?:a\s+)?(?:pdf|excell?|xlsx|csv|spreadsheet))\b/i.test(
     lower
   );
 }
@@ -1156,6 +1206,209 @@ app.get('/api/ai/status', (_req, res) => {
 });
 
 /**
+ * Maps authenticated HTTP request user role to M2 Constitution CallerRole.
+ */
+function resolveCallerRoleFromRequest(req: express.Request): CallerRole {
+  const role = (req as AuthenticatedRequest).authUser?.role;
+  if (role === 'admin') return 'ADMIN';
+  if (role === 'developer' || role === 'operator') return 'OPERATOR';
+  return 'USER';
+}
+
+/**
+ * GET /api/agent/tools
+ * Returns canonical tool definitions, JSON schemas, risk levels, and constitution version.
+ */
+app.get('/api/agent/tools', (req, res) => {
+  const callerRole = resolveCallerRoleFromRequest(req);
+  const catalog = getAgentToolCatalog(callerRole);
+  return res.json({
+    success: true,
+    ...catalog,
+  });
+});
+
+/**
+ * POST /api/agent/execute-tool
+ * Executes a single registered tool with Humanity Constitution + threat-scan enforcement.
+ */
+app.post('/api/agent/execute-tool', async (req, res) => {
+  const { toolName, args, attachments, userEmail, isApprovalGranted } = req.body || {};
+  if (typeof toolName !== 'string' || !toolName.trim()) {
+    return res.status(400).json({
+      success: false,
+      code: 'INVALID_TOOL_REQUEST',
+      error: 'A valid toolName string is required.',
+    });
+  }
+
+  const authUser = (req as AuthenticatedRequest).authUser;
+  const callerRole = resolveCallerRoleFromRequest(req);
+  const effectiveApproval = Boolean(isApprovalGranted) && callerRole === 'ADMIN';
+
+  const outcome = await executeRegisteredTool({
+    toolName: toolName.trim(),
+    args: args && typeof args === 'object' && !Array.isArray(args) ? args : {},
+    callerRole,
+    userEmail: typeof userEmail === 'string' && userEmail.trim() ? userEmail : authUser?.email,
+    attachments: Array.isArray(attachments) ? attachments.slice(0, 12) : undefined,
+    isApprovalGranted: effectiveApproval,
+  });
+
+  return res.json({
+    success: outcome.ok,
+    stepTrace: outcome.stepTrace,
+    result: outcome.result,
+    sources: outcome.sources,
+    evaluation: outcome.evaluation,
+  });
+});
+
+/**
+ * POST /api/agent/run
+ * Dedicated autonomous multi-step Agentic Tool-Use + Deep Reasoning runner (SSE or JSON).
+ */
+app.post('/api/agent/run', async (req, res) => {
+  const {
+    prompt,
+    history,
+    systemInstruction,
+    attachments,
+    activePlugins,
+    allowedTools,
+    thinkHarder,
+    reasoningDepth,
+    enableWebGrounding,
+    maxSteps,
+    userEmail,
+    stream = false,
+  } = req.body || {};
+
+  const cleanPrompt = typeof prompt === 'string' ? prompt.trim() : '';
+  if (!cleanPrompt) {
+    return res.status(400).json({
+      success: false,
+      code: 'INVALID_REQUEST',
+      error: 'A non-empty prompt string is required.',
+    });
+  }
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(503).json({
+      success: false,
+      code: 'AI_NOT_CONFIGURED',
+      error: 'AI provider API key is not configured on the server.',
+    });
+  }
+
+  const authUser = (req as AuthenticatedRequest).authUser;
+  const callerRole = resolveCallerRoleFromRequest(req);
+  const effectiveEmail = typeof userEmail === 'string' && userEmail.trim() ? userEmail : authUser?.email;
+  const boundedAttachments = Array.isArray(attachments) ? attachments.slice(0, 12) : undefined;
+  const clientSystemAddon = sanitizeClientSystemNote(systemInstruction);
+  const constitution = HumanityConstitutionEngine.getInstance();
+  const baseSys = `${DEFAULT_SYSTEM_INSTRUCTION}${constitution.getReasoningSystemAddon()}${clientSystemAddon}`;
+  const controller = new AbortController();
+
+  if (stream) {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    res.on('close', () => controller.abort());
+
+    try {
+      const result = await runAgenticToolLoop({
+        ai,
+        model: canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL,
+        prompt: cleanPrompt,
+        history: Array.isArray(history) ? history : undefined,
+        systemInstruction: baseSys,
+        attachments: boundedAttachments,
+        activePlugins: Array.isArray(activePlugins) ? activePlugins : ['agentic_tools', 'reasoning_engine', 'web_search'],
+        allowedTools: Array.isArray(allowedTools) ? allowedTools : undefined,
+        enableWebGrounding: enableWebGrounding !== false,
+        thinkHarder: Boolean(thinkHarder ?? true),
+        reasoningDepth: typeof reasoningDepth === 'string' ? (reasoningDepth as any) : 'deep',
+        callerRole,
+        userEmail: effectiveEmail,
+        maxSteps: typeof maxSteps === 'number' ? maxSteps : undefined,
+        abortSignal: controller.signal,
+        onEvent: (evt) => {
+          if (res.writableEnded) return;
+          if (evt.type === 'status') {
+            res.write(`data: ${JSON.stringify({ status: evt.status, modelId: evt.modelId })}\n\n`);
+          } else if (evt.type === 'toolStep') {
+            res.write(`data: ${JSON.stringify({ toolStep: evt.stepTrace })}\n\n`);
+          } else if (evt.type === 'thought') {
+            res.write(`data: ${JSON.stringify({ thoughtChunk: evt.content, modelId: evt.modelId })}\n\n`);
+          } else if (evt.type === 'chunk') {
+            res.write(`data: ${JSON.stringify({ chunk: evt.content, modelId: evt.modelId })}\n\n`);
+          } else if (evt.type === 'sources') {
+            res.write(`data: ${JSON.stringify({ sources: evt.sources, modelId: evt.modelId })}\n\n`);
+          }
+        },
+      });
+
+      if (!res.writableEnded) {
+        res.write(
+          `data: ${JSON.stringify({
+            done: true,
+            modelId: result.modelId,
+            toolSteps: result.toolSteps,
+            reasoningProfile: result.reasoningProfile,
+            sources: result.sources,
+          })}\n\n`
+        );
+        return res.end();
+      }
+      return;
+    } catch (err: any) {
+      const classified = classifyGeminiError(err);
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify({ error: classified.message, code: classified.code })}\n\n`);
+        return res.end();
+      }
+      return;
+    }
+  }
+
+  try {
+    const result = await runAgenticToolLoop({
+      ai,
+      model: canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL,
+      prompt: cleanPrompt,
+      history: Array.isArray(history) ? history : undefined,
+      systemInstruction: baseSys,
+      attachments: boundedAttachments,
+      activePlugins: Array.isArray(activePlugins) ? activePlugins : ['agentic_tools', 'reasoning_engine', 'web_search'],
+      allowedTools: Array.isArray(allowedTools) ? allowedTools : undefined,
+      enableWebGrounding: enableWebGrounding !== false,
+      thinkHarder: Boolean(thinkHarder ?? true),
+      reasoningDepth: typeof reasoningDepth === 'string' ? (reasoningDepth as any) : 'deep',
+      callerRole,
+      userEmail: effectiveEmail,
+      maxSteps: typeof maxSteps === 'number' ? maxSteps : undefined,
+      abortSignal: controller.signal,
+    });
+    return res.json({
+      success: result.ok,
+      ...result,
+    });
+  } catch (err: any) {
+    const classified = classifyGeminiError(err);
+    return res.status(classified.status).json({
+      success: false,
+      code: classified.code,
+      error: classified.message,
+      retryable: classified.retryable,
+    });
+  }
+});
+
+/**
  * POST /api/ai/stream
  * Real-time SSE streaming proxy via Google Gemini (@google/genai).
  */
@@ -1163,6 +1416,7 @@ app.post('/api/ai/stream', async (req, res) => {
   const {
     prompt,
     history,
+    sharedChatMemory,
     systemInstruction,
     attachments,
     voiceMode,
@@ -1172,6 +1426,7 @@ app.post('/api/ai/stream', async (req, res) => {
     reasoningDepth,
     enableWebGrounding,
     enableAdaptiveLearning,
+    enableAgenticTools,
     userEmail,
     assistantGender,
     explanationLevel,
@@ -1263,9 +1518,19 @@ app.post('/api/ai/stream', async (req, res) => {
     explanationLevel: validLevel,
     researchMode: validMode,
   });
-  const isThinkHarder = Boolean(thinkHarder);
+  const isThinkHarder =
+    Boolean(thinkHarder) ||
+    pluginList.includes('reasoning_engine') ||
+    modelTier === 'deep_reasoning' ||
+    reasoningDepth === 'comprehensive';
+  const reasoningProfile = resolveReasoningEngineProfile({
+    thinkHarder: isThinkHarder,
+    reasoningDepth: typeof reasoningDepth === 'string' ? reasoningDepth : undefined,
+    activePlugins: pluginList,
+    modelId: isThinkHarder && canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL,
+  });
   const depthAddon = isThinkHarder
-    ? '\n\nTHINK HARDER MODE ACTIVE: Perform deep, deliberate, multi-step analysis. Verify logic, edge cases, factual accuracy, code correctness, and language fluency carefully inside <thought>...</thought> before delivering a thorough, authoritative final answer.'
+    ? buildReasoningEngineInstruction(true)
     : reasoningDepth === 'concise'
     ? '\n\nRESPONSE DEPTH: Keep the answer crisp, focused, and concise.'
     : reasoningDepth === 'comprehensive'
@@ -1297,14 +1562,23 @@ app.post('/api/ai/stream', async (req, res) => {
     : '';
   const attachmentAddon = hasAttachments ? ATTACHMENT_ANALYSIS_ADDON : '';
   const downloadExportAddon = !voiceMode && isDownloadExportRequest(cleanPrompt) ? DOWNLOAD_EXPORT_ADDON : '';
+  const sharedMemoryAddon = sanitizeSharedChatMemoryAddon(sharedChatMemory);
   const sysInst = voiceMode
-    ? `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${attachmentAddon}${VOICE_MODE_ADDON}`
-    : `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}${pluginAddon}${STREAMING_THOUGHT_ADDON}`;
+    ? `${baseSys}${personaAddon}${securityShieldAddon}${sharedMemoryAddon}${contextAddon}${attachmentAddon}${VOICE_MODE_ADDON}`
+    : `${baseSys}${personaAddon}${securityShieldAddon}${sharedMemoryAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}${pluginAddon}`;
 
   const useWebSearch =
     !voiceMode && shouldEnableWebGrounding(cleanPrompt, effectiveGroundingSetting, hasAttachments);
   const allowNativeSearch = useWebSearch && canUseNativeGoogleSearch();
   const preferHydrogen = isThinkHarder && canUseSecondaryModel();
+  const runAgentLoop = shouldRunAgenticToolLoop({
+    prompt: cleanPrompt,
+    voiceMode: Boolean(voiceMode),
+    activePlugins: pluginList,
+    enableAgenticTools: enableAgenticTools !== false,
+    thinkHarder: isThinkHarder,
+    attachments: boundedAttachments,
+  });
   let fallbackWebSources: GroundingSource[] = [];
   let fallbackSearchQueries: string[] = [];
 
@@ -1463,10 +1737,10 @@ app.post('/api/ai/stream', async (req, res) => {
         return await startAttempt(
           targetModel,
           targetLevel,
-          targetModel === FALLBACK_AI_MODEL && !voiceMode,
+          false,
           false,
           lookup.contextText,
-          targetModel === FALLBACK_AI_MODEL ? (isThinkHarder ? 26000 : 22000) : (isThinkHarder ? 35000 : 28000)
+          targetModel === FALLBACK_AI_MODEL ? (isThinkHarder ? 18000 : 12000) : (isThinkHarder ? 20000 : 10000)
         );
       } catch (err: any) {
         const classified = classifyGeminiError(err);
@@ -1479,7 +1753,7 @@ app.post('/api/ai/stream', async (req, res) => {
         const altModel =
           targetModel === PRIMARY_AI_MODEL && canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
         if (altModel === targetModel) {
-          await new Promise((r) => setTimeout(r, 900));
+          await new Promise((r) => setTimeout(r, 350));
         }
         console.log(`[Gemini Stream Proxy] Switching ${targetModel} to ${altModel} with live web grounding.`);
         try {
@@ -1489,7 +1763,7 @@ app.post('/api/ai/stream', async (req, res) => {
             false,
             false,
             lookup.contextText,
-            28000
+            16000
           );
         } catch (altErr: any) {
           const altClassified = classifyGeminiError(altErr);
@@ -1499,7 +1773,7 @@ app.post('/api/ai/stream', async (req, res) => {
           if (altModel === FALLBACK_AI_MODEL) {
             markSecondaryModelUnavailable(altErr);
           }
-          return await directGenerateStreamFallback(PRIMARY_AI_MODEL, lookup.contextText, 28000);
+          return await directGenerateStreamFallback(PRIMARY_AI_MODEL, lookup.contextText, 16000);
         }
       }
     }
@@ -1513,12 +1787,12 @@ app.post('/api/ai/stream', async (req, res) => {
       return await startAttempt(
         firstModel,
         firstLevel,
-        firstModel === FALLBACK_AI_MODEL && !voiceMode,
+        false,
         allowNativeSearch,
         '',
         firstModel === FALLBACK_AI_MODEL
-          ? (isThinkHarder ? 30000 : 24000)
-          : (isThinkHarder || hasAttachments ? 42000 : 28000)
+          ? (isThinkHarder ? 18000 : 12000)
+          : (isThinkHarder || hasAttachments ? 22000 : 10000)
       );
     } catch (primaryErr: any) {
       const classified = classifyGeminiError(primaryErr);
@@ -1546,11 +1820,11 @@ app.post('/api/ai/stream', async (req, res) => {
         firstModel === PRIMARY_AI_MODEL && canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
       const fallbackLevel = fallbackModel === FALLBACK_AI_MODEL ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL;
       if (fallbackModel === firstModel && !allowNativeSearch) {
-        await abortAwareWait(900);
+        await abortAwareWait(350);
         if (clientClosed || res.writableEnded) throw primaryErr;
       }
       try {
-        return await startAttempt(fallbackModel, fallbackLevel, false, false, webAddon, 28000);
+        return await startAttempt(fallbackModel, fallbackLevel, false, false, webAddon, 16000);
       } catch (fallbackErr: any) {
         if (clientClosed || res.writableEnded) throw fallbackErr;
         const fallbackClassified = classifyGeminiError(fallbackErr);
@@ -1560,7 +1834,7 @@ app.post('/api/ai/stream', async (req, res) => {
         if (fallbackModel === FALLBACK_AI_MODEL) {
           markSecondaryModelUnavailable(fallbackErr);
         }
-        return await directGenerateStreamFallback(PRIMARY_AI_MODEL, webAddon, 28000);
+        return await directGenerateStreamFallback(PRIMARY_AI_MODEL, webAddon, 16000);
       }
     }
   };
@@ -1582,8 +1856,9 @@ app.post('/api/ai/stream', async (req, res) => {
     res.flushHeaders?.();
     safeSseWrite(
       `data: ${JSON.stringify({
-        status: 'thinking',
+        status: isThinkHarder ? 'reasoning_engine_active' : 'thinking',
         modelId: preferHydrogen ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL,
+        reasoningProfile,
       })}\n\n`
     );
 
@@ -1596,6 +1871,114 @@ app.post('/api/ai/stream', async (req, res) => {
         }
       }
     }, 3500);
+
+    // Phase A: Agentic Tool-Use Framework & Deep Reasoning Loop (Interactions API)
+    if (runAgentLoop) {
+      const loopController = new AbortController();
+      const onCloseAbort = () => loopController.abort();
+      res.on('close', onCloseAbort);
+      const loopToolSteps: AgentToolStepTrace[] = [];
+
+      try {
+        const agentModel = preferHydrogen ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
+        const agentSysInst = `${baseSys}${personaAddon}${securityShieldAddon}${sharedMemoryAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}${pluginAddon}`;
+        const agentResult = await runAgenticToolLoop({
+          ai,
+          model: agentModel,
+          prompt: promptGuard.prompt,
+          history: Array.isArray(history) ? history : undefined,
+          systemInstruction: agentSysInst,
+          attachments: boundedAttachments,
+          activePlugins: pluginList,
+          enableWebGrounding: effectiveGroundingSetting !== false,
+          thinkHarder: isThinkHarder,
+          reasoningDepth: typeof reasoningDepth === 'string' ? (reasoningDepth as any) : undefined,
+          callerRole: resolveCallerRoleFromRequest(req),
+          userEmail:
+            typeof userEmail === 'string' && userEmail.trim()
+              ? userEmail
+              : (req as AuthenticatedRequest).authUser?.email,
+          abortSignal: loopController.signal,
+          onEvent: (evt) => {
+            if (clientClosed || res.writableEnded) return;
+            if (evt.type === 'status') {
+              safeSseWrite(`data: ${JSON.stringify({ status: evt.status, modelId: evt.modelId })}\n\n`);
+            } else if (evt.type === 'toolStep') {
+              const idx = loopToolSteps.findIndex((s) => s.id === evt.stepTrace.id);
+              if (idx >= 0) loopToolSteps[idx] = evt.stepTrace;
+              else loopToolSteps.push(evt.stepTrace);
+              safeSseWrite(`data: ${JSON.stringify({ toolStep: evt.stepTrace, modelId: agentModel })}\n\n`);
+            } else if (evt.type === 'thought') {
+              safeSseWrite(`data: ${JSON.stringify({ thoughtChunk: evt.content, modelId: evt.modelId })}\n\n`);
+            } else if (evt.type === 'sources') {
+              safeSseWrite(`data: ${JSON.stringify({ sources: evt.sources, modelId: evt.modelId })}\n\n`);
+            }
+          },
+        });
+
+        res.off('close', onCloseAbort);
+
+        if (agentResult.ok && agentResult.text.trim().length > 0 && !clientClosed && !res.writableEnded) {
+          const pieces = agentResult.text.match(/\S+\s*/g) || [agentResult.text];
+          for (let i = 0; i < pieces.length; i += 6) {
+            if (clientClosed || res.writableEnded) break;
+            safeSseWrite(
+              `data: ${JSON.stringify({
+                chunk: pieces.slice(i, i + 6).join(''),
+                modelId: agentResult.modelId,
+              })}\n\n`
+            );
+          }
+
+          if (agentResult.sources.length > 0) {
+            safeSseWrite(
+              `data: ${JSON.stringify({
+                sources: agentResult.sources.slice(0, 8),
+                modelId: agentResult.modelId,
+              })}\n\n`
+            );
+          }
+
+          safeSseWrite(
+            `data: ${JSON.stringify({
+              done: true,
+              modelId: agentResult.modelId,
+              toolSteps: agentResult.toolSteps,
+              reasoningProfile: agentResult.reasoningProfile,
+              tokenUsage: {
+                promptTokens: Math.ceil(cleanPrompt.length / 4),
+                completionTokens: Math.ceil((agentResult.text.length + agentResult.thinkingContent.length) / 4),
+                totalTokens: Math.ceil((cleanPrompt.length + agentResult.text.length + agentResult.thinkingContent.length) / 4),
+              },
+            })}\n\n`
+          );
+
+          if (keepaliveHandle) {
+            clearInterval(keepaliveHandle);
+            keepaliveHandle = undefined;
+          }
+
+          if (enableAdaptiveLearning !== false && !voiceMode) {
+            setImmediate(() => {
+              distillTurnLearningAsync({
+                ai,
+                userEmail: typeof userEmail === 'string' ? userEmail : undefined,
+                userPrompt: cleanPrompt,
+                assistantReply: agentResult.text,
+                attachments: boundedAttachments,
+              });
+            });
+          }
+          return res.end();
+        }
+      } catch (agentErr: any) {
+        res.off('close', onCloseAbort);
+        console.log(
+          '[Agentic Stream Fallback] Switching to standard streaming fallback:',
+          agentErr?.message || agentErr
+        );
+      }
+    }
 
     const { stream, model } = await Promise.race([
       openStreamWithFallback(),
@@ -1779,6 +2162,7 @@ app.post('/api/ai/stream', async (req, res) => {
       `data: ${JSON.stringify({
         done: true,
         modelId: activeModel,
+        reasoningProfile,
         tokenUsage: {
           promptTokens: Math.ceil(cleanPrompt.length / 4),
           completionTokens: Math.ceil((totalChars + thoughtChars) / 4),
@@ -1849,6 +2233,7 @@ app.post('/api/ai/generate', async (req, res) => {
   const {
     prompt,
     history,
+    sharedChatMemory,
     systemInstruction,
     attachments,
     voiceMode,
@@ -1858,6 +2243,7 @@ app.post('/api/ai/generate', async (req, res) => {
     reasoningDepth,
     enableWebGrounding,
     enableAdaptiveLearning,
+    enableAgenticTools,
     userEmail,
     assistantGender,
     explanationLevel,
@@ -1944,9 +2330,19 @@ app.post('/api/ai/generate', async (req, res) => {
     explanationLevel: validLevel,
     researchMode: validMode,
   });
-  const isThinkHarder = Boolean(thinkHarder);
+  const isThinkHarder =
+    Boolean(thinkHarder) ||
+    pluginList.includes('reasoning_engine') ||
+    modelTier === 'deep_reasoning' ||
+    reasoningDepth === 'comprehensive';
+  const reasoningProfile = resolveReasoningEngineProfile({
+    thinkHarder: isThinkHarder,
+    reasoningDepth: typeof reasoningDepth === 'string' ? reasoningDepth : undefined,
+    activePlugins: pluginList,
+    modelId: isThinkHarder && canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL,
+  });
   const depthAddon = isThinkHarder
-    ? '\n\nTHINK HARDER MODE ACTIVE: Perform deep, deliberate verification of edge cases, code accuracy, facts, and language fluency before delivering a thorough answer.'
+    ? buildReasoningEngineInstruction(true)
     : reasoningDepth === 'concise'
     ? '\n\nRESPONSE DEPTH: Keep the answer crisp, focused, and concise.'
     : reasoningDepth === 'comprehensive'
@@ -1966,9 +2362,10 @@ app.post('/api/ai/generate', async (req, res) => {
     : '';
   const attachmentAddon = hasAttachments ? ATTACHMENT_ANALYSIS_ADDON : '';
   const downloadExportAddon = !voiceMode && isDownloadExportRequest(cleanPrompt) ? DOWNLOAD_EXPORT_ADDON : '';
+  const sharedMemoryAddon = sanitizeSharedChatMemoryAddon(sharedChatMemory);
   const sysInst = voiceMode
-    ? `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${attachmentAddon}${VOICE_MODE_ADDON}`
-    : `${baseSys}${personaAddon}${securityShieldAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}`;
+    ? `${baseSys}${personaAddon}${securityShieldAddon}${sharedMemoryAddon}${contextAddon}${attachmentAddon}${VOICE_MODE_ADDON}`
+    : `${baseSys}${personaAddon}${securityShieldAddon}${sharedMemoryAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}`;
   const thinkingLevel = voiceMode
     ? ThinkingLevel.MINIMAL
     : isThinkHarder
@@ -1980,6 +2377,14 @@ app.post('/api/ai/generate', async (req, res) => {
     !voiceMode && shouldEnableWebGrounding(cleanPrompt, effectiveGroundingSetting, hasAttachments);
   const allowNativeSearch = useWebSearch && canUseNativeGoogleSearch();
   const preferHydrogen = isThinkHarder && canUseSecondaryModel();
+  const runAgentLoop = shouldRunAgenticToolLoop({
+    prompt: cleanPrompt,
+    voiceMode: Boolean(voiceMode),
+    activePlugins: pluginList,
+    enableAgenticTools: enableAgenticTools !== false,
+    thinkHarder: isThinkHarder,
+    attachments: boundedAttachments,
+  });
 
   const runWithFallback = async () => {
     const runAttempt = async (
@@ -2069,7 +2474,7 @@ app.post('/api/ai/generate', async (req, res) => {
         firstLevel,
         allowNativeSearch,
         '',
-        isThinkHarder ? 35000 : 28000
+        isThinkHarder ? 30000 : 15000
       );
     } catch (primaryErr: any) {
       const classified = classifyGeminiError(primaryErr);
@@ -2134,6 +2539,60 @@ app.post('/api/ai/generate', async (req, res) => {
 
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   try {
+    if (runAgentLoop) {
+      try {
+        const agentResult = await runAgenticToolLoop({
+          ai,
+          model: preferHydrogen ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL,
+          prompt: promptGuard.prompt,
+          history: Array.isArray(history) ? history : undefined,
+          systemInstruction: sysInst,
+          attachments: boundedAttachments,
+          activePlugins: pluginList,
+          enableWebGrounding: effectiveGroundingSetting !== false,
+          thinkHarder: isThinkHarder,
+          reasoningDepth: typeof reasoningDepth === 'string' ? (reasoningDepth as any) : undefined,
+          callerRole: resolveCallerRoleFromRequest(req),
+          userEmail:
+            typeof userEmail === 'string' && userEmail.trim()
+              ? userEmail
+              : (req as AuthenticatedRequest).authUser?.email,
+        });
+
+        if (agentResult.ok && agentResult.text.trim().length > 0) {
+          if (enableAdaptiveLearning !== false && !voiceMode) {
+            setImmediate(() => {
+              distillTurnLearningAsync({
+                ai,
+                userEmail: typeof userEmail === 'string' ? userEmail : undefined,
+                userPrompt: cleanPrompt,
+                assistantReply: agentResult.text,
+                attachments: boundedAttachments,
+              });
+            });
+          }
+
+          return res.json({
+            success: true,
+            text: agentResult.text,
+            thinkingContent: agentResult.thinkingContent || undefined,
+            modelId: agentResult.modelId,
+            toolSteps: agentResult.toolSteps,
+            reasoningProfile: agentResult.reasoningProfile,
+            sources: agentResult.sources.slice(0, 8),
+            searchQueries: [],
+            tokenUsage: {
+              promptTokens: Math.ceil(cleanPrompt.length / 4),
+              completionTokens: Math.ceil(agentResult.text.length / 4),
+              totalTokens: Math.ceil((cleanPrompt.length + agentResult.text.length) / 4),
+            },
+          });
+        }
+      } catch (agentErr: any) {
+        console.log('[Agentic Generate Fallback] Switching to standard generate fallback:', agentErr?.message || agentErr);
+      }
+    }
+
     const { text, model, sources, searchQueries } = await Promise.race([
       runWithFallback(),
       new Promise<never>((_, reject) => {
@@ -2164,6 +2623,7 @@ app.post('/api/ai/generate', async (req, res) => {
       success: true,
       text: finalSafeText,
       modelId: model,
+      reasoningProfile,
       sources: sources.slice(0, 8),
       searchQueries: searchQueries.slice(0, 5),
       tokenUsage: {
@@ -2421,25 +2881,71 @@ app.use('/api', (req, res) => {
 // ============================================================================
 
 async function startServer() {
-  const isProd = process.env.NODE_ENV === 'production';
   const distPath = path.resolve(process.cwd(), 'dist');
+  const distIndex = path.join(distPath, 'index.html');
+  const isDevExplicit =
+    process.env.NODE_ENV === 'development' ||
+    process.env.npm_lifecycle_event === 'dev' ||
+    process.argv.includes('--port');
+  const isProd =
+    process.env.NODE_ENV === 'production' ||
+    process.env.npm_lifecycle_event === 'start' ||
+    (!isDevExplicit && fs.existsSync(distIndex));
 
-  if (isProd && fs.existsSync(distPath)) {
+  if (isProd && fs.existsSync(distIndex)) {
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      res.sendFile(distIndex);
     });
   } else {
+    const enableHmr =
+      process.env.ENABLE_HMR === 'true' &&
+      process.env.DISABLE_HMR !== 'true' &&
+      !isProd;
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: process.env.DISABLE_HMR !== 'true' },
+      server: {
+        middlewareMode: true,
+        hmr: enableHmr,
+        ...(enableHmr ? {} : { ws: false as const, watch: null }),
+      },
       appType: 'spa',
     });
+    if (!enableHmr) {
+      // Vite 6's /@vite/client still runs transport.connect() unconditionally even with hmr: false / ws: false.
+      // Strip only that connect call so updateStyle/removeStyle/injectQuery/createHotContext/ErrorOverlay stay intact.
+      app.get('/@vite/client', async (_req, res, next) => {
+        try {
+          const result = await vite.transformRequest('/@vite/client');
+          if (!result?.code) return next();
+          const patched = result.code
+            .replace(
+              'transport.connect(createHMRHandler(handleMessage));',
+              '/* HMR WebSocket disabled by server configuration */'
+            )
+            .replace(
+              'throw new Error("send was called before connect");',
+              'return; /* HMR send ignored while HMR is disabled */'
+            );
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+          return res.send(patched);
+        } catch {
+          return next();
+        }
+      });
+    }
     app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`[M2 Server] Full-Stack Server active on http://0.0.0.0:${PORT}`);
     startBackgroundSchedulers(getGeminiClient);
+  });
+
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    console.error(`[M2 Server] Failed to bind 0.0.0.0:${PORT}:`, err.message);
+    process.exit(1);
   });
 }
 

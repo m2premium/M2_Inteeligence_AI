@@ -8,6 +8,7 @@
 import type { StructuredTaskPackage } from './M2ChatTaskExtractionEngine.js';
 import { TaskContinuityEngine, type DevelopmentTaskRecord } from './TaskContinuityEngine.js';
 import { UnifiedStudioEngine } from './UnifiedStudioEngine.js';
+import { type CmdDuplicateResult } from './cmdDuplicateDetector.js';
 
 export type DevIntakeKind = 'cmd' | 'json' | 'code' | 'chat_plan';
 
@@ -24,6 +25,7 @@ export interface DevIntakeItem {
   content: string;
   taskPackage?: StructuredTaskPackage;
   deduplicated?: boolean;
+  duplicateWarning?: CmdDuplicateResult;
   createdAt: number;
 }
 
@@ -104,22 +106,23 @@ class DevEnvironmentBusImpl {
   }
 
   public pushItem(input: Omit<DevIntakeItem, 'id' | 'createdAt'>): DevIntakeItem {
-    // Prevent duplicate queue entry for the same linked taskId
-    if (input.taskId) {
-      const existingIdx = this.items.findIndex((i) => i.taskId === input.taskId);
-      if (existingIdx >= 0) {
-        const updated: DevIntakeItem = {
-          ...this.items[existingIdx],
-          ...input,
-          createdAt: this.items[existingIdx].createdAt,
-        };
-        this.items = [
-          updated,
-          ...this.items.filter((_, idx) => idx !== existingIdx),
-        ].slice(0, MAX_INTAKE_ITEMS);
-        this.save();
-        return updated;
-      }
+    // Only collapse when explicitly updating the exact same taskId
+    const existingIdx = input.taskId ? this.items.findIndex((i) => i.taskId === input.taskId) : -1;
+
+    if (existingIdx >= 0) {
+      const updated: DevIntakeItem = {
+        ...this.items[existingIdx],
+        ...input,
+        deduplicated: false,
+        duplicateWarning: undefined,
+        createdAt: this.items[existingIdx].createdAt,
+      };
+      this.items = [
+        updated,
+        ...this.items.filter((_, idx) => idx !== existingIdx),
+      ].slice(0, MAX_INTAKE_ITEMS);
+      this.save();
+      return updated;
     }
 
     const item: DevIntakeItem = {
@@ -137,7 +140,7 @@ class DevEnvironmentBusImpl {
     sourceChatTitle: string;
     sourceMessageId?: string;
     taskPackage: StructuredTaskPackage;
-  }): { item: DevIntakeItem; task: DevelopmentTaskRecord; deduplicated: boolean } {
+  }): { item: DevIntakeItem; task: DevelopmentTaskRecord; deduplicated: boolean; duplicateWarning?: CmdDuplicateResult } {
     const pkg = params.taskPackage;
     const project = pkg.projectId ? UnifiedStudioEngine.getProjectById(pkg.projectId) : null;
     const { task, deduplicated } = TaskContinuityEngine.createOrMergeFromTaskPackage({
@@ -160,10 +163,11 @@ class DevEnvironmentBusImpl {
       language: pkg.payloadKind,
       content: task.executableInstruction,
       taskPackage: pkg,
-      deduplicated,
+      deduplicated: false,
+      duplicateWarning: undefined,
     });
 
-    return { item, task, deduplicated };
+    return { item, task, deduplicated, duplicateWarning: undefined };
   }
 
   public removeItem(id: string): void {

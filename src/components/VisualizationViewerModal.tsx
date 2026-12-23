@@ -75,10 +75,10 @@ export const VisualizationViewerModal: React.FC<VisualizationViewerModalProps> =
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="m2-skin-modal bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
       >
         {/* Modal Top Bar */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex items-center justify-between gap-2">
+        <div className="m2-skin-modal-bar px-4 sm:px-6 py-3.5 border-b border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -129,16 +129,16 @@ export const VisualizationViewerModal: React.FC<VisualizationViewerModalProps> =
         </div>
 
         {/* Modal Content */}
-        <div className="flex-1 overflow-auto p-5 sm:p-6 font-mono text-xs bg-stone-300/45 dark:bg-[#181818] text-stone-900 dark:text-stone-200 whitespace-pre-wrap leading-relaxed">
+        <div className="m2-skin-panel flex-1 overflow-auto p-5 sm:p-6 font-mono text-xs bg-stone-300/45 dark:bg-[#181818] text-stone-900 dark:text-stone-200 whitespace-pre-wrap leading-relaxed">
           {content}
         </div>
 
         {/* Modal Footer */}
-        <div className="px-4 sm:px-6 py-3 border-t border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex items-center justify-end gap-2">
+        <div className="m2-skin-modal-bar px-4 sm:px-6 py-3 border-t border-stone-300 dark:border-stone-800 bg-stone-300/75 dark:bg-[#111111] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleCopyAndReturn}
-            className="px-3.5 py-1.5 rounded-xl bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 text-xs font-semibold hover:opacity-90 transition cursor-pointer inline-flex items-center gap-1.5"
+            className="m2-skin-primary-btn px-3.5 py-1.5 rounded-xl bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 text-xs font-semibold hover:opacity-90 transition cursor-pointer inline-flex items-center gap-1.5"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied — Returning...' : 'Copy & Return to Chat'}</span>

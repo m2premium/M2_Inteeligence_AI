@@ -1,0 +1,17 @@
+[
+  {
+    "id": "usr_m2_bootstrap_admin",
+    "username": "M2-intelligence-ai",
+    "displayName": "M2 Administrator",
+    "role": "admin",
+    "status": "active",
+    "passwordHash": "$2b$12$.1DhwX6dcMLrRtDDBeLxuOuFjFQwtMxd4.LlggfYVP0usxrRedAue",
+    "mustChangePassword": false,
+    "isBootstrapAdmin": true,
+    "biometricReady": false,
+    "createdAt": 1797519700164,
+    "updatedAt": 1797795425164,
+    "lastLoginAt": 1797795425164,
+    "keepSavingLogins": true
+  }
+]

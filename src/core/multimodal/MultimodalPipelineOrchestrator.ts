@@ -413,7 +413,11 @@ export class MultimodalPipelineOrchestrator {
       type.includes('tar') ||
       type.includes('compressed')
     ) {
-      const buffer = data instanceof ArrayBuffer ? data : new TextEncoder().encode(String(data)).buffer;
+      const encoded = data instanceof ArrayBuffer ? null : new TextEncoder().encode(String(data));
+      const buffer: ArrayBuffer =
+        data instanceof ArrayBuffer
+          ? data
+          : (encoded!.slice().buffer as ArrayBuffer);
       const inspection = await this.packageInspector.inspectAndHandoffPackage(name, buffer, onProgress);
       const richDigest = this.packageInspector.buildRichArchitectureDigest(inspection);
 

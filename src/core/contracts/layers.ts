@@ -7,6 +7,7 @@
 import type { IEngine } from './engine.js';
 export type {
   ActivationType,
+  AgentToolStepTrace,
   AttentionAnalysis,
   AttentionConfig,
   AttentionMask,
@@ -50,6 +51,7 @@ export type {
   OfflineCapabilityReport,
   PositionEncodingType,
   PositionalConfig,
+  ReasoningEngineProfile,
   ReasoningTrace,
   SequenceConfidenceReport,
   SpecialTokensMap,
@@ -144,12 +146,14 @@ export interface ModelRequest {
   readonly modelId?: string;
   readonly stream?: boolean;
   readonly history?: readonly { readonly role: string; readonly content: string }[];
+  readonly sharedChatMemory?: string;
   readonly attachments?: readonly import('./multimodal.js').MultimodalAttachment[];
   readonly voiceMode?: boolean;
   readonly modelTier?: 'standard' | 'deep_reasoning' | 'fast_flash';
   readonly reasoningDepth?: 'concise' | 'balanced' | 'comprehensive';
   readonly enableWebGrounding?: boolean;
   readonly enableAdaptiveLearning?: boolean;
+  readonly enableAgenticTools?: boolean;
   readonly thinkHarder?: boolean;
   readonly activePlugins?: readonly string[];
   readonly userEmail?: string;
@@ -162,6 +166,8 @@ export interface ModelResponse {
   readonly text: string;
   readonly thinkingContent?: string;
   readonly sources?: readonly import('./neural.js').GroundingSource[];
+  readonly toolSteps?: readonly import('./neural.js').AgentToolStepTrace[];
+  readonly reasoningProfile?: import('./neural.js').ReasoningEngineProfile;
   readonly modelId: string;
   readonly tokenUsage: {
     readonly promptTokens: number;
@@ -947,6 +953,8 @@ export interface ChatMessage {
     readonly diagnosticDetails?: string;
     readonly thinkingContent?: string;
     readonly sources?: readonly import('./neural.js').GroundingSource[];
+    readonly toolSteps?: readonly import('./neural.js').AgentToolStepTrace[];
+    readonly reasoningProfile?: import('./neural.js').ReasoningEngineProfile;
     readonly isThinking?: boolean;
     readonly streaming?: boolean;
     readonly isError?: boolean;
@@ -961,6 +969,7 @@ export interface ChatMessage {
 export interface ChatPostOptions {
   readonly voiceMode?: boolean;
   readonly thinkHarder?: boolean;
+  readonly enableAgenticTools?: boolean;
   readonly activePlugins?: readonly string[];
 }
 

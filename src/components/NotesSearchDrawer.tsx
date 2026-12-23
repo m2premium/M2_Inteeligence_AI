@@ -330,9 +330,9 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
       aria-label="Notes and Universal Search"
       className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 backdrop-blur-xs p-0 sm:p-4"
     >
-      <div className="w-full h-full sm:h-[88vh] sm:max-w-5xl bg-stone-100 dark:bg-[#141414] text-stone-900 dark:text-stone-100 sm:rounded-2xl border border-stone-300 dark:border-stone-800 shadow-2xl flex flex-col overflow-hidden">
+      <div className="m2-skin-modal w-full h-full sm:h-[88vh] sm:max-w-5xl bg-stone-100 dark:bg-[#141414] text-stone-900 dark:text-stone-100 sm:rounded-2xl border border-stone-300 dark:border-stone-800 shadow-2xl flex flex-col overflow-hidden">
         {/* Top Bar */}
-        <div className="px-4 py-3 border-b border-stone-300 dark:border-stone-800 bg-stone-200/90 dark:bg-[#111111] flex items-center justify-between gap-3 shrink-0">
+        <div className="m2-skin-modal-bar px-4 py-3 border-b border-stone-300 dark:border-stone-800 bg-stone-200/90 dark:bg-[#111111] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 flex items-center justify-center shrink-0">
               <StickyNote className="w-4 h-4" />
@@ -434,7 +434,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
         <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
           {/* Column 1: Saved Notes Sidebar */}
           <div
-            className={`md:col-span-3 border-r border-stone-300 dark:border-stone-800 flex flex-col min-h-0 bg-stone-200/40 dark:bg-[#111111] ${
+            className={`m2-skin-panel md:col-span-3 border-r border-stone-300 dark:border-stone-800 flex flex-col min-h-0 bg-stone-200/40 dark:bg-[#111111] ${
               activeMobilePane === 'saved' ? 'flex' : 'hidden md:flex'
             }`}
           >
@@ -446,7 +446,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
                 type="button"
                 id="btn-notes-new"
                 onClick={handleNewNote}
-                className="px-2.5 py-1 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
+                className="m2-skin-primary-btn px-2.5 py-1 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:opacity-90"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New</span>
@@ -515,7 +515,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
               value={noteTitle}
               onChange={(e) => setNoteTitle(e.target.value)}
               placeholder="Note title (optional — auto-detected from first line)"
-              className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#1d1d1d] border border-stone-300 dark:border-stone-700 text-xs font-medium text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-1 focus:ring-stone-500"
+              className="m2-skin-input w-full px-3 py-2 rounded-xl bg-white dark:bg-[#1d1d1d] border border-stone-300 dark:border-stone-700 text-xs font-medium text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-1 focus:ring-stone-500"
             />
 
             {/* Unobstructed Android/Desktop Clipboard-Friendly Textarea */}
@@ -528,7 +528,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
               onKeyUp={handleEditorSelectionChange}
               onMouseUp={handleEditorSelectionChange}
               placeholder="Paste or type your note here (supports multi-paragraph text, Hausa/Unicode characters ɓ ɗ ƙ ƴ, code snippets, or long documents)..."
-              className="flex-1 min-h-[200px] w-full px-3 py-2.5 rounded-xl bg-white dark:bg-[#1d1d1d] border border-stone-300 dark:border-stone-700 text-sm leading-relaxed text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-1 focus:ring-stone-500 resize-none whitespace-pre-wrap select-text"
+              className="m2-skin-input flex-1 min-h-[200px] w-full px-3 py-2.5 rounded-xl bg-white dark:bg-[#1d1d1d] border border-stone-300 dark:border-stone-700 text-sm leading-relaxed text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-1 focus:ring-stone-500 resize-none whitespace-pre-wrap select-text"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-stone-600 dark:text-stone-400">
@@ -547,7 +547,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
                 id="btn-note-save"
                 onClick={handleSaveCurrentNote}
                 disabled={!noteContent.trim() || isOverNoteLimit}
-                className="px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                className="m2-skin-primary-btn px-3 py-1.5 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
               >
                 {selectedNoteId ? 'Update Note' : 'Save Note'}
               </button>
@@ -617,7 +617,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
 
           {/* Column 3: Universal Search Bar, History & Highlighted Matching Passages */}
           <div
-            className={`md:col-span-4 flex flex-col min-h-0 p-3.5 space-y-3 bg-stone-50/60 dark:bg-[#171717] ${
+            className={`m2-skin-panel md:col-span-4 flex flex-col min-h-0 p-3.5 space-y-3 bg-stone-50/60 dark:bg-[#171717] ${
               activeMobilePane === 'search' ? 'flex' : 'hidden md:flex'
             }`}
           >
@@ -636,7 +636,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search pasted notes, saved notes & knowledge..."
-                  className="w-full pl-8 pr-7 py-2 rounded-xl bg-white dark:bg-[#202020] border border-stone-300 dark:border-stone-700 text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-1 focus:ring-stone-500"
+                  className="m2-skin-input w-full pl-8 pr-7 py-2 rounded-xl bg-white dark:bg-[#202020] border border-stone-300 dark:border-stone-700 text-xs text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-1 focus:ring-stone-500"
                 />
                 {searchQuery && (
                   <button
@@ -655,7 +655,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
                 type="submit"
                 id="btn-universal-notes-search-submit"
                 disabled={!searchQuery.trim() || isSearching || isOverQueryLimit}
-                className="px-3 py-2 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer shrink-0"
+                className="m2-skin-primary-btn px-3 py-2 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer shrink-0"
               >
                 {isSearching ? 'Searching...' : 'Search'}
               </button>
@@ -717,7 +717,7 @@ export const NotesSearchDrawer: React.FC<NotesSearchDrawerProps> = ({
                 searchResponse.results.map((result) => (
                   <div
                     key={`${result.sourceType}-${result.id}`}
-                    className="p-3 rounded-xl bg-white dark:bg-[#202020] border border-stone-300/80 dark:border-stone-700/80 space-y-2 shadow-2xs"
+                    className="m2-skin-card p-3 rounded-xl bg-white dark:bg-[#202020] border border-stone-300/80 dark:border-stone-700/80 space-y-2 shadow-2xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">

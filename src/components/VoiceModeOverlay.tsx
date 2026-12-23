@@ -264,7 +264,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-stone-950/95 text-stone-100 flex flex-col justify-between p-5 sm:p-8 backdrop-blur-md"
+      className="m2-voice-overlay fixed inset-0 z-50 bg-stone-950/95 text-stone-100 flex flex-col justify-between p-5 sm:p-8 backdrop-blur-md"
       role="dialog"
       aria-label="M2 Voice Mode"
     >
@@ -336,7 +336,7 @@ export const VoiceModeOverlay: React.FC<VoiceModeOverlayProps> = ({
           />
           {/* Core Orb */}
           <span
-            className={`relative w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center shadow-2xl transition-all duration-200 ${
+            className={`m2-voice-orb relative w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center shadow-2xl transition-all duration-200 ${
               stage === 'listening'
                 ? 'bg-gradient-to-br from-sky-400 to-blue-600 text-white'
                 : stage === 'speaking'

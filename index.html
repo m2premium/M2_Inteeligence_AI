@@ -2,7 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="M2 AI" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>M2 Intelligence AI</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,13 +17,34 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
       rel="stylesheet"
     />
-    <meta name="description" content="M2 Intelligence AI conversational chat and voice assistant." />
+    <meta name="description" content="M2 Intelligence AI production foundation architecture with Phase 23 Final Release Readiness verification, 22 operational engines, zero-blocker release gate, and comprehensive multi-platform audit." />
     <meta property="og:title" content="M2 Intelligence AI" />
     <meta property="og:description" content="M2 Intelligence AI production foundation architecture with Phase 23 Final Release Readiness verification, 22 operational engines, zero-blocker release gate, and comprehensive multi-platform audit." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="M2 Intelligence AI" />
+    <meta name="twitter:description" content="M2 Intelligence AI production foundation architecture with Phase 23 Final Release Readiness verification, 22 operational engines, zero-blocker release gate, and comprehensive multi-platform audit." />
     <script>
       (function() {
+        // 0. Pre-apply saved theme/skin immediately to prevent blank white flash before React mounts
+        var THEME_MAP = {
+          default: { bg: '#ffffff', fg: '#1c1917', tone: 'light', cls: '' },
+          solar_amber: { bg: '#06080f', fg: '#ffffff', tone: 'dark', cls: 'theme-solar-amber' },
+          electric_cobalt: { bg: '#030816', fg: '#ffffff', tone: 'dark', cls: 'theme-electric-cobalt' },
+          neon_violet: { bg: '#090215', fg: '#ffffff', tone: 'dark', cls: 'theme-neon-violet' }
+        };
+        try {
+          var savedTheme = window.localStorage ? window.localStorage.getItem('m2_global_theme_v1') : null;
+          var meta = THEME_MAP[savedTheme] || THEME_MAP.default;
+          var docEl = document.documentElement;
+          docEl.setAttribute('data-theme', savedTheme && THEME_MAP[savedTheme] ? savedTheme : 'default');
+          docEl.setAttribute('data-theme-tone', meta.tone);
+          docEl.setAttribute('data-skin-active', savedTheme && savedTheme !== 'default' && THEME_MAP[savedTheme] ? 'true' : 'false');
+          if (meta.cls) docEl.classList.add(meta.cls);
+          docEl.style.backgroundColor = meta.bg;
+          docEl.style.color = meta.fg;
+        } catch (ignoredThemeErr) {}
+
         // 1. Safeguard window.performance.measure from DataCloneError
         if (window.performance && typeof window.performance.measure === 'function') {
           var origMeasure = window.performance.measure.bind(window.performance);
@@ -99,11 +127,52 @@
             return true;
           }
         }, true);
+
+        // 4. Module-load watchdog to guarantee user never sees an indefinite blank screen
+        window.__m2AppMounted = false;
+        window.setTimeout(function() {
+          if (window.__m2AppMounted) return;
+          var rootEl = document.getElementById('root');
+          if (!rootEl) return;
+          rootEl.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;">' +
+              '<div style="max-width:420px;width:100%;border-radius:18px;border:1px solid rgba(148,163,184,0.35);padding:24px;text-align:center;background:rgba(15,23,42,0.88);color:#ffffff;">' +
+                '<div style="font-weight:700;font-size:16px;margin-bottom:8px;">M2 Intelligence AI did not finish starting</div>' +
+                '<p style="font-size:13px;opacity:0.85;margin-bottom:16px;">Tap Reload or Reset Skin &amp; Reload to recover cleanly.</p>' +
+                '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">' +
+                  '<button id="m2-watchdog-reload" style="padding:10px 16px;border-radius:12px;border:none;background:#2563eb;color:#ffffff;font-weight:600;font-size:13px;cursor:pointer;">Reload App</button>' +
+                  '<button id="m2-watchdog-reset-skin" style="padding:10px 16px;border-radius:12px;border:1px solid rgba(255,255,255,0.28);background:transparent;color:#ffffff;font-weight:600;font-size:13px;cursor:pointer;">Reset Skin &amp; Reload</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          var reloadBtn = document.getElementById('m2-watchdog-reload');
+          if (reloadBtn) {
+            reloadBtn.onclick = function() { window.location.reload(); };
+          }
+          var resetBtn = document.getElementById('m2-watchdog-reset-skin');
+          if (resetBtn) {
+            resetBtn.onclick = function() {
+              try {
+                localStorage.removeItem('m2_global_theme_v1');
+                localStorage.removeItem('m2_custom_surface_colors_v1');
+                localStorage.removeItem('m2_theme_readability_v1');
+              } catch (e) {}
+              window.location.reload();
+            };
+          }
+        }, 7500);
       })();
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;">
+        <div style="text-align:center;">
+          <div style="width:44px;height:44px;margin:0 auto 12px;border-radius:14px;background:#1c1917;color:#ffffff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;">M2</div>
+          <div style="font-size:13px;font-weight:600;opacity:0.75;">Starting M2 Intelligence AI...</div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

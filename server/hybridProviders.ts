@@ -15,9 +15,9 @@
 
 import express from 'express';
 import type { GoogleGenAI } from '@google/genai';
-import { requireM2MasterAuth } from './masterAuth.js';
-import { HumanityConstitutionEngine, isBlockedPrivateHost } from '../src/core/security/HumanityConstitutionEngine.js';
-import { canUseSecondaryModel, markSecondaryModelUnavailable } from './continuousIntelligence.js';
+import { requireM2MasterAuth } from './masterAuth.ts';
+import { HumanityConstitutionEngine, isBlockedPrivateHost } from '../src/core/security/HumanityConstitutionEngine.ts';
+import { canUseSecondaryModel, markSecondaryModelUnavailable } from './continuousIntelligence.ts';
 
 export type HybridProviderId =
   | 'gemini_primary'

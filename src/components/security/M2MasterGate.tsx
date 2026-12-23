@@ -193,7 +193,7 @@ export const M2MasterGate: React.FC<M2MasterGateProps> = ({
 
   return (
     <div
-      className={`${
+      className={`m2-skin-modal ${
         compact ? 'p-3.5' : 'max-w-lg mx-auto my-6 sm:my-10 p-5 sm:p-6'
       } rounded-2xl border border-stone-400/70 dark:border-stone-700/80 bg-stone-300/70 dark:bg-[#141414] text-stone-900 dark:text-stone-100 shadow-lg space-y-4`}
     >
@@ -247,7 +247,7 @@ export const M2MasterGate: React.FC<M2MasterGateProps> = ({
                   ? `Locked for ${authState.remainingLockSeconds}s...`
                   : 'Enter M2 Master PIN...'
               }
-              className="w-full pl-9 pr-9 py-2 rounded-xl border border-stone-400/70 dark:border-stone-700 bg-stone-200 dark:bg-[#1b1b1b] text-sm tracking-widest font-mono text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-600 disabled:opacity-50"
+              className="m2-skin-input w-full pl-9 pr-9 py-2 rounded-xl border border-stone-400/70 dark:border-stone-700 bg-stone-200 dark:bg-[#1b1b1b] text-sm tracking-widest font-mono text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-stone-600 disabled:opacity-50"
             />
             <button
               type="button"
@@ -317,7 +317,7 @@ export const M2MasterGate: React.FC<M2MasterGateProps> = ({
             type="submit"
             disabled={busy || isLockedOut}
             id="btn-unlock-m2-master-brain"
-            className="flex-1 px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="m2-skin-primary-btn flex-1 px-4 py-2 rounded-xl bg-stone-900 text-white dark:bg-[#222222] dark:text-white border border-stone-800 dark:border-stone-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 disabled:opacity-50 cursor-pointer"
           >
             {busy ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -16,26 +16,26 @@ import type {
   ResearchMode,
   SearchResultItem,
   WorldwideContextSnapshot,
-} from '../contracts/knowledge.js';
-import { CrossSourceComparator } from './CrossSourceComparator.js';
-import { GlobalDomainRegistry, type GlobalDomainDefinition } from './GlobalDomainRegistry.js';
+} from '../contracts/knowledge.ts';
+import { CrossSourceComparator } from './CrossSourceComparator.ts';
+import { GlobalDomainRegistry, type GlobalDomainDefinition } from './GlobalDomainRegistry.ts';
 import {
   MultilingualIntelligenceRegistry,
   type LanguageDetectionResult,
-} from './MultilingualIntelligence.js';
+} from './MultilingualIntelligence.ts';
 import {
   ALL_EPISTEMIC_CLASSIFICATIONS,
   ResearchVerificationEngine,
   type EpistemicVerificationAssessment,
   type VerificationGapReport,
-} from './ResearchVerificationEngine.js';
+} from './ResearchVerificationEngine.ts';
 import {
   selectSpecializedModules,
   type SpecializedIntelligenceProfile,
-} from './SpecializedIntelligenceModules.js';
-import { AnswerIntelligenceFormatter } from './AnswerIntelligence.js';
-import { WorldwideContextEngine } from './WorldwideContextEngine.js';
-import { computeSimpleSha256 } from './hashUtils.js';
+} from './SpecializedIntelligenceModules.ts';
+import { AnswerIntelligenceFormatter } from './AnswerIntelligence.ts';
+import { WorldwideContextEngine } from './WorldwideContextEngine.ts';
+import { computeSimpleSha256 } from './hashUtils.ts';
 
 export interface ResearchPipelineStepTrace {
   readonly stepNumber: number;

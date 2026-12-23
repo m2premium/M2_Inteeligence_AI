@@ -1,6 +1,65 @@
 {
-  "updatedAt": 1796387741171,
+  "updatedAt": 1797526964784,
   "briefs": [
+    {
+      "id": "res-1797526964783-qooei",
+      "topic": "Modern TypeScript, React, and full-stack web engineering best practices",
+      "summary": "Modern web engineering is characterized by a unification of the development stack through TypeScript, enabling seamless type-safe communication between frontend interfaces and backend services. This ecosystem is evolving rapidly toward standardized architectural patterns and specialized tools that facilitate the integration of complex logic, including AI agents, into scalable full-stack applications.",
+      "keyFindings": [
+        "Modern web architecture favors end-to-end type safety by sharing TypeScript interfaces between React frontends and Node-based backends like NestJS.",
+        "Declarative UI paradigms, exemplified by React and extended frameworks like ArkTS, are now standard for building complex, maintainable user interfaces.",
+        "The industry shift toward full-stack JavaScript/TypeScript allows developers to streamline the development lifecycle from UI components to AI-integrated backend agents.",
+        "Systematic Web Engineering practices, including the use of domain-specific languages (DSLs) like Wasp, are increasingly used to automate boilerplate and enforce architectural consistency."
+      ],
+      "sources": [
+        {
+          "title": "Web Engineering — arXiv",
+          "uri": "http://arxiv.org/abs/cs/0306108v1"
+        },
+        {
+          "title": "Communication-Safe Web Programming in TypeScript with Routed Multiparty Session Types — arXiv",
+          "uri": "http://arxiv.org/abs/2101.04622v1"
+        },
+        {
+          "title": "On the road to percent accuracy IV: ReACT -- computing the non-linear power spectrum beyond $Λ$CDM — arXiv",
+          "uri": "http://arxiv.org/abs/2005.12184v2"
+        },
+        {
+          "title": "Solution stack — Wikipedia",
+          "uri": "https://en.wikipedia.org/wiki/Solution_stack"
+        },
+        {
+          "title": "HarmonyOS — Wikipedia",
+          "uri": "https://en.wikipedia.org/wiki/HarmonyOS"
+        },
+        {
+          "title": "Architectural patterns for full-stack TypeScript web applications with Next.js and NestJS — OpenAlex",
+          "uri": "https://doi.org/10.46299/j.isjea.20260503.10"
+        },
+        {
+          "title": "TypeScript Full-Stack Development in Practice: From Beginner to AI Agent Development — OpenAlex",
+          "uri": "https://doi.org/10.5281/zenodo.21771860"
+        },
+        {
+          "title": "Full Stack Web Developement — OpenAlex",
+          "uri": "https://doi.org/10.5281/zenodo.23529069"
+        },
+        {
+          "title": "Snorkel AI is looking for core front end engineers",
+          "uri": "https://news.ycombinator.com/item?id=31899407"
+        },
+        {
+          "title": "Launch HN: Wasp (YC W21) – DSL for building full-stack web apps",
+          "uri": "https://news.ycombinator.com/item?id=26091956"
+        }
+      ],
+      "searchQueries": [
+        "modern typescript react full-stack web engineering"
+      ],
+      "modelId": "gemini-3.1-flash-lite",
+      "researchedAt": 1797526964783,
+      "expiresAt": 1797613364783
+    },
     {
       "id": "res-1796387741170-s098k",
       "topic": "Offline-first mobile application architecture",
@@ -279,33 +338,6 @@
       "modelId": "gemini-3.1-flash-lite",
       "researchedAt": 1795208447987,
       "expiresAt": 1795294847987
-    },
-    {
-      "id": "res-1795205413481-ierq5",
-      "topic": "Modern TypeScript, React, and full-stack web engineering best practices",
-      "summary": "Modern web engineering centers on full-stack JavaScript integration, leveraging strict TypeScript to ensure type safety across both frontend and backend layers. By shifting toward server-centric rendering patterns and declarative UI frameworks, developers can significantly enhance application performance and maintainability.",
-      "keyFindings": [
-        "Adopt strict TypeScript configurations with 'noUncheckedIndexedAccess' and 'exactOptionalPropertyTypes' to maximize type safety in complex data layers.",
-        "Prioritize React Server Components (RSC) to reduce client-side JavaScript payloads and improve Time to Interactive by offloading data-fetching logic to the server.",
-        "Implement server-side form actions and type-safe API layers using tools like tRPC or TanStack Query to eliminate manual fetch boilerplate and synchronization bugs.",
-        "Utilize declarative UI paradigms and modular component architectures to ensure cross-platform consistency across web and extended environments like ArkTS/HarmonyOS."
-      ],
-      "sources": [
-        {
-          "title": "Solution stack — Wikipedia",
-          "uri": "https://en.wikipedia.org/wiki/Solution_stack"
-        },
-        {
-          "title": "HarmonyOS — Wikipedia",
-          "uri": "https://en.wikipedia.org/wiki/HarmonyOS"
-        }
-      ],
-      "searchQueries": [
-        "modern typescript react full-stack web engineering"
-      ],
-      "modelId": "gemini-3.1-flash-lite",
-      "researchedAt": 1795205413481,
-      "expiresAt": 1795291813481
     },
     {
       "id": "res-1795205396835-jzhwq",

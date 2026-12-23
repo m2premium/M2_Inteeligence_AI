@@ -1,15 +1,15 @@
 {
   "runtimeVersion": "2.4.0",
-  "knowledgePackVersion": "2026.12.04-r1",
+  "knowledgePackVersion": "2026.12.17-r1",
   "autoUpdateEnabled": true,
   "autoApplyUpdates": true,
   "backgroundResearchEnabled": true,
   "adaptiveLearningEnabled": true,
   "researchIntervalMinutes": 15,
   "updateIntervalMinutes": 30,
-  "lastResearchAt": 1796387741170,
-  "lastUpdateCheckAt": 1796387738063,
-  "lastUpdateAppliedAt": 1796387738063,
+  "lastResearchAt": 1797526964783,
+  "lastUpdateCheckAt": 1797526964784,
+  "lastUpdateAppliedAt": 1797526964784,
   "researchTopics": [
     "Latest artificial intelligence and LLM advancements and developer tools",
     "Modern TypeScript, React, and full-stack web engineering best practices",
@@ -26,8 +26,19 @@
     "Geopolitics and administration of Kano State",
     "Offline-first mobile application architecture"
   ],
-  "nextTopicIndex": 0,
+  "nextTopicIndex": 2,
   "updateHistory": [
+    {
+      "id": "upd-1797526964784",
+      "version": "2.4.0",
+      "previousVersion": "2.4.0",
+      "knowledgePackVersion": "2026.12.17-r1",
+      "title": "Knowledge & Intelligence Pack 2026.12.17-r1",
+      "summary": "Verified temporal grounding (2026.12.17), active frontier model routing, and adaptive memory calibration.",
+      "appliedAt": 1797526964784,
+      "mode": "automatic",
+      "status": "applied"
+    },
     {
       "id": "upd-1796387738063",
       "version": "2.4.0",
@@ -107,7 +118,8 @@
     }
   ],
   "researchStatus": {
-    "running": false
+    "running": true,
+    "currentTopic": "Global technology news, cybersecurity advisories, and cloud platforms"
   },
   "updateStatus": {
     "checking": false

@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+set -e
+
+echo "[M2 Pre-Commit Guard] Running secret scan..."
+node scripts/check-secrets.mjs
+
+echo "[M2 Pre-Commit Guard] Checking runtime & config drift..."
+node scripts/check-env-drift.mjs
+
+echo "[M2 Pre-Commit Guard] Running TypeScript strict check..."
+npm run lint
+
+echo "[M2 Pre-Commit Guard] All checks passed. Commit allowed."

@@ -6,25 +6,25 @@
  */
 
 import express from 'express';
-import { requireM2MasterAuth } from './masterAuth.js';
-import { GlobalDomainRegistry, type GlobalDomainCategoryGroup } from '../src/core/knowledge/GlobalDomainRegistry.js';
-import { MultilingualIntelligenceRegistry } from '../src/core/knowledge/MultilingualIntelligence.js';
+import { requireM2MasterAuth } from './masterAuth.ts';
+import { GlobalDomainRegistry, type GlobalDomainCategoryGroup } from '../src/core/knowledge/GlobalDomainRegistry.ts';
+import { MultilingualIntelligenceRegistry } from '../src/core/knowledge/MultilingualIntelligence.ts';
 import {
   PartitionedKnowledgeMemory,
   UniversalResearchOrchestrator,
-} from '../src/core/knowledge/UniversalResearchOrchestrator.js';
+} from '../src/core/knowledge/UniversalResearchOrchestrator.ts';
 import {
   ALL_EPISTEMIC_CLASSIFICATIONS,
   ResearchVerificationEngine,
-} from '../src/core/knowledge/ResearchVerificationEngine.js';
-import { SPECIALIZED_INTELLIGENCE_MODULES } from '../src/core/knowledge/SpecializedIntelligenceModules.js';
-import { WorldwideContextEngine } from '../src/core/knowledge/WorldwideContextEngine.js';
-import { UnifiedSourceConnectorRegistry } from './globalKnowledgeConnectors.js';
+} from '../src/core/knowledge/ResearchVerificationEngine.ts';
+import { SPECIALIZED_INTELLIGENCE_MODULES } from '../src/core/knowledge/SpecializedIntelligenceModules.ts';
+import { WorldwideContextEngine } from '../src/core/knowledge/WorldwideContextEngine.ts';
+import { UnifiedSourceConnectorRegistry } from './globalKnowledgeConnectors.ts';
 import type {
   ExplanationLevel,
   KnowledgePartitionType,
   ResearchMode,
-} from '../src/core/contracts/knowledge.js';
+} from '../src/core/contracts/knowledge.ts';
 
 const VALID_MODES = new Set<ResearchMode>([
   'quick',

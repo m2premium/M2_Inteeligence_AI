@@ -1,13 +1,18 @@
 /**
  * M2 INTELLIGENCE AI — GLOBAL THEME SYSTEM
  *
- * Clean, distraction-free theme presets:
+ * Clean, distraction-free & cosmic neon skin presets:
  * 1. DEFAULT ('default') — Current M2 Blue-Ash & Crisp Surface
- * 2. WHITE ('black_white') — Pure White & Black Monochrome
- * 3. BLACK ('black') — Pure Black & White Monochrome
+ * 2. SOLAR AMBER ('solar_amber') — Cosmic Black & Molten Orange Neon Wave
+ * 3. ELECTRIC COBALT ('electric_cobalt') — Midnight Sapphire & Electric Blue Neon Wave
+ * 4. NEON VIOLET ('neon_violet') — Deep Cosmic Plum & Orchid Violet Neon Wave
  */
 
-export type GlobalThemeId = 'default' | 'black_white' | 'black';
+export type GlobalThemeId =
+  | 'default'
+  | 'solar_amber'
+  | 'electric_cobalt'
+  | 'neon_violet';
 
 export type TextReadabilityMode = 'balanced' | 'high_contrast' | 'large_print';
 export type TextScale = 'compact' | 'normal' | 'large';
@@ -50,6 +55,10 @@ export interface ThemeTokens {
   error: string;
   focus: string;
   glow: string;
+  waveGradient?: string;
+  bubbleBg?: string;
+  headerBg?: string;
+  navBg?: string;
   chart: {
     primary: string;
     secondary: string;
@@ -71,7 +80,23 @@ export interface GlobalThemeMeta {
   primaryColor: string;
   previewGradient: string;
   textColor: string;
+  tone: 'light' | 'dark';
   tokens: ThemeTokens;
+}
+
+const VALID_THEME_IDS: ReadonlySet<string> = new Set<GlobalThemeId>([
+  'default',
+  'solar_amber',
+  'electric_cobalt',
+  'neon_violet',
+]);
+
+export function isDarkGlobalTheme(id: GlobalThemeId): boolean {
+  return (
+    id === 'solar_amber' ||
+    id === 'electric_cobalt' ||
+    id === 'neon_violet'
+  );
 }
 
 export const GLOBAL_THEMES: readonly GlobalThemeMeta[] = [
@@ -85,6 +110,7 @@ export const GLOBAL_THEMES: readonly GlobalThemeMeta[] = [
     primaryColor: '#3b82f6',
     previewGradient: 'from-[#dfe4ec] via-[#93c5fd] to-[#d4e1f4]',
     textColor: 'text-stone-900',
+    tone: 'light',
     tokens: {
       background: '#ffffff',
       backgroundSecondary: '#dfe4ec',
@@ -130,110 +156,182 @@ export const GLOBAL_THEMES: readonly GlobalThemeMeta[] = [
     },
   },
   {
-    id: 'black_white',
-    name: 'White & Black',
-    badge: 'Black & White',
-    tagline: 'Pure crisp white background with black contrast',
+    id: 'solar_amber',
+    name: 'Solar Amber Glow',
+    badge: 'Neon Skin',
+    tagline: 'Deep obsidian night with radiant amber-orange waves',
     description:
-      'High-contrast monochrome White & Black mode with clean white surfaces, black borders, and zero color distractions.',
-    primaryColor: '#000000',
-    previewGradient: 'from-white via-neutral-200 to-black',
-    textColor: 'text-black',
+      'Cosmic dark obsidian skin featuring glowing molten orange borders, luminous amber buttons, and subtle fiery wave highlights across the entire app.',
+    primaryColor: '#ff7b00',
+    previewGradient: 'from-[#090605] via-[#ff7b00] to-[#ffb703]',
+    textColor: 'text-white',
+    tone: 'dark',
     tokens: {
-      background: '#ffffff',
-      backgroundSecondary: '#f5f5f5',
-      surface: '#f5f5f5',
-      surfaceGlass: 'rgba(255, 255, 255, 0.96)',
-      panel: '#fafafa',
-      card: '#f5f5f5',
-      cardHover: '#ebebeb',
-      text: '#000000',
-      textSecondary: '#171717',
-      textMuted: '#525252',
-      border: '#000000',
-      borderSubtle: '#d4d4d4',
-      borderGlow: 'rgba(0, 0, 0, 0.35)',
-      primaryAccent: '#000000',
-      primaryAccentHover: '#262626',
+      background: '#06080f',
+      backgroundSecondary: '#110904',
+      surface: 'rgba(22, 12, 5, 0.90)',
+      surfaceGlass: 'rgba(18, 10, 5, 0.92)',
+      panel: '#100804',
+      card: 'rgba(27, 14, 6, 0.88)',
+      cardHover: 'rgba(42, 21, 8, 0.94)',
+      text: '#ffffff',
+      textSecondary: '#fde68a',
+      textMuted: '#f5be7a',
+      border: 'rgba(255, 138, 0, 0.62)',
+      borderSubtle: 'rgba(255, 138, 0, 0.28)',
+      borderGlow: 'rgba(255, 136, 0, 0.72)',
+      primaryAccent: '#ff7b00',
+      primaryAccentHover: '#ff9500',
       primaryAccentText: '#ffffff',
-      secondaryAccent: '#404040',
-      secondaryAccentHover: '#171717',
-      buttonPrimaryBg: '#000000',
+      secondaryAccent: '#ffb703',
+      secondaryAccentHover: '#fb923c',
+      buttonPrimaryBg: 'linear-gradient(135deg, #ff9e00 0%, #f97316 58%, #c2410c 100%)',
       buttonPrimaryText: '#ffffff',
-      buttonSecondaryBg: '#f5f5f5',
-      buttonSecondaryText: '#000000',
-      inputBg: '#f5f5f5',
-      inputBorder: '#000000',
-      inputText: '#000000',
-      inputPlaceholder: '#525252',
-      success: '#171717',
-      warning: '#404040',
-      error: '#000000',
-      focus: 'rgba(0, 0, 0, 0.45)',
-      glow: 'none',
+      buttonSecondaryBg: 'rgba(34, 18, 7, 0.92)',
+      buttonSecondaryText: '#fff7ed',
+      inputBg: 'rgba(12, 7, 4, 0.90)',
+      inputBorder: 'rgba(255, 145, 0, 0.58)',
+      inputText: '#ffffff',
+      inputPlaceholder: '#fdba74',
+      success: '#4ade80',
+      warning: '#fbbf24',
+      error: '#fb7185',
+      focus: 'rgba(255, 140, 0, 0.55)',
+      glow: '0 0 26px rgba(255, 123, 0, 0.26), inset 0 1px 0 rgba(255, 196, 87, 0.22)',
+      waveGradient:
+        'radial-gradient(ellipse 85% 42% at 50% 0%, rgba(255, 123, 0, 0.24) 0%, rgba(234, 88, 12, 0.08) 48%, transparent 76%), radial-gradient(ellipse 90% 38% at 50% 100%, rgba(255, 145, 0, 0.28) 0%, rgba(194, 65, 12, 0.1) 46%, transparent 76%)',
+      bubbleBg: 'linear-gradient(135deg, rgba(46, 22, 6, 0.95) 0%, rgba(24, 12, 4, 0.96) 100%)',
+      headerBg: 'linear-gradient(120deg, rgba(18, 10, 4, 0.96) 0%, rgba(36, 17, 5, 0.94) 55%, rgba(16, 9, 4, 0.96) 100%)',
+      navBg: 'linear-gradient(180deg, #0b0603 0%, #150b04 52%, #090503 100%)',
       chart: {
-        primary: '#000000',
-        secondary: '#404040',
-        tertiary: '#737373',
-        quaternary: '#a3a3a3',
-        quinary: '#d4d4d4',
-        grid: 'rgba(0, 0, 0, 0.12)',
-        tooltipBg: '#ffffff',
-        tooltipBorder: '#000000',
+        primary: '#ff8c00',
+        secondary: '#ffb703',
+        tertiary: '#fb923c',
+        quaternary: '#fed7aa',
+        quinary: '#7c2d12',
+        grid: 'rgba(255, 140, 0, 0.16)',
+        tooltipBg: '#140b05',
+        tooltipBorder: '#ff8c00',
       },
     },
   },
   {
-    id: 'black',
-    name: 'Black & White (Dark)',
-    badge: 'Black & White',
-    tagline: 'Pure deep black background with white text',
+    id: 'electric_cobalt',
+    name: 'Electric Cobalt Wave',
+    badge: 'Neon Skin',
+    tagline: 'Midnight sapphire canvas with cyber-blue neon outlines',
     description:
-      'High-contrast dark Black & White mode with deep black surfaces, crisp white typography, and clean monochrome contrast.',
-    primaryColor: '#111111',
-    previewGradient: 'from-black via-neutral-800 to-white',
+      'Sleek deep cobalt and cyan wave skin with glowing sapphire glass cards, bright cyan accents, and luminous action controls across all views.',
+    primaryColor: '#0096ff',
+    previewGradient: 'from-[#03091a] via-[#0096ff] to-[#38bdf8]',
     textColor: 'text-white',
+    tone: 'dark',
     tokens: {
-      background: '#000000',
-      backgroundSecondary: '#0c0c0c',
-      surface: '#111111',
-      surfaceGlass: 'rgba(10, 10, 10, 0.96)',
-      panel: '#0a0a0a',
-      card: '#121212',
-      cardHover: '#1c1c1c',
+      background: '#030816',
+      backgroundSecondary: '#051230',
+      surface: 'rgba(7, 22, 54, 0.90)',
+      surfaceGlass: 'rgba(6, 18, 46, 0.92)',
+      panel: '#051029',
+      card: 'rgba(8, 25, 62, 0.88)',
+      cardHover: 'rgba(13, 37, 89, 0.94)',
       text: '#ffffff',
-      textSecondary: '#e5e5e5',
-      textMuted: '#a3a3a3',
-      border: '#333333',
-      borderSubtle: '#222222',
-      borderGlow: 'rgba(255, 255, 255, 0.3)',
-      primaryAccent: '#ffffff',
-      primaryAccentHover: '#e5e5e5',
-      primaryAccentText: '#000000',
-      secondaryAccent: '#d4d4d4',
-      secondaryAccentHover: '#ffffff',
-      buttonPrimaryBg: '#ffffff',
-      buttonPrimaryText: '#000000',
-      buttonSecondaryBg: '#1a1a1a',
-      buttonSecondaryText: '#ffffff',
-      inputBg: '#111111',
-      inputBorder: '#333333',
+      textSecondary: '#dbeafe',
+      textMuted: '#7dd3fc',
+      border: 'rgba(0, 168, 255, 0.62)',
+      borderSubtle: 'rgba(56, 189, 248, 0.28)',
+      borderGlow: 'rgba(0, 174, 255, 0.72)',
+      primaryAccent: '#0096ff',
+      primaryAccentHover: '#38bdf8',
+      primaryAccentText: '#ffffff',
+      secondaryAccent: '#38bdf8',
+      secondaryAccentHover: '#0ea5e9',
+      buttonPrimaryBg: 'linear-gradient(135deg, #00b4ff 0%, #0284c7 55%, #1d4ed8 100%)',
+      buttonPrimaryText: '#ffffff',
+      buttonSecondaryBg: 'rgba(10, 31, 74, 0.92)',
+      buttonSecondaryText: '#f0f9ff',
+      inputBg: 'rgba(4, 13, 34, 0.92)',
+      inputBorder: 'rgba(0, 168, 255, 0.58)',
       inputText: '#ffffff',
-      inputPlaceholder: '#a3a3a3',
-      success: '#ffffff',
-      warning: '#d4d4d4',
-      error: '#ffffff',
-      focus: 'rgba(255, 255, 255, 0.4)',
-      glow: 'none',
+      inputPlaceholder: '#7dd3fc',
+      success: '#4ade80',
+      warning: '#fbbf24',
+      error: '#fb7185',
+      focus: 'rgba(0, 168, 255, 0.55)',
+      glow: '0 0 26px rgba(0, 150, 255, 0.28), inset 0 1px 0 rgba(125, 211, 252, 0.22)',
+      waveGradient:
+        'radial-gradient(ellipse 85% 42% at 50% 0%, rgba(0, 150, 255, 0.26) 0%, rgba(2, 132, 199, 0.1) 48%, transparent 76%), radial-gradient(ellipse 90% 38% at 50% 100%, rgba(14, 165, 233, 0.28) 0%, rgba(29, 78, 216, 0.12) 46%, transparent 76%)',
+      bubbleBg: 'linear-gradient(135deg, rgba(10, 37, 88, 0.95) 0%, rgba(6, 20, 52, 0.96) 100%)',
+      headerBg: 'linear-gradient(120deg, rgba(4, 12, 34, 0.96) 0%, rgba(8, 30, 76, 0.94) 55%, rgba(4, 14, 38, 0.96) 100%)',
+      navBg: 'linear-gradient(180deg, #03091a 0%, #071940 52%, #030a1e 100%)',
       chart: {
-        primary: '#ffffff',
-        secondary: '#d4d4d4',
-        tertiary: '#a3a3a3',
-        quaternary: '#737373',
-        quinary: '#404040',
-        grid: 'rgba(255, 255, 255, 0.14)',
-        tooltipBg: '#111111',
-        tooltipBorder: '#444444',
+        primary: '#00a8ff',
+        secondary: '#38bdf8',
+        tertiary: '#60a5fa',
+        quaternary: '#bae6fd',
+        quinary: '#1e3a8a',
+        grid: 'rgba(0, 168, 255, 0.16)',
+        tooltipBg: '#061434',
+        tooltipBorder: '#00a8ff',
+      },
+    },
+  },
+  {
+    id: 'neon_violet',
+    name: 'Neon Violet Aura',
+    badge: 'Neon Skin',
+    tagline: 'Cosmic plum darkness with electric magenta-violet waves',
+    description:
+      'Rich cosmic purple skin with radiant violet-magenta outlines, glowing glass panels, and vivid ultraviolet primary buttons app-wide.',
+    primaryColor: '#c026d3',
+    previewGradient: 'from-[#0b0318] via-[#a855f7] to-[#e879f9]',
+    textColor: 'text-white',
+    tone: 'dark',
+    tokens: {
+      background: '#090215',
+      backgroundSecondary: '#160630',
+      surface: 'rgba(25, 7, 54, 0.90)',
+      surfaceGlass: 'rgba(21, 6, 46, 0.92)',
+      panel: '#120529',
+      card: 'rgba(32, 9, 68, 0.88)',
+      cardHover: 'rgba(46, 13, 94, 0.94)',
+      text: '#ffffff',
+      textSecondary: '#f3e8ff',
+      textMuted: '#e879f9',
+      border: 'rgba(192, 38, 211, 0.62)',
+      borderSubtle: 'rgba(168, 85, 247, 0.28)',
+      borderGlow: 'rgba(217, 70, 239, 0.72)',
+      primaryAccent: '#a855f7',
+      primaryAccentHover: '#c026d3',
+      primaryAccentText: '#ffffff',
+      secondaryAccent: '#e879f9',
+      secondaryAccentHover: '#d946ef',
+      buttonPrimaryBg: 'linear-gradient(135deg, #d946ef 0%, #9333ea 58%, #6d28d9 100%)',
+      buttonPrimaryText: '#ffffff',
+      buttonSecondaryBg: 'rgba(40, 12, 82, 0.92)',
+      buttonSecondaryText: '#faf5ff',
+      inputBg: 'rgba(15, 4, 34, 0.92)',
+      inputBorder: 'rgba(192, 38, 211, 0.58)',
+      inputText: '#ffffff',
+      inputPlaceholder: '#d8b4fe',
+      success: '#4ade80',
+      warning: '#fbbf24',
+      error: '#fb7185',
+      focus: 'rgba(217, 70, 239, 0.55)',
+      glow: '0 0 26px rgba(192, 38, 211, 0.30), inset 0 1px 0 rgba(232, 121, 249, 0.22)',
+      waveGradient:
+        'radial-gradient(ellipse 85% 42% at 50% 0%, rgba(192, 38, 211, 0.26) 0%, rgba(147, 51, 234, 0.1) 48%, transparent 76%), radial-gradient(ellipse 90% 38% at 50% 100%, rgba(217, 70, 239, 0.28) 0%, rgba(109, 40, 217, 0.12) 46%, transparent 76%)',
+      bubbleBg: 'linear-gradient(135deg, rgba(48, 12, 92, 0.95) 0%, rgba(24, 6, 48, 0.96) 100%)',
+      headerBg: 'linear-gradient(120deg, rgba(16, 4, 36, 0.96) 0%, rgba(39, 10, 82, 0.94) 55%, rgba(18, 5, 42, 0.96) 100%)',
+      navBg: 'linear-gradient(180deg, #0b0318 0%, #1c0742 52%, #0c031b 100%)',
+      chart: {
+        primary: '#c026d3',
+        secondary: '#e879f9',
+        tertiary: '#a855f7',
+        quaternary: '#f3e8ff',
+        quinary: '#4c1d95',
+        grid: 'rgba(192, 38, 211, 0.16)',
+        tooltipBg: '#170733',
+        tooltipBorder: '#c026d3',
       },
     },
   },
@@ -271,13 +369,12 @@ export class GlobalThemeManager {
   private loadPersistedTheme(): GlobalThemeId {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        const saved = localStorage.getItem(GLOBAL_THEME_STORAGE_KEY);
-        if (saved === 'default' || saved === 'black_white' || saved === 'black') {
-          return saved;
+        const saved = window.localStorage.getItem(GLOBAL_THEME_STORAGE_KEY);
+        if (saved && VALID_THEME_IDS.has(saved)) {
+          return saved as GlobalThemeId;
         }
-        // Migrate removed Jarvis / skin themes cleanly back to default
         if (saved) {
-          localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, 'default');
+          window.localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, 'default');
         }
       }
     } catch (err) {
@@ -289,7 +386,7 @@ export class GlobalThemeManager {
   private loadPersistedReadability(): ThemeReadabilityConfig {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        const saved = localStorage.getItem(READABILITY_STORAGE_KEY);
+        const saved = window.localStorage.getItem(READABILITY_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
           return {
@@ -319,14 +416,14 @@ export class GlobalThemeManager {
   }
 
   public getTokens(id?: GlobalThemeId): ThemeTokens {
-    const baseTokens = { ...this.getThemeMeta(id).tokens };
     const target = id || this.currentTheme;
+    const baseTokens = { ...this.getThemeMeta(target).tokens };
 
     if (this.readabilityConfig.autoTextAdjustment && this.readabilityConfig.mode === 'high_contrast') {
-      if (target === 'black') {
+      if (isDarkGlobalTheme(target)) {
         baseTokens.text = '#ffffff';
-        baseTokens.textSecondary = '#f5f5f5';
-        baseTokens.textMuted = '#d4d4d4';
+        baseTokens.textSecondary = '#f8fafc';
+        baseTokens.textMuted = '#e2e8f0';
       } else {
         baseTokens.text = '#000000';
         baseTokens.textSecondary = '#171717';
@@ -338,19 +435,20 @@ export class GlobalThemeManager {
   }
 
   public setTheme(theme: GlobalThemeId): void {
-    if (this.currentTheme === theme) {
-      this.applyToDOM(theme);
+    const normalized: GlobalThemeId = VALID_THEME_IDS.has(theme) ? theme : 'default';
+    if (this.currentTheme === normalized) {
+      this.applyToDOM(normalized);
       return;
     }
-    this.currentTheme = theme;
+    this.currentTheme = normalized;
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, theme);
+        window.localStorage.setItem(GLOBAL_THEME_STORAGE_KEY, normalized);
       }
     } catch (err) {
       console.warn('[GlobalThemeManager] Storage write warning:', err);
     }
-    this.applyToDOM(theme);
+    this.applyToDOM(normalized);
     this.notifyListeners();
   }
 
@@ -361,7 +459,7 @@ export class GlobalThemeManager {
     };
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        localStorage.setItem(READABILITY_STORAGE_KEY, JSON.stringify(this.readabilityConfig));
+        window.localStorage.setItem(READABILITY_STORAGE_KEY, JSON.stringify(this.readabilityConfig));
       }
     } catch (err) {
       console.warn('[GlobalThemeManager] Readability storage write warning:', err);
@@ -404,7 +502,10 @@ export class GlobalThemeManager {
     if (typeof document === 'undefined') return;
 
     const root = document.documentElement;
+    const isDark = isDarkGlobalTheme(themeId);
     root.setAttribute('data-theme', themeId);
+    root.setAttribute('data-theme-tone', isDark ? 'dark' : 'light');
+    root.setAttribute('data-skin-active', themeId !== 'default' ? 'true' : 'false');
     root.setAttribute('data-auto-text', this.readabilityConfig.autoTextAdjustment ? 'true' : 'false');
     root.setAttribute('data-readability-mode', this.readabilityConfig.mode);
     root.setAttribute('data-text-scale', this.readabilityConfig.scale);
@@ -416,13 +517,18 @@ export class GlobalThemeManager {
       'theme-dark-blue',
       'theme-emerald-neural-glass',
       'theme-black-white',
-      'theme-black'
+      'theme-black',
+      'theme-solar-amber',
+      'theme-electric-cobalt',
+      'theme-neon-violet'
     );
 
-    if (themeId === 'black_white') {
-      root.classList.add('theme-black-white');
-    } else if (themeId === 'black') {
-      root.classList.add('theme-black');
+    if (themeId === 'solar_amber') {
+      root.classList.add('theme-solar-amber');
+    } else if (themeId === 'electric_cobalt') {
+      root.classList.add('theme-electric-cobalt');
+    } else if (themeId === 'neon_violet') {
+      root.classList.add('theme-neon-violet');
     }
 
     const tokens = this.getTokens(themeId);
@@ -456,6 +562,35 @@ export class GlobalThemeManager {
     root.style.setProperty('--theme-error', tokens.error);
     root.style.setProperty('--theme-focus', tokens.focus);
     root.style.setProperty('--theme-glow', tokens.glow);
+
+    // Unified app-wide skin variables used by src/index.css across every view
+    root.style.setProperty('--m2-skin-bg', tokens.background);
+    root.style.setProperty('--m2-skin-bg-secondary', tokens.backgroundSecondary);
+    root.style.setProperty('--m2-skin-wave-bg', tokens.waveGradient || 'none');
+    root.style.setProperty('--m2-skin-header-bg', tokens.headerBg || tokens.backgroundSecondary);
+    root.style.setProperty('--m2-skin-header-fg', tokens.text);
+    root.style.setProperty('--m2-skin-header-border', tokens.border);
+    root.style.setProperty('--m2-skin-nav-bg', tokens.navBg || tokens.panel);
+    root.style.setProperty('--m2-skin-nav-fg', tokens.text);
+    root.style.setProperty('--m2-skin-nav-border', tokens.border);
+    root.style.setProperty('--m2-skin-surface', tokens.surface);
+    root.style.setProperty('--m2-skin-panel', tokens.panel);
+    root.style.setProperty('--m2-skin-card', tokens.card);
+    root.style.setProperty('--m2-skin-card-hover', tokens.cardHover);
+    root.style.setProperty('--m2-skin-bubble-bg', tokens.bubbleBg || tokens.card);
+    root.style.setProperty('--m2-skin-fg', tokens.text);
+    root.style.setProperty('--m2-skin-fg-secondary', tokens.textSecondary);
+    root.style.setProperty('--m2-skin-fg-muted', tokens.textMuted);
+    root.style.setProperty('--m2-skin-border', tokens.border);
+    root.style.setProperty('--m2-skin-border-subtle', tokens.borderSubtle);
+    root.style.setProperty('--m2-skin-accent', tokens.primaryAccent);
+    root.style.setProperty('--m2-skin-accent-2', tokens.secondaryAccent);
+    root.style.setProperty('--m2-skin-btn-bg', tokens.buttonPrimaryBg);
+    root.style.setProperty('--m2-skin-btn-text', tokens.buttonPrimaryText);
+    root.style.setProperty('--m2-skin-input-bg', tokens.inputBg);
+    root.style.setProperty('--m2-skin-input-border', tokens.inputBorder);
+    root.style.setProperty('--m2-skin-input-text', tokens.inputText);
+    root.style.setProperty('--m2-skin-glow', tokens.glow);
 
     const scaleFactor =
       this.readabilityConfig.scale === 'large'

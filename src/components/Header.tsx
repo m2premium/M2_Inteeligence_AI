@@ -12,6 +12,7 @@ import {
   VolumeX,
   AudioLines,
 } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton.js';
 
 export type ActiveTab =
   | 'chat'
@@ -45,10 +46,12 @@ interface HeaderProps {
   isFooterVisible?: boolean;
   onToggleFooter?: () => void;
   onOpenNav?: () => void;
+  isNavOpen?: boolean;
   onClearChat?: () => void;
   autoSpeak?: boolean;
   onToggleAutoSpeak?: () => void;
   onOpenVoiceMode?: () => void;
+  titleOverride?: string | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -56,10 +59,12 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectTab,
   onBackStep,
   onOpenNav,
+  isNavOpen,
   onClearChat,
   autoSpeak,
   onToggleAutoSpeak,
   onOpenVoiceMode,
+  titleOverride,
 }) => {
   const handleBackAction = () => {
     if (onBackStep) {
@@ -72,8 +77,8 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="m2-header-surface border-b border-[#bfd0e6] dark:border-[#2a384d] bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] text-stone-900 dark:text-stone-100 backdrop-blur-md sticky top-0 z-30 transition-colors pointer-events-auto h-13 sm:h-14">
       <div className="w-full h-full px-2 sm:px-4 md:px-5 flex items-center justify-between gap-1.5 sm:gap-2">
-        {/* Left Section: Back (when not in chat) + Menu + Brand */}
-        <div className="flex items-center space-x-1 sm:space-x-2 shrink-0">
+        {/* Left Section: Back (when not in chat) + Menu + Brand / Active Chat Title */}
+        <div className="flex items-center space-x-1 sm:space-x-2 min-w-0 flex-1">
           {activeTab !== 'chat' && (
             <button
               onClick={handleBackAction}
@@ -91,30 +96,39 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="header-navbar-shortcut-btn"
               onClick={onOpenNav}
-              title="Open sidebar"
-              aria-label="Open sidebar"
+              title={isNavOpen ? 'Hide sidebar' : 'Open sidebar'}
+              aria-label={isNavOpen ? 'Hide sidebar' : 'Open sidebar'}
+              aria-expanded={typeof isNavOpen === 'boolean' ? isNavOpen : undefined}
               className="p-1.5 sm:p-2 rounded-xl hover:bg-sky-500/12 dark:hover:bg-sky-400/12 text-stone-700 dark:text-stone-300 transition flex items-center justify-center cursor-pointer shrink-0 min-w-[34px] sm:min-w-[40px] min-h-[34px] sm:min-h-[40px]"
             >
               <Menu className="w-5 h-5 shrink-0" />
             </button>
           )}
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center min-w-0 flex-1">
             <button
               type="button"
+              id="header-title-brand"
               onClick={() => activeTab !== 'chat' && handleBackAction()}
-              className={`text-[14px] sm:text-base font-extrabold text-stone-950 dark:text-white tracking-tight whitespace-nowrap shrink-0 ${
+              className={`text-[14px] sm:text-base font-extrabold text-stone-950 dark:text-white tracking-tight truncate max-w-full ${
                 activeTab !== 'chat' ? 'hover:opacity-80 cursor-pointer' : 'cursor-default'
               }`}
-              title={activeTab !== 'chat' ? 'Go Back' : undefined}
+              title={
+                activeTab !== 'chat'
+                  ? 'Go Back'
+                  : titleOverride
+                  ? titleOverride
+                  : 'M2 Intelligence AI'
+              }
             >
-              M2 Intelligence AI
+              {activeTab === 'chat' && titleOverride ? titleOverride : 'M2 Intelligence AI'}
             </button>
           </div>
         </div>
 
-        {/* Right Section: Voice Mode, Auto-Speak, Clear */}
+        {/* Right Section: Install App (when available), Voice Mode, Auto-Speak, Clear */}
         <div className="flex items-center space-x-0.5 sm:space-x-1.5 shrink-0">
+          <PWAInstallButton variant="compact" />
           {onOpenVoiceMode && activeTab === 'chat' && (
             <button
               type="button"

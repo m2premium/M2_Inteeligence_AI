@@ -6,7 +6,7 @@
  * - ChatGPT-style action bar: Copy, Read Aloud (natural voice), Regenerate, Feedback, and Edit for user prompts
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Copy,
   Check,
@@ -20,7 +20,6 @@ import {
   Pencil,
   ChevronDown,
   ChevronRight,
-  Sparkles,
   ExternalLink,
   Globe,
   Terminal,
@@ -29,18 +28,27 @@ import {
   FileText,
   FileSpreadsheet,
 } from 'lucide-react';
-import type { GroundingSource } from '../core/contracts/neural.js';
+import type {
+  AgentToolStepTrace,
+  GroundingSource,
+  ReasoningEngineProfile,
+} from '../core/contracts/neural.js';
 import {
   downloadAsExcel,
   downloadAsPdf,
-  hasStructuredDownloadableContent,
   parseMarkdownForExport,
 } from '../utils/chatFileExporter.js';
+import { sanitizeCmdInstructionPayload } from '../utils/cmdSanitizer.js';
+import { CmdActionStatusStore } from '../core/chat/CmdActionStatusStore.js';
+
+export { sanitizeCmdInstructionPayload };
 
 interface MessageRendererProps {
   content: string;
   thinkingContent?: string;
   sources?: readonly GroundingSource[];
+  toolSteps?: readonly AgentToolStepTrace[];
+  reasoningProfile?: ReasoningEngineProfile;
   isThinking?: boolean;
   isUser: boolean;
   isStreaming?: boolean;
@@ -59,14 +67,8 @@ interface MessageRendererProps {
 
 function isCmdInstructionBlock(language: string, body: string): boolean {
   const lang = language.toLowerCase().trim();
-  if (lang === 'm2cmd' || lang === 'cmd-instruction') return true;
-  if (lang === 'cmd' || lang === 'command') {
-    const trimmed = body.trim();
-    const hasMeta =
-      /^(?:target\s+)?version\s*[:\-]/im.test(trimmed) ||
-      /\bread[- ]only verification\b/i.test(trimmed) ||
-      /\bdo not create duplicate\b/i.test(trimmed);
-    return /\bM2-CMD-/i.test(trimmed) || hasMeta;
+  if (lang === 'm2cmd' || lang === 'cmd-instruction' || lang === 'cmd' || lang === 'command') {
+    return body.trim().length > 0;
   }
   return false;
 }
@@ -76,7 +78,8 @@ function parseCmdInstructionMeta(rawBody: string): {
   version: string;
   bodyText: string;
 } {
-  const lines = rawBody.split('\n');
+  const cleaned = sanitizeCmdInstructionPayload(rawBody);
+  const lines = cleaned.split('\n');
   let heading = 'CMD Instruction';
   let version = 'v1.0.0';
   const remainingLines: string[] = [];
@@ -123,6 +126,8 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   content,
   thinkingContent,
   sources,
+  toolSteps,
+  reasoningProfile,
   isThinking,
   isUser,
   isStreaming,
@@ -138,19 +143,27 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   onOpenInAppBuilder,
   onSendToDevEnv,
 }) => {
+  const safeContent = typeof content === 'string' ? content : String(content ?? '');
   const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
   const [copiedResponse, setCopiedResponse] = useState(false);
   const [feedback, setFeedback] = useState<'liked' | 'disliked' | null>(null);
-  const [isThoughtOpen, setIsThoughtOpen] = useState(true);
   const [collapsedCmdCards, setCollapsedCmdCards] = useState<Record<number, boolean>>({});
   const [downloadedFormat, setDownloadedFormat] = useState<'pdf' | 'excel' | null>(null);
+  const [actionStatusRev, setActionStatusRev] = useState(0);
+
+  useEffect(() => {
+    return CmdActionStatusStore.subscribe(() => {
+      setActionStatusRev((v) => v + 1);
+    });
+  }, []);
+  void actionStatusRev;
 
   const handleTriggerFileDownload = (format: 'pdf' | 'excel') => {
     try {
       if (format === 'pdf') {
-        downloadAsPdf(content, downloadTitleHint);
+        downloadAsPdf(safeContent, downloadTitleHint);
       } else {
-        downloadAsExcel(content, downloadTitleHint);
+        downloadAsExcel(safeContent, downloadTitleHint);
       }
       setDownloadedFormat(format);
       setTimeout(() => setDownloadedFormat((prev) => (prev === format ? null : prev)), 3000);
@@ -163,23 +176,28 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
     setCollapsedCmdCards((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
-  const handleCopyCode = (text: string, idx: number) => {
+  const handleCopyCode = (
+    text: string,
+    idx: number,
+    meta?: { kind: 'cmd' | 'code'; title?: string }
+  ) => {
     navigator.clipboard?.writeText(text);
+    CmdActionStatusStore.markCopied(meta?.kind || 'code', text, { title: meta?.title });
     setCopiedCodeIdx(idx);
     setTimeout(() => setCopiedCodeIdx(null), 2000);
   };
 
   const handleCopyFullResponse = () => {
-    navigator.clipboard?.writeText(content);
+    navigator.clipboard?.writeText(safeContent);
     setCopiedResponse(true);
     setTimeout(() => setCopiedResponse(false), 2000);
   };
 
   // Error Card Rendering
   const isError =
-    content.startsWith('[Error') ||
-    content.startsWith('[Deployment Engine Error]') ||
-    content.startsWith('Error:');
+    safeContent.startsWith('[Error') ||
+    safeContent.startsWith('[Deployment Engine Error]') ||
+    safeContent.startsWith('Error:');
 
   if (isError) {
     return (
@@ -188,7 +206,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           <ShieldAlert className="w-4 h-4 shrink-0" />
           <span>Unable to complete response</span>
         </div>
-        <p className="text-sm leading-relaxed text-rose-800 dark:text-rose-200">{content}</p>
+        <p className="text-sm leading-relaxed text-rose-800 dark:text-rose-200">{safeContent}</p>
         {onRetry && (
           <button
             type="button"
@@ -205,17 +223,57 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
 
   const renderFenceBlock = (language: string, codeContent: string, currentIdx: number) => {
     if (isCmdInstructionBlock(language, codeContent)) {
-      const { heading, version, bodyText } = parseCmdInstructionMeta(codeContent);
+      const pureInstruction = sanitizeCmdInstructionPayload(codeContent);
+      const { heading, version, bodyText } = parseCmdInstructionMeta(pureInstruction);
       const isCopied = copiedCodeIdx === currentIdx;
       const isCollapsed = Boolean(collapsedCmdCards[currentIdx]);
+      const persistentState = CmdActionStatusStore.getStatus('cmd', pureInstruction).status;
+
+      const isDarkHeader = persistentState === 'copied' || persistentState === 'sent';
+
+      const cmdCardBorder =
+        persistentState === 'sent'
+          ? 'border-2 border-emerald-700 dark:border-emerald-400'
+          : persistentState === 'copied'
+          ? 'border-2 border-blue-700 dark:border-blue-400'
+          : 'border-2 border-amber-500 dark:border-amber-500';
+
+      const cmdHeaderBg =
+        persistentState === 'sent'
+          ? 'bg-emerald-700 dark:bg-emerald-700 border-b-2 border-emerald-900 dark:border-emerald-400 text-white'
+          : persistentState === 'copied'
+          ? 'bg-blue-700 dark:bg-blue-700 border-b-2 border-blue-900 dark:border-blue-400 text-white'
+          : 'bg-amber-200 dark:bg-amber-900/90 border-b-2 border-amber-500 dark:border-amber-500 text-amber-950 dark:text-amber-50';
+
+      const cmdBadgeClass =
+        persistentState === 'sent'
+          ? 'bg-white text-emerald-900 border-white shadow-xs'
+          : persistentState === 'copied'
+          ? 'bg-white text-blue-900 border-white shadow-xs'
+          : 'bg-amber-500/25 text-amber-950 border-amber-700/50 dark:bg-amber-400/25 dark:text-amber-100 dark:border-amber-400/60';
+
+      const cmdBadgeLabel =
+        persistentState === 'sent'
+          ? 'Sent to Dev'
+          : persistentState === 'copied'
+          ? 'Copied'
+          : 'Not Copied';
+
+      const cmdIconBg =
+        persistentState === 'sent'
+          ? 'border-white/70 bg-emerald-800 text-white'
+          : persistentState === 'copied'
+          ? 'border-white/70 bg-blue-800 text-white'
+          : 'border-amber-600 bg-amber-100 text-amber-900 dark:bg-amber-800 dark:text-amber-100';
 
       return (
         <div
           key={`cmd-card-${currentIdx}`}
-          className="my-3.5 rounded-2xl overflow-hidden border border-stone-300 dark:border-stone-700/80 bg-stone-100/95 dark:bg-[#171717] shadow-sm max-w-full"
+          data-action-status={persistentState}
+          className={`m2-cmd-card my-3.5 rounded-2xl overflow-hidden ${cmdCardBorder} bg-stone-50/95 dark:bg-[#171717] shadow-sm max-w-full`}
         >
-          {/* Distinct CMD Instruction Top Bar with Circular Indicator, Collapse & Copy Action */}
-          <div className="px-4 py-3 bg-stone-200/85 dark:bg-[#121212] border-b border-stone-300/90 dark:border-stone-800 flex items-center justify-between gap-3">
+          {/* Persistent High-Contrast CMD Header (amber=not copied, deep blue=copied, deep emerald=sent to dev) */}
+          <div className={`px-4 py-3 ${cmdHeaderBg} flex items-center justify-between gap-3 transition-colors`}>
             <button
               type="button"
               onClick={() => toggleCmdCollapse(currentIdx)}
@@ -224,15 +282,30 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
             >
               <span
                 aria-hidden="true"
-                className="w-8 h-8 rounded-full border border-stone-400/70 dark:border-stone-600/80 bg-stone-100 dark:bg-[#222222] text-stone-900 dark:text-stone-100 flex items-center justify-center shrink-0"
+                className={`w-8 h-8 rounded-full border ${cmdIconBg} flex items-center justify-center shrink-0`}
               >
                 <Terminal className="w-4 h-4" />
               </span>
               <div className="min-w-0">
-                <h4 className="text-sm sm:text-[15px] font-bold text-stone-950 dark:text-white tracking-tight truncate">
-                  {heading}
-                </h4>
-                <div className="flex items-center gap-1.5 text-[11px] text-stone-600 dark:text-stone-400 font-mono">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h4
+                    className={`text-sm sm:text-[15px] font-bold tracking-tight truncate ${
+                      isDarkHeader ? 'text-white' : 'text-stone-950 dark:text-white'
+                    }`}
+                  >
+                    {heading}
+                  </h4>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded-md border text-[10px] font-extrabold uppercase tracking-wide ${cmdBadgeClass}`}
+                  >
+                    {cmdBadgeLabel}
+                  </span>
+                </div>
+                <div
+                  className={`flex items-center gap-1.5 text-[11px] font-mono ${
+                    isDarkHeader ? 'text-white/90' : 'text-amber-950/85 dark:text-amber-100/90'
+                  }`}
+                >
                   <span>CMD Instruction</span>
                   <span aria-hidden="true">·</span>
                   <span>{version}</span>
@@ -257,15 +330,23 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => handleCopyCode(codeContent, currentIdx)}
-                className="px-2.5 py-1.5 rounded-lg bg-stone-300/70 hover:bg-stone-300 dark:bg-[#242424] dark:hover:bg-[#2f2f2f] border border-stone-400/50 dark:border-stone-700 text-stone-800 dark:text-stone-200 inline-flex items-center gap-1.5 transition cursor-pointer text-xs font-medium"
+                onClick={() => handleCopyCode(pureInstruction, currentIdx, { kind: 'cmd', title: heading })}
+                className={`px-2.5 py-1.5 rounded-lg border inline-flex items-center gap-1.5 transition cursor-pointer text-xs font-semibold ${
+                  isDarkHeader
+                    ? 'bg-white/15 hover:bg-white/25 border-white/40 text-white'
+                    : 'bg-white/85 hover:bg-white dark:bg-[#242424] dark:hover:bg-[#2f2f2f] border-amber-500/60 dark:border-stone-700 text-stone-900 dark:text-stone-100'
+                }`}
                 title="Copy CMD instruction"
                 aria-label="Copy CMD instruction"
               >
                 {isCopied ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Copied</span>
+                    <Check
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isDarkHeader ? 'text-white' : 'text-emerald-700 dark:text-emerald-400'
+                      }`}
+                    />
+                    <span className="font-bold">Copied</span>
                   </>
                 ) : (
                   <>
@@ -277,8 +358,15 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               {onSendToDevEnv && (
                 <button
                   type="button"
-                  onClick={() => onSendToDevEnv(codeContent, 'cmd', heading)}
-                  className="px-2.5 py-1.5 rounded-lg bg-stone-950 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-950 inline-flex items-center gap-1.5 transition cursor-pointer text-xs font-bold"
+                  onClick={() => {
+                    CmdActionStatusStore.markSentToDev('cmd', pureInstruction, { title: heading });
+                    onSendToDevEnv(pureInstruction, 'cmd', heading);
+                  }}
+                  className={`m2-dev-env-btn px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition cursor-pointer text-xs font-bold ${
+                    isDarkHeader
+                      ? 'bg-white hover:bg-stone-100 text-stone-950 shadow-xs'
+                      : 'bg-stone-950 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-950'
+                  }`}
                   title="Send CMD instruction to Development Environment"
                   aria-label="Send CMD instruction to Development Environment"
                 >
@@ -289,10 +377,14 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               {onExpandVisualization && (
                 <button
                   type="button"
-                  onClick={() => onExpandVisualization('code', codeContent, heading)}
+                  onClick={() => onExpandVisualization('code', pureInstruction, heading)}
                   title="Expand CMD instruction"
                   aria-label="Expand CMD instruction"
-                  className="p-1.5 rounded-lg hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] text-stone-600 dark:text-stone-300 transition cursor-pointer"
+                  className={`p-1.5 rounded-lg transition cursor-pointer ${
+                    isDarkHeader
+                      ? 'hover:bg-white/20 text-white'
+                      : 'hover:bg-black/10 dark:hover:bg-[#2a2a2a] text-stone-800 dark:text-stone-200'
+                  }`}
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
                 </button>
@@ -308,7 +400,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
                   text={bodyText}
                   isUser={false}
                   onExpand={onExpandVisualization}
-                  onDownloadFormat={handleTriggerFileDownload}
+                  onDownloadFormat={showDownloadLinks ? handleTriggerFileDownload : undefined}
                 />
               ) : (
                 <p className="text-xs text-stone-500 dark:text-stone-400 italic">Preparing instruction steps...</p>
@@ -319,24 +411,61 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
       );
     }
 
+    const codePersistentState = CmdActionStatusStore.getStatus('code', codeContent).status;
+    const codeCardBorder =
+      codePersistentState === 'sent'
+        ? 'border-2 border-emerald-600 dark:border-emerald-400'
+        : codePersistentState === 'copied'
+        ? 'border-2 border-blue-600 dark:border-blue-400'
+        : 'border-2 border-amber-500 dark:border-amber-500';
+    const codeHeaderBg =
+      codePersistentState === 'sent'
+        ? 'bg-emerald-700 border-b-2 border-emerald-900 dark:border-emerald-400 text-white'
+        : codePersistentState === 'copied'
+        ? 'bg-blue-700 border-b-2 border-blue-900 dark:border-blue-400 text-white'
+        : 'bg-amber-800 border-b-2 border-amber-600 text-amber-50';
+    const codeBadgeClass =
+      codePersistentState === 'sent'
+        ? 'bg-white text-emerald-900 border-white shadow-xs'
+        : codePersistentState === 'copied'
+        ? 'bg-white text-blue-900 border-white shadow-xs'
+        : 'bg-amber-200 text-amber-950 border-amber-300';
+    const codeBadgeLabel =
+      codePersistentState === 'sent'
+        ? 'Sent to Dev'
+        : codePersistentState === 'copied'
+        ? 'Copied'
+        : 'Not Copied';
+
     return (
       <div
         key={`code-block-${currentIdx}`}
-        className="my-3.5 rounded-xl overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-950 text-stone-100 font-mono text-xs max-w-full"
+        data-action-status={codePersistentState}
+        className={`my-3.5 rounded-xl overflow-hidden ${codeCardBorder} bg-stone-950 text-stone-100 font-mono text-xs max-w-full`}
       >
-        <div className="px-3.5 py-2 bg-stone-900 border-b border-stone-800 flex items-center justify-between text-[11px] text-stone-400">
-          <span className="font-medium lowercase text-stone-300">{language}</span>
+        <div className={`px-3.5 py-2.5 ${codeHeaderBg} flex items-center justify-between text-[11px] transition-colors`}>
+          <div className="flex items-center gap-2">
+            <span className="font-bold lowercase text-white">{language || 'code'}</span>
+            <span className={`px-2 py-0.5 rounded border font-sans text-[10px] font-extrabold uppercase tracking-wide ${codeBadgeClass}`}>
+              {codeBadgeLabel}
+            </span>
+          </div>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => handleCopyCode(codeContent, currentIdx)}
-              className="px-2 py-1 rounded-md hover:bg-stone-800 text-stone-300 hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer text-xs"
+              onClick={() =>
+                handleCopyCode(codeContent, currentIdx, {
+                  kind: 'code',
+                  title: `${(language || 'code').toUpperCase()} Snippet`,
+                })
+              }
+              className="px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white border border-white/30 inline-flex items-center gap-1.5 transition cursor-pointer text-xs font-semibold"
               title="Copy code"
             >
               {copiedCodeIdx === currentIdx ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-400 font-medium">Copied</span>
+                  <Check className="w-3.5 h-3.5 text-white" />
+                  <span className="text-white font-bold">Copied</span>
                 </>
               ) : (
                 <>
@@ -349,13 +478,16 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  CmdActionStatusStore.markSentToDev('code', codeContent, {
+                    title: `${(language || 'code').toUpperCase()} Snippet`,
+                  });
                   if (onSendToDevEnv) {
                     onSendToDevEnv(codeContent, language, `${language.toUpperCase()} Snippet`);
                   } else if (onOpenInAppBuilder) {
                     onOpenInAppBuilder(codeContent, language);
                   }
                 }}
-                className="px-2 py-1 rounded-md hover:bg-stone-800 text-stone-200 hover:text-white inline-flex items-center gap-1 transition cursor-pointer text-xs font-semibold"
+                className="px-2.5 py-1 rounded-md bg-white hover:bg-stone-100 text-stone-950 inline-flex items-center gap-1 transition cursor-pointer text-xs font-bold shadow-xs"
                 title="Send to Development Environment"
               >
                 <Hammer className="w-3.5 h-3.5" />
@@ -369,7 +501,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
                   onExpandVisualization('code', codeContent, `${language.toUpperCase()} Snippet`)
                 }
                 title="Expand code"
-                className="p-1 rounded-md hover:bg-stone-800 text-stone-400 hover:text-white transition cursor-pointer"
+                className="p-1 rounded-md hover:bg-white/20 text-white transition cursor-pointer"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
               </button>
@@ -393,16 +525,16 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   let match: RegExpExecArray | null;
   let blockIndex = 0;
 
-  while ((match = codeBlockRegex.exec(content)) !== null) {
+  while ((match = codeBlockRegex.exec(safeContent)) !== null) {
     if (match.index > lastIndex) {
-      const textChunk = content.substring(lastIndex, match.index);
+      const textChunk = safeContent.substring(lastIndex, match.index);
       elements.push(
         <FormattedText
           key={`txt-${blockIndex}`}
           text={textChunk}
           isUser={isUser}
           onExpand={onExpandVisualization}
-          onDownloadFormat={!isUser ? handleTriggerFileDownload : undefined}
+          onDownloadFormat={!isUser && showDownloadLinks ? handleTriggerFileDownload : undefined}
         />
       );
     }
@@ -415,15 +547,15 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
     blockIndex++;
   }
 
-  if (lastIndex < content.length) {
-    const trailing = content.substring(lastIndex);
+  if (lastIndex < safeContent.length) {
+    const trailing = safeContent.substring(lastIndex);
     elements.push(
       <FormattedText
         key="txt-tail"
         text={trailing}
         isUser={isUser}
         onExpand={onExpandVisualization}
-        onDownloadFormat={!isUser ? handleTriggerFileDownload : undefined}
+        onDownloadFormat={!isUser && showDownloadLinks ? handleTriggerFileDownload : undefined}
       />
     );
   }
@@ -431,52 +563,25 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
   const shouldShowDownloadLinks =
     !isUser &&
     !isStreaming &&
-    content.trim().length > 0 &&
-    (Boolean(showDownloadLinks) || hasStructuredDownloadableContent(content));
+    safeContent.trim().length > 0 &&
+    Boolean(showDownloadLinks);
 
   const exportFileBase = shouldShowDownloadLinks
-    ? parseMarkdownForExport(content, downloadTitleHint).fileBaseName
+    ? parseMarkdownForExport(safeContent, downloadTitleHint).fileBaseName
     : 'M2_Export';
+
+  // Keep optional metadata props referenced without displaying reasoning/thought cards in result output
+  void thinkingContent;
+  void toolSteps;
+  void reasoningProfile;
+  void isThinking;
 
   return (
     <div className="space-y-2 group min-w-0 max-w-full">
-      {!isUser && thinkingContent && thinkingContent.trim().length > 0 && (
-        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-900/40 px-3.5 py-2.5">
-          <button
-            type="button"
-            onClick={() => setIsThoughtOpen((prev) => !prev)}
-            className="w-full flex items-center justify-between gap-2 text-left text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Sparkles
-                className={`w-3.5 h-3.5 shrink-0 ${
-                  isStreaming && isThinking ? 'text-amber-500 animate-pulse' : 'text-stone-400 dark:text-stone-500'
-                }`}
-              />
-              <span>{isStreaming && isThinking ? 'Thinking...' : 'Thought process'}</span>
-            </span>
-            {isThoughtOpen ? (
-              <ChevronDown className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-            )}
-          </button>
-
-          {isThoughtOpen && (
-            <div className="mt-2 pl-3 border-l-2 border-stone-300/80 dark:border-stone-700 text-[13.5px] leading-relaxed text-stone-600 dark:text-stone-400 whitespace-pre-wrap">
-              {thinkingContent}
-              {isStreaming && isThinking && (
-                <span className="inline-block w-1.5 h-3.5 ml-1 align-middle bg-amber-500/80 animate-pulse rounded-xs" />
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {(elements.length > 0 || (isStreaming && !isThinking)) && (
+      {(elements.length > 0 || isStreaming) && (
         <div className="space-y-2 min-w-0 max-w-full">
           {elements}
-          {isStreaming && !isThinking && (
+          {isStreaming && (
             <span className="inline-block w-2 h-4 ml-1 align-middle bg-stone-400 dark:bg-stone-500 animate-pulse rounded-xs" />
           )}
         </div>
@@ -496,7 +601,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           {onSendToDevEnv && (
             <button
               type="button"
-              onClick={() => onSendToDevEnv(content, undefined, 'User Prompt / Payload')}
+              onClick={() => onSendToDevEnv(safeContent, undefined, 'User Prompt / Payload')}
               className="px-2 py-1 rounded-lg hover:bg-stone-200/70 dark:hover:bg-stone-700/70 transition cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
               title="Send to Development Environment"
             >
@@ -592,7 +697,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
       {/* ChatGPT-Style Clickable PDF & Excel Direct Download Links */}
       {shouldShowDownloadLinks && (
         <div className="pt-2.5 min-w-0 max-w-full">
-          <div className="rounded-xl border border-[#bfd0e6] dark:border-[#2e3e57] bg-[#edf3fb]/85 dark:bg-[#172030]/90 px-3 sm:px-3.5 py-2.5 flex flex-col gap-2 min-w-0 max-w-full overflow-hidden">
+          <div className="m2-download-card rounded-xl border border-[#bfd0e6] dark:border-[#2e3e57] bg-[#edf3fb]/85 dark:bg-[#172030]/90 px-3 sm:px-3.5 py-2.5 flex flex-col gap-2 min-w-0 max-w-full overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-300 min-w-0">
               <span className="inline-flex items-center gap-1.5 min-w-0">
                 <Download className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400 shrink-0" />
@@ -607,7 +712,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               <button
                 type="button"
                 onClick={() => handleTriggerFileDownload('pdf')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0f1622] border border-[#bfd0e6] dark:border-[#30425c] hover:border-sky-500 dark:hover:border-sky-400 text-sky-700 dark:text-sky-300 text-xs font-semibold transition cursor-pointer shadow-2xs max-w-full min-w-0 overflow-hidden"
+                className="m2-skin-card inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0f1622] border border-[#bfd0e6] dark:border-[#30425c] hover:border-sky-500 dark:hover:border-sky-400 text-sky-700 dark:text-sky-300 text-xs font-semibold transition cursor-pointer shadow-2xs max-w-full min-w-0 overflow-hidden"
                 title={`Download ${exportFileBase}.pdf`}
               >
                 <FileText className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
@@ -625,7 +730,7 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
               <button
                 type="button"
                 onClick={() => handleTriggerFileDownload('excel')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0f1622] border border-[#bfd0e6] dark:border-[#30425c] hover:border-emerald-500 dark:hover:border-emerald-400 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition cursor-pointer shadow-2xs max-w-full min-w-0 overflow-hidden"
+                className="m2-skin-card inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0f1622] border border-[#bfd0e6] dark:border-[#30425c] hover:border-emerald-500 dark:hover:border-emerald-400 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition cursor-pointer shadow-2xs max-w-full min-w-0 overflow-hidden"
                 title={`Download ${exportFileBase}.xlsx`}
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -725,8 +830,8 @@ const MessageRendererComponent: React.FC<MessageRendererProps> = ({
           {onSendToDevEnv && (
             <button
               type="button"
-              onClick={() => onSendToDevEnv(content, 'markdown', 'Chat Plan / Result')}
-              className="ml-1 px-2.5 py-1 rounded-lg bg-[#e6edf7] dark:bg-[#1e2736] hover:bg-[#d7e3f3] dark:hover:bg-[#273347] border border-[#bfd0e6] dark:border-[#2e3e57] text-stone-900 dark:text-stone-100 transition cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold"
+              onClick={() => onSendToDevEnv(safeContent, 'markdown', 'Chat Plan / Result')}
+              className="m2-dev-env-btn ml-1 px-2.5 py-1 rounded-lg bg-[#e6edf7] dark:bg-[#1e2736] hover:bg-[#d7e3f3] dark:hover:bg-[#273347] border border-[#bfd0e6] dark:border-[#2e3e57] text-stone-900 dark:text-stone-100 transition cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-bold"
               title="Send this response to Development Environment"
             >
               <Hammer className="w-3.5 h-3.5 shrink-0" />
@@ -782,7 +887,7 @@ const MarkdownTableView: React.FC<{
           </button>
         )}
       </div>
-      <div className="overflow-x-auto border border-stone-200 dark:border-stone-800 rounded-xl">
+      <div className="m2-prose-table overflow-x-auto border border-stone-200 dark:border-stone-800 rounded-xl">
         <table className="min-w-full divide-y divide-stone-200 dark:divide-stone-800 text-sm">
           <thead className="bg-stone-50 dark:bg-stone-900/70 font-semibold text-stone-900 dark:text-stone-100">
             <tr>

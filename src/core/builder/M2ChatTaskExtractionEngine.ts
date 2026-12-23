@@ -14,6 +14,7 @@ import {
   type UnifiedStudioProject,
 } from './UnifiedStudioEngine.js';
 import type { DevIntakeKind } from './DevEnvironmentBus.js';
+import { sanitizeCmdInstructionPayload } from '../../utils/cmdSanitizer.js';
 
 export type ConversationIntent =
   | 'CASUAL_CONVERSATION'
@@ -558,7 +559,14 @@ export class M2ChatTaskExtractionEngine {
     let targetProject: UnifiedStudioProject | null = null;
     let projectResolution: ProjectResolutionStatus = 'ambiguous';
 
-    const mentionsNewApp = /\b(new\s+app|new\s+project|from\s+scratch|create\s+app|sabon\s+app)\b/i.test(lower);
+    const mentionsStandaloneNewApp =
+      /\b(?:start|create|build|initialize|make)\s+(?:a\s+|an\s+|brand[\s-]+new\s+)?new\s+(?:standalone\s+)?(?:app|project|application)\b|\b(?:from\s+scratch|sabon\s+app)\b/i.test(
+        lower
+      ) ||
+      (!activeProject && /\b(new\s+app|new\s+project|create\s+app)\b/i.test(lower)) ||
+      /\bnew\s+(?:app|project)\b(?!\s+(?:card|screen|page|tab|view|icon|bar|menu|mode|header|footer|route|setting|module|section|drawer|modal|panel|layout|button|widget|theme|skin|version|update))\b/i.test(
+        lower
+      );
     const namedMatches = projects.filter((p) => {
       const pName = p.name.toLowerCase();
       return (
@@ -567,18 +575,18 @@ export class M2ChatTaskExtractionEngine {
       );
     });
 
-    if (mentionsNewApp && namedMatches.length === 0) {
+    if (mentionsStandaloneNewApp && namedMatches.length === 0) {
       targetProject = null;
       projectResolution = 'new_app_required';
     } else if (namedMatches.length === 1) {
       targetProject = namedMatches[0];
       projectResolution = 'resolved';
+    } else if (activeProject && (namedMatches.length === 0 || namedMatches.some((p) => p.id === activeProject.id))) {
+      targetProject = activeProject;
+      projectResolution = 'resolved';
     } else if (namedMatches.length > 1) {
       targetProject = null;
       projectResolution = 'ambiguous';
-    } else if (activeProject) {
-      targetProject = activeProject;
-      projectResolution = 'resolved';
     } else if (projects.length === 1) {
       targetProject = projects[0];
       projectResolution = 'resolved';
@@ -836,9 +844,11 @@ export class M2ChatTaskExtractionEngine {
         ? 'Modifies core architecture or live deployment state.'
         : 'Scoped UI or feature update within isolated workspace.';
 
-    // Build clean executable instruction (distilled, NO noisy chat transcript)
+    // Build clean executable instruction (distilled, pure instruction only — no greetings or conversational noise)
     const executableInstruction =
-      payloadKind === 'code' || payloadKind === 'json' || payloadKind === 'cmd'
+      payloadKind === 'cmd'
+        ? sanitizeCmdInstructionPayload(anchorText)
+        : payloadKind === 'code' || payloadKind === 'json'
         ? anchorText.trim()
         : [
             `TASK: ${taskTitle}`,

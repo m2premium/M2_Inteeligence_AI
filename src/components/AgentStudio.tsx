@@ -27,14 +27,19 @@ import {
   Lock,
   Layers,
   Sparkles,
+  Cpu,
+  Globe,
 } from 'lucide-react';
 import type {
   ActionRiskLevel,
   AgentAuditRecord,
   AgentLifecycleStage,
   AgentTaskState,
+  AgentToolStepTrace,
+  GroundingSource,
   IAgentEngine,
   PlannedStep,
+  ReasoningEngineProfile,
   StepRuntimeState,
 } from '../core/contracts/layers.js';
 
@@ -90,6 +95,21 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
   const [expandedStepIndex, setExpandedStepIndex] = useState<number | null>(0);
   const [authTokenInput, setAuthTokenInput] = useState('M2_SUPERVISOR_KEY_SIG994');
   const pollTimerRef = useRef<number | null>(null);
+
+  // Live Server Autonomous Agent & Deep Reasoning Runner
+  const [studioMode, setStudioMode] = useState<'live_agent' | 'controlled_lifecycle'>('live_agent');
+  const [liveAgentPrompt, setLiveAgentPrompt] = useState(
+    'Calculate (245000 * 0.075) + (18 * 420), check current UTC time, and verify assumptions using verify_reasoning_plan.'
+  );
+  const [liveDeepReasoning, setLiveDeepReasoning] = useState(true);
+  const [liveRunning, setLiveRunning] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<string>('');
+  const [liveToolSteps, setLiveToolSteps] = useState<AgentToolStepTrace[]>([]);
+  const [liveThoughts, setLiveThoughts] = useState<string>('');
+  const [liveOutput, setLiveOutput] = useState<string>('');
+  const [liveSources, setLiveSources] = useState<GroundingSource[]>([]);
+  const [liveReasoningProfile, setLiveReasoningProfile] = useState<ReasoningEngineProfile | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
 
   // Poll for active task state updates
   useEffect(() => {
@@ -175,6 +195,93 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
     }
   };
 
+  const handleRunLiveAgent = async () => {
+    if (!liveAgentPrompt.trim() || liveRunning) return;
+    setLiveRunning(true);
+    setLiveStatus('initializing');
+    setLiveToolSteps([]);
+    setLiveThoughts('');
+    setLiveOutput('');
+    setLiveSources([]);
+    setLiveReasoningProfile(null);
+    setLiveError(null);
+
+    try {
+      const res = await fetch('/api/agent/run', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify({
+          prompt: liveAgentPrompt,
+          thinkHarder: liveDeepReasoning,
+          reasoningDepth: liveDeepReasoning ? 'deep' : 'balanced',
+          stream: true,
+        }),
+      });
+
+      if (!res.ok || !res.body) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || `HTTP ${res.status}`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      const handleEvt = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) return;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+        try {
+          const evt = JSON.parse(payload);
+          if (evt.error) setLiveError(String(evt.error));
+          if (evt.status) setLiveStatus(String(evt.status));
+          if (evt.toolStep && typeof evt.toolStep.toolName === 'string') {
+            const step = evt.toolStep as AgentToolStepTrace;
+            setLiveToolSteps((prev) => {
+              const idx = prev.findIndex((s) => s.id === step.id);
+              if (idx >= 0) return prev.map((s, i) => (i === idx ? step : s));
+              return [...prev, step];
+            });
+          }
+          if (typeof evt.thoughtChunk === 'string') {
+            setLiveThoughts((prev) => `${prev}${prev ? '\n' : ''}${evt.thoughtChunk}`);
+          }
+          if (typeof evt.chunk === 'string') {
+            setLiveOutput((prev) => `${prev}${evt.chunk}`);
+          }
+          if (Array.isArray(evt.sources)) {
+            setLiveSources(evt.sources);
+          }
+          if (evt.reasoningProfile) {
+            setLiveReasoningProfile(evt.reasoningProfile as ReasoningEngineProfile);
+          }
+          if (evt.done) {
+            if (Array.isArray(evt.toolSteps)) setLiveToolSteps(evt.toolSteps);
+            setLiveStatus('completed');
+          }
+        } catch {
+          // ignore partial JSON line
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const l of lines) handleEvt(l);
+      }
+      if (buffer.trim()) handleEvt(buffer);
+    } catch (err: any) {
+      setLiveError(err?.message || 'Live agent execution failed.');
+    } finally {
+      setLiveRunning(false);
+    }
+  };
+
   const progressMetrics = activeTask
     ? agentEngine.getProgressTracker().getProgressMetrics(activeTask)
     : null;
@@ -214,19 +321,150 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
             </p>
           </div>
 
-          <div className="flex items-center space-x-2">
-            <div className="text-right">
-              <div className="text-xs font-medium text-stone-900 dark:text-stone-100">Engine Health</div>
-              <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium flex items-center justify-end space-x-1">
-                <CheckCircle2 className="w-3 h-3" />
-                <span>Active & Invariant Certified</span>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setStudioMode('live_agent')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                studioMode === 'live_agent'
+                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-950 border-stone-900 dark:border-stone-100'
+                  : 'border-stone-400/60 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+              }`}
+            >
+              Live Agentic Runtime
+            </button>
+            <button
+              type="button"
+              onClick={() => setStudioMode('controlled_lifecycle')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                studioMode === 'controlled_lifecycle'
+                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-950 border-stone-900 dark:border-stone-100'
+                  : 'border-stone-400/60 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+              }`}
+            >
+              Controlled Lifecycle
+            </button>
           </div>
         </div>
       </div>
 
+      {studioMode === 'live_agent' && (
+        <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                <Cpu className="w-4 h-4" />
+                <span>Live Autonomous Agent &amp; Deep Reasoning Runner</span>
+              </h3>
+              <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
+                Streams multi-step Gemini Interactions tool-use traces, math/code/web verification, and Deep Reasoning synthesis.
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-stone-800 dark:text-stone-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={liveDeepReasoning}
+                onChange={(e) => setLiveDeepReasoning(e.target.checked)}
+                className="rounded border-stone-400"
+              />
+              <span>Deep Reasoning Engine</span>
+            </label>
+          </div>
+
+          <textarea
+            value={liveAgentPrompt}
+            onChange={(e) => setLiveAgentPrompt(e.target.value)}
+            rows={3}
+            className="w-full text-xs font-mono bg-stone-100 dark:bg-[#101010] border border-stone-300 dark:border-stone-700 rounded-lg p-3 text-stone-900 dark:text-stone-100 focus:outline-hidden"
+            placeholder="Enter a multi-step analytical, calculation, research, or code validation goal..."
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-mono tabular-nums text-stone-600 dark:text-stone-400">
+              {liveStatus ? `Status: ${liveStatus}` : 'Ready'}
+              {liveReasoningProfile ? ` · ${liveReasoningProfile.modelId} (${liveReasoningProfile.thinkingLevel})` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={handleRunLiveAgent}
+              disabled={liveRunning || !liveAgentPrompt.trim()}
+              className="px-4 py-2 rounded-lg bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-950 text-xs font-semibold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>{liveRunning ? 'Running Agent Loop...' : 'Run Autonomous Agent'}</span>
+            </button>
+          </div>
+
+          {liveError && (
+            <div className="p-3 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-800 dark:text-rose-200">
+              {liveError}
+            </div>
+          )}
+
+          {liveToolSteps.length > 0 && (
+            <div className="border border-stone-300 dark:border-stone-800 rounded-lg bg-stone-100/80 dark:bg-[#181818] divide-y divide-stone-300 dark:divide-stone-800">
+              {liveToolSteps.map((step) => (
+                <div key={step.id} className="px-3.5 py-2.5 text-xs space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
+                      #{String(step.stepIndex).padStart(2, '0')} {step.toolName} · {step.riskLevel}
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-stone-600 dark:text-stone-400">
+                      {step.status}
+                      {typeof step.durationMs === 'number' ? ` · ${step.durationMs}ms` : ''}
+                    </span>
+                  </div>
+                  <div className="font-mono text-[11px] text-stone-600 dark:text-stone-400 truncate">
+                    {step.argsSummary}
+                  </div>
+                  {step.resultSummary && (
+                    <div className="text-[11.5px] text-stone-800 dark:text-stone-200">{step.resultSummary}</div>
+                  )}
+                  {step.error && (
+                    <div className="text-[11.5px] text-rose-700 dark:text-rose-300">{step.error}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {liveThoughts && (
+            <div className="p-3 rounded-lg border border-stone-300 dark:border-stone-800 bg-stone-100/60 dark:bg-[#161616] text-xs text-stone-700 dark:text-stone-300 whitespace-pre-wrap">
+              <div className="font-semibold mb-1 text-stone-900 dark:text-stone-100">Reasoning Trace</div>
+              {liveThoughts}
+            </div>
+          )}
+
+          {liveOutput && (
+            <div className="p-4 rounded-lg border border-stone-300 dark:border-stone-800 bg-white dark:bg-[#101010] text-sm text-stone-900 dark:text-stone-100 whitespace-pre-wrap leading-relaxed">
+              {liveOutput}
+            </div>
+          )}
+
+          {liveSources.length > 0 && (
+            <div className="flex flex-wrap gap-3 text-xs text-stone-700 dark:text-stone-300">
+              <span className="inline-flex items-center gap-1 font-medium">
+                <Globe className="w-3.5 h-3.5" />
+                <span>Sources:</span>
+              </span>
+              {liveSources.map((s) => (
+                <a
+                  key={s.uri}
+                  href={s.uri}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  {s.title || s.uri}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Task Initiation Console */}
+      {studioMode === 'controlled_lifecycle' && (
       <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center space-x-2">
@@ -293,9 +531,10 @@ export const AgentStudio: React.FC<AgentStudioProps> = ({ agentEngine }) => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Active Task Workspace */}
-      {activeTask && (
+      {studioMode === 'controlled_lifecycle' && activeTask && (
         <div className="space-y-6">
           {/* Lifecycle Stage Bar */}
           <div className="bg-stone-200 dark:bg-[#141414] border border-stone-300 dark:border-stone-800 rounded-xl p-5 shadow-sm space-y-3">

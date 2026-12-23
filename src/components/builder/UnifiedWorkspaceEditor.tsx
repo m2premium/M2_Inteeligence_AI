@@ -124,6 +124,7 @@ export const UnifiedWorkspaceEditor: React.FC<UnifiedWorkspaceEditorProps> = ({
   const [fileSearch, setFileSearch] = useState('');
   const [collapsedFolders, setCollapsedFolders] = useState<Record<string, boolean>>({});
   const [showRevisions, setShowRevisions] = useState(false);
+  const [showCmdHistory, setShowCmdHistory] = useState(false);
 
   const selectedCodePath = workspaceState.codeState.selectedFilePath;
   const selectedCodeFile = useMemo(
@@ -492,7 +493,6 @@ export const UnifiedWorkspaceEditor: React.FC<UnifiedWorkspaceEditorProps> = ({
             </div>
             <div className="text-[11px] text-stone-500 dark:text-stone-400">
               Kind: {intakeItems[0].kind.toUpperCase()}
-              {intakeItems[0].deduplicated ? ' · Merged into active task' : ''}
             </div>
           </div>
           {intakeItems.length > 1 && (
@@ -642,14 +642,8 @@ export const UnifiedWorkspaceEditor: React.FC<UnifiedWorkspaceEditorProps> = ({
             })}
           </div>
 
-          {/* Shared Undo / Redo / Save / Save All / Revert / Load / App Actions */}
+          {/* Essential controls only: Undo / Redo / Save / Save All / Upload */}
           <div className="flex flex-wrap items-center gap-1.5">
-            {dirtySummary.hasUnsavedChanges && (
-              <span className="px-2 py-1 rounded-md bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-[11px] font-semibold">
-                {dirtySummary.dirtyCount} unsaved
-              </span>
-            )}
-
             {mode !== 'file' && (
               <>
                 <button
@@ -679,20 +673,10 @@ export const UnifiedWorkspaceEditor: React.FC<UnifiedWorkspaceEditorProps> = ({
                   <Save className="w-3.5 h-3.5" />
                   <span>Save</span>
                 </button>
-                <button
-                  type="button"
-                  disabled={mode === 'cmd' ? !cmdIsDirty : mode === 'json' ? !jsonIsDirty : !codeIsDirty}
-                  onClick={handleRequestRevert}
-                  title="Revert current buffer"
-                  className="px-2 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Revert</span>
-                </button>
               </>
             )}
 
-            {dirtySummary.dirtyCount > 0 && (
+            {dirtySummary.dirtyCount > 1 && (
               <button
                 type="button"
                 id="btn-editor-save-all"
@@ -702,17 +686,6 @@ export const UnifiedWorkspaceEditor: React.FC<UnifiedWorkspaceEditorProps> = ({
                 Save All ({dirtySummary.dirtyCount})
               </button>
             )}
-
-            <button
-              type="button"
-              id="btn-promote-manual-task"
-              onClick={onPromoteManualTask}
-              title="Track current manual edits as a persistent Continuity Task"
-              className="px-2.5 py-1.5 rounded-lg border border-[#bfd0e6] dark:border-[#2a384d] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#f2f6fb] dark:hover:bg-[#232f44] cursor-pointer"
-            >
-              <BookmarkPlus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Track Task</span>
-            </button>
 
             <input
               ref={fileUploadRef}
@@ -728,32 +701,6 @@ export const UnifiedWorkspaceEditor: React.FC<UnifiedWorkspaceEditorProps> = ({
               title="Load local file"
             >
               <Upload className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              id="btn-exec-edit-app"
-              onClick={onToggleExecAppEditor}
-              title="Edit App Details"
-              className={`px-2 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                showExecAppEditor
-                  ? 'border-stone-950 dark:border-white bg-stone-950 text-white dark:bg-white dark:text-stone-950'
-                  : 'border-[#bfd0e6] dark:border-[#2a384d]'
-              }`}
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              id="btn-exec-delete-app"
-              onClick={onToggleConfirmDeleteApp}
-              title="Delete App"
-              className={`px-2 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                confirmDeleteApp
-                  ? 'bg-rose-600 text-white border-rose-600'
-                  : 'border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-              }`}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -872,7 +819,7 @@ export const UnifiedWorkspaceEditor: React.FC<UnifiedWorkspaceEditorProps> = ({
                   <button
                     type="button"
                     id="btn-execute-and-preview"
-                    onClick={onExecuteCmdOrPlan}
+                    onClick={() => onExecuteCmdOrPlan()}
                     disabled={isExecuting}
                     className="px-4 py-2 rounded-lg bg-stone-950 dark:bg-white text-white dark:text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
@@ -883,59 +830,47 @@ export const UnifiedWorkspaceEditor: React.FC<UnifiedWorkspaceEditorProps> = ({
               </div>
             )}
 
-            {/* Project CMD Command History Ledger */}
-            <div className="pt-2 border-t border-[#e3eaf4] dark:border-[#263449] space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold inline-flex items-center gap-1.5">
+            {/* Collapsible CMD History (only shown when non-empty) */}
+            {workspaceState.cmdState.history.length > 0 && (
+              <div className="pt-2 border-t border-[#e3eaf4] dark:border-[#263449] space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCmdHistory((v) => !v)}
+                  className="text-xs font-bold inline-flex items-center gap-1.5 text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white cursor-pointer"
+                >
+                  {showCmdHistory ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                   <History className="w-3.5 h-3.5" />
-                  <span>Project CMD History ({workspaceState.cmdState.history.length})</span>
-                </span>
-              </div>
-              {workspaceState.cmdState.history.length === 0 ? (
-                <div className="text-xs text-stone-500 italic">
-                  No commands saved or executed yet for {project.name}.
-                </div>
-              ) : (
-                <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                  {workspaceState.cmdState.history.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="p-2.5 rounded-lg border border-[#d6e1f0] dark:border-[#263449] bg-[#f7f9fc] dark:bg-[#111722] flex flex-wrap items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold truncate">{entry.title}</div>
-                        <div className="text-[11px] font-mono text-stone-500 truncate">
-                          {entry.command.replace(/\s+/g, ' ').slice(0, 96)}
+                  <span>CMD History ({workspaceState.cmdState.history.length})</span>
+                </button>
+                {showCmdHistory && (
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                    {workspaceState.cmdState.history.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="p-2.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 text-xs border-[#d6e1f0] dark:border-[#263449] bg-[#f7f9fc] dark:bg-[#111722]"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="font-semibold truncate">{entry.title}</div>
+                          <div className="text-[11px] font-mono text-stone-500 truncate">
+                            {entry.command.replace(/\s+/g, ' ').slice(0, 96)}
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                            entry.status === 'executed'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                              : entry.status === 'failed'
-                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                              : 'bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-300'
-                          }`}
-                        >
-                          {entry.status}
-                        </span>
                         <button
                           type="button"
                           onClick={() => {
                             EditorWorkspaceStore.reopenCmdHistoryEntry(project, entry.id);
                             onNotice(`Loaded "${entry.title}" into CMD editor.`);
                           }}
-                          className="px-2 py-1 rounded border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] text-[11px] font-semibold cursor-pointer"
+                          className="px-2 py-1 rounded border border-[#bfd0e6] dark:border-[#2a384d] bg-white dark:bg-[#1a2230] text-[11px] font-semibold cursor-pointer shrink-0"
                         >
                           Reopen
                         </button>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

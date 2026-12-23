@@ -59,6 +59,27 @@ export interface StoredSessionRecord {
   revoked: boolean;
 }
 
+export interface SavedLoginEntry {
+  userId: string;
+  username: string;
+  email?: string;
+  displayName: string;
+  role: AppUserRole;
+  savedAt: number;
+  lastLoginAt: number;
+  loginCount: number;
+  keepSaving: boolean;
+  deviceName: string;
+}
+
+interface SavedDeviceVaultRecord {
+  vaultId: string;
+  secretHash: string;
+  createdAt: number;
+  updatedAt: number;
+  entries: SavedLoginEntry[];
+}
+
 interface PasswordResetRequestRecord {
   id: string;
   identifier: string;
@@ -86,11 +107,14 @@ const AUTH_DATA_DIR = path.resolve(process.cwd(), 'data/auth');
 const USERS_FILE = path.resolve(AUTH_DATA_DIR, 'users.json');
 const SESSIONS_FILE = path.resolve(AUTH_DATA_DIR, 'sessions.json');
 const RESET_REQUESTS_FILE = path.resolve(AUTH_DATA_DIR, 'reset_requests.json');
+const SAVED_LOGINS_FILE = path.resolve(AUTH_DATA_DIR, 'saved_logins.json');
 
 const BCRYPT_ROUNDS = 12;
 const SESSION_COOKIE_NAME = 'm2_auth_session';
+const DEVICE_VAULT_COOKIE_NAME = 'm2_device_vault';
 const SESSION_TTL_STANDARD_MS = 2 * 60 * 60 * 1000; // 2 hours
 const SESSION_TTL_REMEMBER_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const DEVICE_VAULT_TTL_SEC = 180 * 24 * 60 * 60; // 180 days
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOGIN_LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -157,6 +181,10 @@ function toPublicUser(user: StoredAppUser): PublicAppUser {
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
   };
+}
+
+interface StoredAppUserWithPrefs extends StoredAppUser {
+  keepSavingLogins?: boolean;
 }
 
 function loadUsers(): StoredAppUser[] {
@@ -276,6 +304,10 @@ function isHttpsRequest(req: Request): boolean {
   return Boolean(req.secure || xfProto === 'https');
 }
 
+function appendCookie(res: Response, cookieValue: string): void {
+  res.append('Set-Cookie', cookieValue);
+}
+
 function setSessionCookie(req: Request, res: Response, token: string, rememberMe: boolean): void {
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
@@ -291,7 +323,7 @@ function setSessionCookie(req: Request, res: Response, token: string, rememberMe
   } else {
     parts.push('SameSite=Lax');
   }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  appendCookie(res, parts.join('; '));
 }
 
 function clearSessionCookie(req: Request, res: Response): void {
@@ -306,7 +338,216 @@ function clearSessionCookie(req: Request, res: Response): void {
   } else {
     parts.push('SameSite=Lax');
   }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  appendCookie(res, parts.join('; '));
+}
+
+function setDeviceVaultCookie(req: Request, res: Response, vaultId: string, secret: string): void {
+  const parts = [
+    `${DEVICE_VAULT_COOKIE_NAME}=${encodeURIComponent(`${vaultId}.${secret}`)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${DEVICE_VAULT_TTL_SEC}`,
+  ];
+  if (isHttpsRequest(req)) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  appendCookie(res, parts.join('; '));
+}
+
+function clearDeviceVaultCookie(req: Request, res: Response): void {
+  const parts = [
+    `${DEVICE_VAULT_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'Max-Age=0',
+  ];
+  if (isHttpsRequest(req)) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  appendCookie(res, parts.join('; '));
+}
+
+function hashVaultSecret(secret: string): string {
+  return crypto.createHash('sha256').update(secret).digest('hex');
+}
+
+function loadDeviceVaults(): SavedDeviceVaultRecord[] {
+  return readJsonArray<SavedDeviceVaultRecord>(SAVED_LOGINS_FILE);
+}
+
+function saveDeviceVaults(vaults: SavedDeviceVaultRecord[]): void {
+  writeJsonAtomic(SAVED_LOGINS_FILE, vaults.slice(-200));
+}
+
+function getVerifiedDeviceVault(req: Request): {
+  vault: SavedDeviceVaultRecord | null;
+  rawSecret: string | null;
+} {
+  const cookies = parseCookies(req);
+  const raw = cookies[DEVICE_VAULT_COOKIE_NAME];
+  if (!raw || typeof raw !== 'string') {
+    return { vault: null, rawSecret: null };
+  }
+  const dotIdx = raw.indexOf('.');
+  if (dotIdx <= 0) {
+    return { vault: null, rawSecret: null };
+  }
+  const vaultId = raw.slice(0, dotIdx).trim();
+  const secret = raw.slice(dotIdx + 1).trim();
+  if (!vaultId || !secret) {
+    return { vault: null, rawSecret: null };
+  }
+
+  const vaults = loadDeviceVaults();
+  const found = vaults.find((v) => v.vaultId === vaultId);
+  if (!found) {
+    return { vault: null, rawSecret: null };
+  }
+
+  const candidateBuf = Buffer.from(hashVaultSecret(secret));
+  const storedBuf = Buffer.from(found.secretHash);
+  if (candidateBuf.length !== storedBuf.length || !crypto.timingSafeEqual(candidateBuf, storedBuf)) {
+    return { vault: null, rawSecret: null };
+  }
+
+  return { vault: found, rawSecret: secret };
+}
+
+function deriveDeviceLabel(req: Request): string {
+  const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+  if (/android/i.test(ua)) return 'Android Browser';
+  if (/iphone|ipad|ipod/i.test(ua)) return 'iOS Safari';
+  if (/edg\//i.test(ua)) return 'Microsoft Edge';
+  if (/chrome\//i.test(ua)) return 'Chrome Desktop';
+  if (/firefox\//i.test(ua)) return 'Firefox';
+  if (/safari\//i.test(ua)) return 'Safari';
+  return 'M2 Web Device';
+}
+
+function upsertUserInDeviceVault(
+  req: Request,
+  res: Response,
+  user: StoredAppUser,
+  keepSaving: boolean
+): SavedLoginEntry[] {
+  const vaults = loadDeviceVaults();
+  const verified = getVerifiedDeviceVault(req);
+  const now = Date.now();
+  const deviceName = deriveDeviceLabel(req);
+
+  let targetVault = verified.vault
+    ? vaults.find((v) => v.vaultId === verified.vault!.vaultId) || null
+    : null;
+  let cookieSecret = verified.rawSecret;
+
+  if (!targetVault || !cookieSecret) {
+    cookieSecret = crypto.randomBytes(32).toString('hex');
+    targetVault = {
+      vaultId: `vault_${crypto.randomBytes(12).toString('hex')}`,
+      secretHash: hashVaultSecret(cookieSecret),
+      createdAt: now,
+      updatedAt: now,
+      entries: [],
+    };
+    vaults.push(targetVault);
+  }
+
+  const existingIdx = targetVault.entries.findIndex((e) => e.userId === user.id);
+  if (existingIdx >= 0) {
+    const prev = targetVault.entries[existingIdx];
+    targetVault.entries[existingIdx] = {
+      userId: user.id,
+      username: user.username,
+      email: user.email,
+      displayName: user.displayName,
+      role: user.role,
+      savedAt: prev.savedAt || now,
+      lastLoginAt: now,
+      loginCount: (prev.loginCount || 1) + 1,
+      keepSaving,
+      deviceName,
+    };
+  } else {
+    targetVault.entries.unshift({
+      userId: user.id,
+      username: user.username,
+      email: user.email,
+      displayName: user.displayName,
+      role: user.role,
+      savedAt: now,
+      lastLoginAt: now,
+      loginCount: 1,
+      keepSaving,
+      deviceName,
+    });
+  }
+
+  targetVault.entries = targetVault.entries
+    .sort((a, b) => b.lastLoginAt - a.lastLoginAt)
+    .slice(0, 12);
+  targetVault.updatedAt = now;
+  saveDeviceVaults(vaults);
+  setDeviceVaultCookie(req, res, targetVault.vaultId, cookieSecret);
+  return resolveActiveSavedEntries(targetVault);
+}
+
+function resolveActiveSavedEntries(vault: SavedDeviceVaultRecord | null): SavedLoginEntry[] {
+  if (!vault || !Array.isArray(vault.entries)) return [];
+  const users = loadUsers();
+  const activeMap = new Map(users.filter((u) => u.status === 'active').map((u) => [u.id, u]));
+  const result: SavedLoginEntry[] = [];
+  for (const entry of vault.entries) {
+    const u = activeMap.get(entry.userId);
+    if (!u || !entry.keepSaving) continue;
+    result.push({
+      ...entry,
+      username: u.username,
+      email: u.email,
+      displayName: u.displayName,
+      role: u.role,
+    });
+  }
+  return result.sort((a, b) => b.lastLoginAt - a.lastLoginAt);
+}
+
+function removeUserFromVaultRecord(
+  req: Request,
+  userId: string
+): { found: boolean; remaining: SavedLoginEntry[] } {
+  const verified = getVerifiedDeviceVault(req);
+  if (!verified.vault) {
+    return { found: false, remaining: [] };
+  }
+  const vaults = loadDeviceVaults();
+  const target = vaults.find((v) => v.vaultId === verified.vault!.vaultId);
+  if (!target) {
+    return { found: false, remaining: [] };
+  }
+  const before = target.entries.length;
+  target.entries = target.entries.filter((e) => e.userId !== userId);
+  target.updatedAt = Date.now();
+  saveDeviceVaults(vaults);
+  return { found: target.entries.length !== before, remaining: resolveActiveSavedEntries(target) };
+}
+
+function revokeUserAcrossAllVaults(userId: string): void {
+  const vaults = loadDeviceVaults();
+  let modified = false;
+  for (const v of vaults) {
+    const before = v.entries.length;
+    v.entries = v.entries.filter((e) => e.userId !== userId);
+    if (v.entries.length !== before) {
+      v.updatedAt = Date.now();
+      modified = true;
+    }
+  }
+  if (modified) {
+    saveDeviceVaults(vaults);
+  }
 }
 
 function extractUserAuthToken(req: Request): {
@@ -630,9 +871,24 @@ export function createAuthRouter(): express.Router {
     failedAttemptsByKey.delete(ipLockKey);
     failedAttemptsByKey.delete(userLockKey);
 
-    matched.lastLoginAt = now;
-    matched.updatedAt = now;
+    const matchedWithPrefs = matched as StoredAppUserWithPrefs;
+    const requestedSaveLogin =
+      typeof req.body?.saveLoginInfo === 'boolean'
+        ? req.body.saveLoginInfo
+        : matchedWithPrefs.keepSavingLogins ?? true;
+
+    matchedWithPrefs.lastLoginAt = now;
+    matchedWithPrefs.updatedAt = now;
+    matchedWithPrefs.keepSavingLogins = requestedSaveLogin;
     saveUsers(users);
+
+    let savedLogins: SavedLoginEntry[] = [];
+    if (requestedSaveLogin) {
+      savedLogins = upsertUserInDeviceVault(req, res, matched, true);
+    } else {
+      const removed = removeUserFromVaultRecord(req, matched.id);
+      savedLogins = removed.remaining;
+    }
 
     const { session, token } = createSessionForUser(req, res, matched, rememberMe);
 
@@ -642,6 +898,8 @@ export function createAuthRouter(): express.Router {
       user: toPublicUser(matched),
       mustChangePassword: false,
       rememberMe,
+      keepSavingLoginInfo: requestedSaveLogin,
+      savedLogins,
       expiresAt: session.expiresAt,
       token,
     });
@@ -715,7 +973,9 @@ export function createAuthRouter(): express.Router {
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const localDisplay = baseUsername.charAt(0).toUpperCase() + baseUsername.slice(1);
-    const newUser: StoredAppUser = {
+    const requestedSaveLogin =
+      typeof req.body?.saveLoginInfo === 'boolean' ? req.body.saveLoginInfo : true;
+    const newUser: StoredAppUserWithPrefs = {
       id: `usr_${crypto.randomBytes(8).toString('hex')}`,
       username: candidateUsername,
       email,
@@ -725,6 +985,7 @@ export function createAuthRouter(): express.Router {
       passwordHash,
       mustChangePassword: false,
       biometricReady: false,
+      keepSavingLogins: requestedSaveLogin,
       createdAt: now,
       updatedAt: now,
       lastLoginAt: now,
@@ -733,6 +994,10 @@ export function createAuthRouter(): express.Router {
     users.push(newUser);
     saveUsers(users);
 
+    const savedLogins = requestedSaveLogin
+      ? upsertUserInDeviceVault(req, res, newUser, true)
+      : [];
+
     const { session, token } = createSessionForUser(req, res, newUser, rememberMe);
     return res.status(201).json({
       success: true,
@@ -740,6 +1005,8 @@ export function createAuthRouter(): express.Router {
       user: toPublicUser(newUser),
       mustChangePassword: false,
       rememberMe,
+      keepSavingLoginInfo: requestedSaveLogin,
+      savedLogins,
       expiresAt: session.expiresAt,
       token,
     });
@@ -882,8 +1149,245 @@ export function createAuthRouter(): express.Router {
       }
     }
     saveSessions(sessions);
+    revokeUserAcrossAllVaults(uid);
     clearSessionCookie(req, res);
     return res.json({ success: true, revokedCount, authenticated: false });
+  });
+
+  /**
+   * GET /api/auth/saved-logins
+   * Lists saved login profiles bound exclusively to this caller's verified HttpOnly device vault.
+   */
+  router.get('/saved-logins', (req, res) => {
+    const { token } = extractUserAuthToken(req);
+    const sessionCheck = verifyTokenAgainstStore(token);
+    const { vault } = getVerifiedDeviceVault(req);
+    const savedLogins = resolveActiveSavedEntries(vault);
+
+    let keepSavingEnabled = true;
+    let isCurrentSaved = false;
+    if (sessionCheck.valid && sessionCheck.user) {
+      const withPrefs = sessionCheck.user as StoredAppUserWithPrefs;
+      keepSavingEnabled = withPrefs.keepSavingLogins !== false;
+      isCurrentSaved = savedLogins.some((e) => e.userId === sessionCheck.user!.id);
+    }
+
+    return res.json({
+      success: true,
+      savedLogins,
+      keepSavingEnabled,
+      isCurrentSaved,
+    });
+  });
+
+  /**
+   * POST /api/auth/saved-logins/sign-in
+   * Signs in cleanly using a previously saved account verified against this device's HttpOnly vault cookie.
+   */
+  router.post('/saved-logins/sign-in', (req, res) => {
+    if (!hasValidMutationOrigin(req)) {
+      return res.status(403).json({
+        success: false,
+        code: 'CSRF_ORIGIN_MISMATCH',
+        error: 'Cross-origin request blocked.',
+      });
+    }
+
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const ipLockKey = `ip:${ip}`;
+    const ipLock = failedAttemptsByKey.get(ipLockKey);
+    if (ipLock && ipLock.lockedUntil > now) {
+      const waitSeconds = Math.ceil((ipLock.lockedUntil - now) / 1000);
+      return res.status(429).json({
+        success: false,
+        code: 'LOGIN_LOCKED',
+        error: `Too many sign-in attempts. Wait ${waitSeconds}s before retrying.`,
+        remainingLockSeconds: waitSeconds,
+      });
+    }
+
+    const userId = typeof req.body?.userId === 'string' ? req.body.userId.trim() : '';
+    const rememberMe = typeof req.body?.rememberMe === 'boolean' ? req.body.rememberMe : true;
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        code: 'MISSING_USER_ID',
+        error: 'Saved account identifier is required.',
+      });
+    }
+
+    const { vault } = getVerifiedDeviceVault(req);
+    if (!vault) {
+      return res.status(401).json({
+        success: false,
+        code: 'SAVED_VAULT_UNAVAILABLE',
+        error: 'No verified saved login info found on this device. Please sign in with your password.',
+      });
+    }
+
+    const entry = vault.entries.find((e) => e.userId === userId && e.keepSaving);
+    if (!entry) {
+      return res.status(404).json({
+        success: false,
+        code: 'SAVED_LOGIN_NOT_FOUND',
+        error: 'Selected saved login was removed or expired.',
+      });
+    }
+
+    const users = loadUsers();
+    const matched = users.find((u) => u.id === userId && u.status === 'active') as StoredAppUserWithPrefs | undefined;
+    if (!matched) {
+      removeUserFromVaultRecord(req, userId);
+      return res.status(401).json({
+        success: false,
+        code: 'ACCOUNT_UNAVAILABLE',
+        error: 'Account is disabled or unavailable.',
+      });
+    }
+
+    matched.lastLoginAt = now;
+    matched.updatedAt = now;
+    matched.keepSavingLogins = true;
+    saveUsers(users);
+
+    const savedLogins = upsertUserInDeviceVault(req, res, matched, true);
+    const { session, token } = createSessionForUser(req, res, matched, rememberMe);
+
+    return res.json({
+      success: true,
+      authenticated: true,
+      user: toPublicUser(matched),
+      mustChangePassword: false,
+      rememberMe,
+      keepSavingLoginInfo: true,
+      savedLogins,
+      expiresAt: session.expiresAt,
+      token,
+    });
+  });
+
+  /**
+   * POST /api/auth/saved-logins/save-current
+   * Saves or refreshes the active authenticated user's login info into the verified device vault.
+   */
+  router.post('/saved-logins/save-current', requireAuthenticatedUser, (req, res) => {
+    const authReq = req as AuthenticatedRequest;
+    const users = loadUsers();
+    const record = users.find((u) => u.id === authReq.authUser!.id) as StoredAppUserWithPrefs | undefined;
+    if (!record || record.status !== 'active') {
+      return res.status(404).json({ success: false, error: 'Active account not found.' });
+    }
+
+    record.keepSavingLogins = true;
+    record.updatedAt = Date.now();
+    saveUsers(users);
+
+    const savedLogins = upsertUserInDeviceVault(req, res, record, true);
+    return res.json({
+      success: true,
+      keepSavingEnabled: true,
+      isCurrentSaved: true,
+      savedLogins,
+    });
+  });
+
+  /**
+   * POST /api/auth/saved-logins/preference
+   * Enables or disables "Keep saving login info" for the active user.
+   */
+  router.post('/saved-logins/preference', requireAuthenticatedUser, (req, res) => {
+    const authReq = req as AuthenticatedRequest;
+    const keepSaving = Boolean(req.body?.keepSaving);
+    const users = loadUsers();
+    const record = users.find((u) => u.id === authReq.authUser!.id) as StoredAppUserWithPrefs | undefined;
+    if (!record) {
+      return res.status(404).json({ success: false, error: 'Active account not found.' });
+    }
+
+    record.keepSavingLogins = keepSaving;
+    record.updatedAt = Date.now();
+    saveUsers(users);
+
+    let savedLogins: SavedLoginEntry[] = [];
+    if (keepSaving) {
+      savedLogins = upsertUserInDeviceVault(req, res, record, true);
+    } else {
+      const removed = removeUserFromVaultRecord(req, record.id);
+      savedLogins = removed.remaining;
+    }
+
+    return res.json({
+      success: true,
+      keepSavingEnabled: keepSaving,
+      isCurrentSaved: keepSaving,
+      savedLogins,
+    });
+  });
+
+  /**
+   * DELETE /api/auth/saved-logins/:userId
+   * Removes a single saved login profile from the caller's verified device vault.
+   */
+  router.delete('/saved-logins/:userId', (req, res) => {
+    if (!hasValidMutationOrigin(req)) {
+      return res.status(403).json({
+        success: false,
+        code: 'CSRF_ORIGIN_MISMATCH',
+        error: 'Cross-origin request blocked.',
+      });
+    }
+
+    const targetUserId = typeof req.params.userId === 'string' ? req.params.userId.trim() : '';
+    if (!targetUserId) {
+      return res.status(400).json({ success: false, error: 'User ID is required.' });
+    }
+
+    const { token } = extractUserAuthToken(req);
+    const sessionCheck = verifyTokenAgainstStore(token);
+    const { vault } = getVerifiedDeviceVault(req);
+    const inCallerVault = Boolean(vault?.entries.some((e) => e.userId === targetUserId));
+    const isOwnAuthenticatedUser = Boolean(sessionCheck.valid && sessionCheck.user?.id === targetUserId);
+
+    if (!inCallerVault && !isOwnAuthenticatedUser) {
+      return res.status(403).json({
+        success: false,
+        code: 'VAULT_ACCESS_DENIED',
+        error: 'Saved login profile does not belong to this device.',
+      });
+    }
+
+    const removed = removeUserFromVaultRecord(req, targetUserId);
+    return res.json({
+      success: true,
+      removed: removed.found,
+      savedLogins: removed.remaining,
+    });
+  });
+
+  /**
+   * DELETE /api/auth/saved-logins
+   * Clears all saved login profiles from this device vault.
+   */
+  router.delete('/saved-logins', (req, res) => {
+    if (!hasValidMutationOrigin(req)) {
+      return res.status(403).json({
+        success: false,
+        code: 'CSRF_ORIGIN_MISMATCH',
+        error: 'Cross-origin request blocked.',
+      });
+    }
+
+    const verified = getVerifiedDeviceVault(req);
+    if (verified.vault) {
+      const vaults = loadDeviceVaults().filter((v) => v.vaultId !== verified.vault!.vaultId);
+      saveDeviceVaults(vaults);
+    }
+    clearDeviceVaultCookie(req, res);
+    return res.json({
+      success: true,
+      savedLogins: [],
+    });
   });
 
   /**

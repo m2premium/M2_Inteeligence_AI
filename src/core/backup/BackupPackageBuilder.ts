@@ -80,7 +80,7 @@ export class BackupPackageBuilder {
         const state = {
           metadata: aiEngine?.metadata ?? null,
           configuration: {
-            defaultModel: 'gemini-2.5-flash',
+            defaultModel: 'gemini-3.5-flash-lite',
             temperature: 0.7,
             topP: 0.95,
             systemInstructions: 'M2 Intelligence AI autonomous multi-agent foundation system.',

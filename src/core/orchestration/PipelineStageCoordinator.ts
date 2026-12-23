@@ -76,6 +76,8 @@ export class PipelineStageCoordinator {
     let executionOutputText = '';
     let thinkingContent: string | undefined = undefined;
     let groundingSources: readonly import('../contracts/neural.js').GroundingSource[] | undefined = undefined;
+    let agentToolSteps: readonly import('../contracts/neural.js').AgentToolStepTrace[] | undefined = undefined;
+    let reasoningProfile: import('../contracts/neural.js').ReasoningEngineProfile | undefined = undefined;
     let verified = true;
     let verificationVerdict: 'VERIFIED' | 'FAILED' | 'CONDITIONAL' | 'UNVERIFIED' = 'VERIFIED';
     let recoveryTriggered = false;
@@ -585,9 +587,11 @@ export class PipelineStageCoordinator {
           const res = await aiCore.processPrompt({
             prompt,
             history: task.request.history,
+            sharedChatMemory: task.request.sharedChatMemory,
             attachments: task.request.attachments,
             voiceMode: task.request.voiceMode,
             thinkHarder: task.request.thinkHarder,
+            enableAgenticTools: task.request.enableAgenticTools,
             activePlugins: task.request.activePlugins,
             onToken: task.request.onToken,
             onStreamChunk: task.request.onStreamChunk,
@@ -596,6 +600,8 @@ export class PipelineStageCoordinator {
           aiText = res.text;
           thinkingContent = res.thinkingContent;
           groundingSources = res.sources;
+          agentToolSteps = res.toolSteps;
+          reasoningProfile = res.reasoningProfile;
           tokenUsage = res.tokenUsage;
         }
         if (knowledge) {
@@ -614,9 +620,11 @@ export class PipelineStageCoordinator {
           const res = await aiCore.processPrompt({
             prompt,
             history: task.request.history,
+            sharedChatMemory: task.request.sharedChatMemory,
             attachments: task.request.attachments,
             voiceMode: task.request.voiceMode,
             thinkHarder: task.request.thinkHarder,
+            enableAgenticTools: task.request.enableAgenticTools,
             activePlugins: task.request.activePlugins,
             onToken: task.request.onToken,
             onStreamChunk: task.request.onStreamChunk,
@@ -625,6 +633,8 @@ export class PipelineStageCoordinator {
           aiText = res.text;
           thinkingContent = res.thinkingContent;
           groundingSources = res.sources;
+          agentToolSteps = res.toolSteps;
+          reasoningProfile = res.reasoningProfile;
           tokenUsage = res.tokenUsage;
         }
         if (memory) {
@@ -640,9 +650,11 @@ export class PipelineStageCoordinator {
           const res = await aiCore.processPrompt({
             prompt,
             history: task.request.history,
+            sharedChatMemory: task.request.sharedChatMemory,
             attachments: task.request.attachments,
             voiceMode: task.request.voiceMode,
             thinkHarder: task.request.thinkHarder,
+            enableAgenticTools: task.request.enableAgenticTools,
             activePlugins: task.request.activePlugins,
             onToken: task.request.onToken,
             onStreamChunk: task.request.onStreamChunk,
@@ -651,6 +663,8 @@ export class PipelineStageCoordinator {
           executionOutputText = res.text;
           thinkingContent = res.thinkingContent;
           groundingSources = res.sources;
+          agentToolSteps = res.toolSteps;
+          reasoningProfile = res.reasoningProfile;
           tokenUsage = res.tokenUsage;
         } else {
           executionOutputText = prompt;
@@ -662,9 +676,11 @@ export class PipelineStageCoordinator {
           const res = await aiCore.processPrompt({
             prompt,
             history: task.request.history,
+            sharedChatMemory: task.request.sharedChatMemory,
             attachments: task.request.attachments,
             voiceMode: task.request.voiceMode,
             thinkHarder: task.request.thinkHarder,
+            enableAgenticTools: task.request.enableAgenticTools,
             activePlugins: task.request.activePlugins,
             onToken: task.request.onToken,
             onStreamChunk: task.request.onStreamChunk,
@@ -673,6 +689,8 @@ export class PipelineStageCoordinator {
           executionOutputText = res.text;
           thinkingContent = res.thinkingContent;
           groundingSources = res.sources;
+          agentToolSteps = res.toolSteps;
+          reasoningProfile = res.reasoningProfile;
           tokenUsage = res.tokenUsage;
         } else {
           executionOutputText = prompt;
@@ -800,6 +818,8 @@ export class PipelineStageCoordinator {
         finalOutput: executionOutputText,
         thinkingContent,
         sources: groundingSources,
+        toolSteps: agentToolSteps,
+        reasoningProfile,
         primaryEngine,
         participatingEngines: Array.from(participatingEngines),
         stagesExecuted,

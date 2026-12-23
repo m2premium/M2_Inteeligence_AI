@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import express from 'express';
-import { requireM2MasterAuth } from '../masterAuth.js';
+import { requireM2MasterAuth } from '../masterAuth.ts';
 import {
   buildLanguageSentenceTemplate,
   evaluateLanguageExercise,
@@ -18,16 +18,16 @@ import {
   HAUSA_NATURAL_CONVERSATION_GUIDE,
   HAUSA_SCRIPTS,
   LANGUAGE_EXERCISES,
-} from './languageAcademy.js';
-import { findRelevantTechnicalGuidance, TECHNICAL_DOMAINS } from './technicalKnowledge.js';
-import { CONSTITUTION_LIBRARY, LEGAL_LIBRARY_DISCLAIMER } from './lawLibrary.js';
+} from './languageAcademy.ts';
+import { findRelevantTechnicalGuidance, TECHNICAL_DOMAINS } from './technicalKnowledge.ts';
+import { CONSTITUTION_LIBRARY, LEGAL_LIBRARY_DISCLAIMER } from './lawLibrary.ts';
 import {
   buildOfficeAcademyPromptAddon,
   EXCEL_FORMULAS_CATALOG,
   OFFICE_APP_GUIDES,
   searchOfficeKnowledge,
   type OfficeAppId,
-} from './officeKnowledge.js';
+} from './officeKnowledge.ts';
 import {
   buildHealthAcademyPromptAddon,
   CLINICAL_SAFETY_DISCLAIMER,
@@ -35,20 +35,20 @@ import {
   IMMUNIZATION_SCHEDULE_CATALOG,
   searchHealthKnowledge,
   type HealthDomainCategory,
-} from './healthMedicalKnowledge.js';
+} from './healthMedicalKnowledge.ts';
 import {
   buildSoftwareAcademyPromptAddon,
   searchSoftwareKnowledge,
   SOFTWARE_PATTERNS_CATALOG,
   SOFTWARE_PLATFORM_GUIDES,
   type SoftwarePlatformId,
-} from './softwareDevelopmentKnowledge.js';
+} from './softwareDevelopmentKnowledge.ts';
 import type {
   AcademyDomain,
   AcademySearchHit,
   KnowledgeProvenance,
   SafeKnowledgeUpdateProposal,
-} from './types.js';
+} from './types.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data/intelligence');
 const ACADEMY_UPDATES_FILE = path.join(DATA_DIR, 'academy_updates.json');

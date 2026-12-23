@@ -35,10 +35,47 @@ const STORAGE_KEY = 'm2_conversations_v1';
 const ACTIVE_CONV_KEY = 'm2_active_conversation_id_v1';
 const DELETED_CONV_KEY = 'm2_deleted_conversations_v1';
 const RETURN_CHAT_KEY = 'm2_dev_return_chat_id_v1';
+const LEGACY_OWNER_KEY = 'm2_conversations_legacy_owner_v1';
 const MAX_DELETED_TOMBSTONES = 1000;
+
+function getSafeLocalStorage(): Storage | null {
+  try {
+    const ls = (globalThis as { localStorage?: Storage }).localStorage;
+    return ls || null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeAccountKey(raw?: string | null): string {
+  const cleaned = (raw || '').trim().toLowerCase();
+  if (!cleaned) return 'guest';
+  return cleaned.replace(/[^a-z0-9@._-]/g, '_');
+}
+
+function detectInitialAccountKey(): string {
+  const ls = getSafeLocalStorage();
+  if (!ls) return 'guest';
+  try {
+    const raw = ls.getItem('m2_user_profile_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw) as { email?: string; id?: string; provider?: string };
+      if (parsed && parsed.provider !== 'guest') {
+        if (parsed.email && parsed.email.includes('@')) {
+          return normalizeAccountKey(parsed.email);
+        }
+        if (parsed.id) {
+          return normalizeAccountKey(parsed.id);
+        }
+      }
+    }
+  } catch {}
+  return 'guest';
+}
 
 export class ConversationStore {
   private static instance: ConversationStore;
+  private accountKey: string;
   private conversations: Map<string, SavedConversation> = new Map();
   private deletedIds: Map<string, number> = new Map();
   private activeId: string | null = null;
@@ -46,6 +83,7 @@ export class ConversationStore {
   private listeners: Set<() => void> = new Set();
 
   private constructor() {
+    this.accountKey = detectInitialAccountKey();
     this.loadFromStorage();
     this.ensureDevelopmentEnvironmentConversation(false);
     const nonDevCount = Array.from(this.conversations.values()).filter(
@@ -57,6 +95,18 @@ export class ConversationStore {
       const firstNonDev = this.getAllConversations().find((c) => c.id !== DEV_ENVIRONMENT_CONV_ID);
       this.activeId = firstNonDev ? firstNonDev.id : DEV_ENVIRONMENT_CONV_ID;
       this.saveToStorage(false);
+    }
+
+    // Mandatory forever auto-save: flush on tab hide/close/refresh
+    if (typeof window !== 'undefined') {
+      const flush = () => this.flushSave();
+      window.addEventListener('pagehide', flush);
+      window.addEventListener('beforeunload', flush);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) flush();
+        });
+      }
     }
   }
 
@@ -73,11 +123,98 @@ export class ConversationStore {
     this.deletedIds = new Map(sorted.slice(0, MAX_DELETED_TOMBSTONES));
   }
 
+  private storageKey(base: string): string {
+    return `${base}::${this.accountKey}`;
+  }
+
+  public getAccountKey(): string {
+    return this.accountKey;
+  }
+
+  public flushSave(): void {
+    this.saveToStorage(false);
+  }
+
+  /**
+   * Switches active conversation storage namespace strictly to the specified account.
+   * Flushes current account's data permanently before switching, then clears in-memory
+   * state so Account A's private chats can NEVER leak into Account B.
+   */
+  public switchAccount(rawAccountKey?: string | null): boolean {
+    const nextKey = normalizeAccountKey(rawAccountKey);
+    if (nextKey === this.accountKey) {
+      return false;
+    }
+
+    // Persist outgoing account forever under its own isolated key before clearing memory
+    this.saveToStorage(false);
+
+    this.accountKey = nextKey;
+    this.conversations.clear();
+    this.deletedIds.clear();
+    this.activeId = null;
+    this.returnChatId = null;
+
+    this.loadFromStorage();
+    this.ensureDevelopmentEnvironmentConversation(false);
+
+    const nonDevCount = Array.from(this.conversations.values()).filter(
+      (c) => c.id !== DEV_ENVIRONMENT_CONV_ID
+    ).length;
+    if (nonDevCount === 0) {
+      const defaultConv: SavedConversation = {
+        id: `conv-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title: 'New Chat',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        messages: [],
+        pinned: false,
+        archived: false,
+      };
+      this.conversations.set(defaultConv.id, defaultConv);
+      this.activeId = defaultConv.id;
+    } else if (!this.activeId || !this.conversations.has(this.activeId)) {
+      const firstNonDev = this.getAllConversations().find((c) => c.id !== DEV_ENVIRONMENT_CONV_ID);
+      this.activeId = firstNonDev ? firstNonDev.id : DEV_ENVIRONMENT_CONV_ID;
+    }
+
+    this.saveToStorage(true);
+    return true;
+  }
+
   private loadFromStorage(): void {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) return;
+      const ls = getSafeLocalStorage();
+      if (!ls) return;
 
-      const rawDeleted = localStorage.getItem(DELETED_CONV_KEY);
+      const scopedStorageKey = this.storageKey(STORAGE_KEY);
+      const scopedActiveKey = this.storageKey(ACTIVE_CONV_KEY);
+      const scopedDeletedKey = this.storageKey(DELETED_CONV_KEY);
+      const scopedReturnKey = this.storageKey(RETURN_CHAT_KEY);
+
+      let rawDeleted = ls.getItem(scopedDeletedKey);
+      let raw = ls.getItem(scopedStorageKey);
+      let savedActive = ls.getItem(scopedActiveKey);
+      let savedReturn = ls.getItem(scopedReturnKey);
+
+      // One-time safe migration for legacy unscoped storage: ONLY the original owner claims it,
+      // never a different signed-in account.
+      if (!raw && this.accountKey !== 'guest') {
+        const legacyRaw = ls.getItem(STORAGE_KEY);
+        const claimedBy = ls.getItem(LEGACY_OWNER_KEY);
+        if (legacyRaw && (!claimedBy || claimedBy === this.accountKey)) {
+          ls.setItem(LEGACY_OWNER_KEY, this.accountKey);
+          raw = legacyRaw;
+          rawDeleted = rawDeleted || ls.getItem(DELETED_CONV_KEY);
+          savedActive = savedActive || ls.getItem(ACTIVE_CONV_KEY);
+          savedReturn = savedReturn || ls.getItem(RETURN_CHAT_KEY);
+          ls.setItem(scopedStorageKey, legacyRaw);
+          if (rawDeleted) ls.setItem(scopedDeletedKey, rawDeleted);
+          if (savedActive) ls.setItem(scopedActiveKey, savedActive);
+          if (savedReturn) ls.setItem(scopedReturnKey, savedReturn);
+        }
+      }
+
       if (rawDeleted) {
         const parsedDeleted = JSON.parse(rawDeleted) as Record<string, unknown>;
         if (parsedDeleted && typeof parsedDeleted === 'object') {
@@ -90,7 +227,6 @@ export class ConversationStore {
         }
       }
 
-      const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as SavedConversation[];
         for (const c of parsed) {
@@ -108,7 +244,7 @@ export class ConversationStore {
           this.conversations.set(c.id, c);
         }
       }
-      const savedActive = localStorage.getItem(ACTIVE_CONV_KEY);
+
       if (savedActive && this.conversations.has(savedActive)) {
         this.activeId = savedActive;
       } else if (this.conversations.size > 0) {
@@ -116,7 +252,6 @@ export class ConversationStore {
         this.activeId = firstNonDev ? firstNonDev.id : this.getAllConversations()[0].id;
       }
 
-      const savedReturn = localStorage.getItem(RETURN_CHAT_KEY);
       if (savedReturn && savedReturn !== DEV_ENVIRONMENT_CONV_ID && this.conversations.has(savedReturn)) {
         this.returnChatId = savedReturn;
       }
@@ -127,18 +262,22 @@ export class ConversationStore {
 
   private saveToStorage(notify = true): void {
     try {
-      if (typeof window === 'undefined' || !window.localStorage) return;
+      const ls = getSafeLocalStorage();
+      if (!ls) return;
       this.pruneDeletedIds();
       const list = Array.from(this.conversations.values());
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      localStorage.setItem(DELETED_CONV_KEY, JSON.stringify(Object.fromEntries(this.deletedIds)));
+      ls.setItem(this.storageKey(STORAGE_KEY), JSON.stringify(list));
+      ls.setItem(
+        this.storageKey(DELETED_CONV_KEY),
+        JSON.stringify(Object.fromEntries(this.deletedIds))
+      );
       if (this.activeId && this.conversations.has(this.activeId)) {
-        localStorage.setItem(ACTIVE_CONV_KEY, this.activeId);
+        ls.setItem(this.storageKey(ACTIVE_CONV_KEY), this.activeId);
       } else {
-        localStorage.removeItem(ACTIVE_CONV_KEY);
+        ls.removeItem(this.storageKey(ACTIVE_CONV_KEY));
       }
       if (this.returnChatId && this.returnChatId !== DEV_ENVIRONMENT_CONV_ID) {
-        localStorage.setItem(RETURN_CHAT_KEY, this.returnChatId);
+        ls.setItem(this.storageKey(RETURN_CHAT_KEY), this.returnChatId);
       }
       if (notify) {
         this.notifyListeners();
@@ -179,9 +318,10 @@ export class ConversationStore {
   public setReturnChatId(id: string): void {
     if (!id || id === DEV_ENVIRONMENT_CONV_ID || !this.conversations.has(id)) return;
     this.returnChatId = id;
-    if (typeof window !== 'undefined' && window.localStorage) {
+    const ls = getSafeLocalStorage();
+    if (ls) {
       try {
-        localStorage.setItem(RETURN_CHAT_KEY, id);
+        ls.setItem(this.storageKey(RETURN_CHAT_KEY), id);
       } catch {}
     }
     this.notifyListeners();
