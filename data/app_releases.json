@@ -1,0 +1,18 @@
+{
+  "version": "2.3.0",
+  "releaseTitle": "M2 Intelligence AI v2.3.0",
+  "releaseNotes": [
+    "Full installable PWA support for Android, iPhone/iPad, and Desktop.",
+    "Gemini-style full-screen Prototype Preview with Chat, Code/CMD, Files, Database, Analysis, and Compile & Package.",
+    "Live synced Development Environment Chat connected directly to the main app conversation.",
+    "Compact-by-default chat composer and phone hardware back navigation support."
+  ],
+  "channel": "stable",
+  "publishedAt": "2026-12-23T21:30:00.000Z",
+  "publishedBy": "system",
+  "androidApkUrl": null,
+  "iosIpaUrl": null,
+  "windowsUrl": null,
+  "macUrl": null,
+  "linuxUrl": null
+}

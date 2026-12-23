@@ -168,6 +168,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const [activeConv, setActiveConv] = useState<SavedConversation>(() => convStore.getActiveConversation());
   const [messages, setMessages] = useState<readonly ChatMessage[]>(() => {
     const active = convStore.getActiveConversation();
+    if (active.id === DEV_ENVIRONMENT_CONV_ID) {
+      const retConv = convStore
+        .getAllConversations()
+        .find((c) => c.id === convStore.getReturnChatId());
+      if (retConv && retConv.messages.length > 0) return retConv.messages;
+    }
     if (active.messages && active.messages.length > 0) return active.messages;
     const history = chatEngine?.getConversationHistory();
     if (history && history.length > 0) return history;
@@ -265,7 +271,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   });
 
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
-  const [isComposerCompact, setIsComposerCompact] = useState(false);
+  const [isComposerCompact, setIsComposerCompact] = useState(true);
   const effectiveComposerCompact =
     isComposerCompact &&
     input.trim().length === 0 &&
@@ -289,9 +295,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const photoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const composerSurfaceRef = useRef<HTMLFormElement>(null);
+  const isAttachMenuOpenRef = useRef(isAttachMenuOpen);
+  isAttachMenuOpenRef.current = isAttachMenuOpen;
   const messageStreamRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
+  const restoringScrollRef = useRef(false);
   const isProcessingRef = useRef(false);
   const queuedPromptsRef = useRef<
     Array<{
@@ -388,16 +398,37 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     onClose: () => setSelectedInspection(null),
   });
 
-  // Restore message stream scroll position when returning from Development Environment or other modules
+  // Restore exact message stream scroll position & draft when returning from Development Environment or other modules
   useEffect(() => {
     if (convStore.isDevelopmentEnvironment(activeConv.id)) return;
-    const saved = BackNavigationManager.getInstance().getScroll(`chat_stream:${activeConv.id}`);
+    const nav = BackNavigationManager.getInstance();
+    const saved = nav.getScroll(`chat_stream:${activeConv.id}`);
+    const savedDraft = nav.getScreenState<string>('chat_draft', activeConv.id, '');
+    if (savedDraft) {
+      setInput((prev) => (prev.trim().length === 0 ? savedDraft : prev));
+      nav.setScreenState('chat_draft', activeConv.id, '');
+    }
     if (saved > 0) {
-      requestAnimationFrame(() => {
+      isNearBottomRef.current = false;
+      restoringScrollRef.current = true;
+      let innerFrame = 0;
+      const outerFrame = requestAnimationFrame(() => {
         if (messageStreamRef.current) {
           messageStreamRef.current.scrollTop = saved;
         }
+        innerFrame = requestAnimationFrame(() => {
+          if (messageStreamRef.current) {
+            messageStreamRef.current.scrollTop = saved;
+          }
+          restoringScrollRef.current = false;
+          updateScrollState();
+        });
       });
+      return () => {
+        cancelAnimationFrame(outerFrame);
+        if (innerFrame) cancelAnimationFrame(innerFrame);
+        restoringScrollRef.current = false;
+      };
     }
   }, [activeConv.id, activeTab]);
 
@@ -418,8 +449,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   useEffect(() => {
     const active = convStore.getActiveConversation();
     activeConvIdRef.current = active.id;
-    if (active && active.messages && active.messages.length > 0) {
-      const sanitized = active.messages.map((m) =>
+    const targetConv =
+      active.id === DEV_ENVIRONMENT_CONV_ID
+        ? convStore.getAllConversations().find((c) => c.id === convStore.getReturnChatId()) || active
+        : active;
+    if (targetConv && targetConv.messages && targetConv.messages.length > 0) {
+      const sanitized = targetConv.messages.map((m) =>
         m.metadata?.streaming
           ? {
               ...m,
@@ -439,6 +474,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       );
       if (typeof (chatEngine as any).loadConversation === 'function') {
         (chatEngine as any).loadConversation(sanitized);
+      }
+      if (active.id === DEV_ENVIRONMENT_CONV_ID) {
+        setMessages(sanitized);
       }
     }
   }, [chatEngine, convStore]);
@@ -543,11 +581,27 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       }
 
       if (switchedConversation) {
+        const previousConvId = activeConvIdRef.current;
         activeConvIdRef.current = active.id;
-        if (typeof (chatEngine as any).loadConversation === 'function') {
-          (chatEngine as any).loadConversation(active.messages);
+        const returnId = convStore.getReturnChatId();
+        const isSwitchingBetweenReturnAndDev =
+          (active.id === DEV_ENVIRONMENT_CONV_ID && previousConvId === returnId) ||
+          (previousConvId === DEV_ENVIRONMENT_CONV_ID && active.id === returnId);
+
+        if (isSwitchingBetweenReturnAndDev && (isProcessingRef.current || engineStreaming)) {
+          // Preserve the live streaming engine conversation uninterrupted
+          return;
         }
-        setMessages(active.messages);
+
+        const effectiveMessages =
+          active.id === DEV_ENVIRONMENT_CONV_ID
+            ? convStore.getAllConversations().find((c) => c.id === returnId)?.messages || []
+            : active.messages;
+
+        if (typeof (chatEngine as any).loadConversation === 'function') {
+          (chatEngine as any).loadConversation(effectiveMessages);
+        }
+        setMessages(effectiveMessages);
         return;
       }
 
@@ -596,17 +650,27 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     const hasLongChat = el.scrollHeight > el.clientHeight + 120;
     isNearBottomRef.current = distanceFromBottom <= 80;
+    if (!restoringScrollRef.current && !convStore.isDevelopmentEnvironment(activeConvIdRef.current)) {
+      BackNavigationManager.getInstance().saveScroll(
+        `chat_stream:${activeConvIdRef.current}`,
+        el.scrollTop
+      );
+    }
     const nextShow = hasLongChat && distanceFromBottom > 120;
     setShowScrollToBottom((prev) => (prev === nextShow ? prev : nextShow));
   };
 
   const scrollToBottom = () => {
+    restoringScrollRef.current = false;
     isNearBottomRef.current = true;
     setShowScrollToBottom(false);
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
+    if (restoringScrollRef.current) {
+      return;
+    }
     if (isNearBottomRef.current) {
       scrollRef.current?.scrollIntoView({ behavior: 'auto' });
     }
@@ -1289,13 +1353,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   const handleOpenDevEnvironment = () => {
     setIsAttachMenuOpen(false);
-    if (messageStreamRef.current) {
-      BackNavigationManager.getInstance().saveScroll(
-        `chat_stream:${activeConv.id}`,
-        messageStreamRef.current.scrollTop
-      );
-    }
+    const nav = BackNavigationManager.getInstance();
     if (!convStore.isDevelopmentEnvironment(activeConv.id)) {
+      if (messageStreamRef.current) {
+        nav.saveScroll(`chat_stream:${activeConv.id}`, messageStreamRef.current.scrollTop);
+      }
+      nav.setScreenState('chat_draft', activeConv.id, input);
       convStore.setReturnChatId(activeConv.id);
     }
     convStore.selectConversation(DEV_ENVIRONMENT_CONV_ID);
@@ -1306,11 +1369,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     sourceMessageId?: string
   ) => {
     setIsAttachMenuOpen(false);
-    if (messageStreamRef.current) {
-      BackNavigationManager.getInstance().saveScroll(
-        `chat_stream:${activeConv.id}`,
-        messageStreamRef.current.scrollTop
-      );
+    const nav = BackNavigationManager.getInstance();
+    if (!convStore.isDevelopmentEnvironment(activeConv.id)) {
+      if (messageStreamRef.current) {
+        nav.saveScroll(`chat_stream:${activeConv.id}`, messageStreamRef.current.scrollTop);
+      }
+      nav.setScreenState('chat_draft', activeConv.id, input);
     }
     const sourceId = convStore.isDevelopmentEnvironment(activeConv.id)
       ? convStore.getReturnChatId()
@@ -1395,22 +1459,35 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   };
 
   const handleGoBackFromDevEnvironment = () => {
+    const nav = BackNavigationManager.getInstance();
     const retId = convStore.getReturnChatId();
+    const savedScroll = nav.getScroll(`chat_stream:${retId}`);
+    if (savedScroll > 0) {
+      isNearBottomRef.current = false;
+      restoringScrollRef.current = true;
+    }
     const retConv = convStore.selectConversation(retId);
     if (retConv) {
       activeConvIdRef.current = retConv.id;
       setActiveConv(retConv);
-      if (typeof (chatEngine as any).loadConversation === 'function') {
-        (chatEngine as any).loadConversation(retConv.messages);
+      const engineStreaming = chatEngine
+        .getConversationHistory()
+        .some((m) => m.metadata?.streaming === true);
+      if (!isProcessingRef.current && !engineStreaming) {
+        if (typeof (chatEngine as any).loadConversation === 'function') {
+          (chatEngine as any).loadConversation(retConv.messages);
+        }
+        setMessages(retConv.messages);
       }
-      setMessages(retConv.messages);
+    }
+    const savedDraft = nav.getScreenState<string>('chat_draft', retId, '');
+    if (savedDraft) {
+      setInput(savedDraft);
+      nav.setScreenState('chat_draft', retId, '');
     }
   };
 
   if (isDevEnvWorkspace) {
-    const returnChat = convStore
-      .getAllConversations()
-      .find((c) => c.id === convStore.getReturnChatId());
     return (
       <div className="m2-chat-root flex flex-col flex-1 h-full min-h-0 w-full bg-[#e9edf3] dark:bg-[#141923] overflow-hidden transition-colors relative">
         <InChatAppBuilder
@@ -1419,7 +1496,16 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           returnChatTitle={convStore.getReturnChatTitle()}
           onGoBackToChat={handleGoBackFromDevEnvironment}
           onClose={handleGoBackFromDevEnvironment}
-          chatMessages={returnChat?.messages || []}
+          chatMessages={messages}
+          isChatProcessing={isProcessing}
+          chatPipelineProgress={pipelineProgress?.stageDescription || null}
+          onSendChatMessage={(text) => {
+            void sendPrompt(text);
+          }}
+          onStopChat={handleCancelProcessing}
+          onRegenerateChatMessage={(msg) => {
+            void handleRegenerateMessage(msg);
+          }}
           pendingCodeImport={pendingCodeImport}
           onConsumePendingCodeImport={() => setPendingCodeImport(null)}
           onPostSummaryToChat={(summaryText) => {
@@ -2131,6 +2217,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               } ${isSearchingAtmosphere ? 'm2-composer-color-shadow--active' : ''}`}
             />
             <form
+              ref={composerSurfaceRef}
               onSubmit={handleSend}
               data-composer-mode={showCompactComposer ? 'compact' : 'expanded'}
               className={`m2-composer-surface relative z-10 border border-[#bfd0e6] dark:border-[#2a384d] bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] focus-within:border-[#7ca2d6] dark:focus-within:border-[#4b6b94] transition-all duration-200 ${
@@ -2189,6 +2276,19 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               value={input}
               onFocus={() => {
                 if (isComposerCompact) setIsComposerCompact(false);
+              }}
+              onBlur={(e) => {
+                const related = e.relatedTarget as Node | null;
+                if (related && composerSurfaceRef.current?.contains(related)) return;
+                window.setTimeout(() => {
+                  if (
+                    !isAttachMenuOpenRef.current &&
+                    document.activeElement !== textareaRef.current &&
+                    !composerSurfaceRef.current?.contains(document.activeElement)
+                  ) {
+                    setIsComposerCompact(true);
+                  }
+                }, 120);
               }}
               onChange={(e) => {
                 const val = e.target.value;
@@ -2781,6 +2881,15 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         onGoBackToChat={() => setIsAppBuilderOpen(false)}
         onClose={() => setIsAppBuilderOpen(false)}
         chatMessages={messages}
+        isChatProcessing={isProcessing}
+        chatPipelineProgress={pipelineProgress?.stageDescription || null}
+        onSendChatMessage={(text) => {
+          void sendPrompt(text);
+        }}
+        onStopChat={handleCancelProcessing}
+        onRegenerateChatMessage={(msg) => {
+          void handleRegenerateMessage(msg);
+        }}
         pendingCodeImport={pendingCodeImport}
         onConsumePendingCodeImport={() => setPendingCodeImport(null)}
         onPostSummaryToChat={(summaryText) => {

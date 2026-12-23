@@ -1,0 +1,39 @@
+{
+  "packageId": "com.m2intelligence.ai",
+  "host": "ais-pre-gyp3ja5w27k6ekbnr5obyb-268697661358.europe-west2.run.app",
+  "name": "M2 Intelligence AI",
+  "launcherName": "M2 AI",
+  "display": "standalone",
+  "themeColor": "#0f172a",
+  "themeColorDark": "#0b1120",
+  "navigationColor": "#0f172a",
+  "navigationColorDark": "#0b1120",
+  "navigationDividerColor": "#0f172a",
+  "navigationDividerColorDark": "#0b1120",
+  "backgroundColor": "#0b1120",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-gyp3ja5w27k6ekbnr5obyb-268697661358.europe-west2.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-gyp3ja5w27k6ekbnr5obyb-268697661358.europe-west2.run.app/pwa-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "m2-intelligence-key"
+  },
+  "appVersionName": "2.3.0",
+  "appVersionCode": 230,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-pre-gyp3ja5w27k6ekbnr5obyb-268697661358.europe-west2.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 21,
+  "orientation": "default",
+  "fingerprints": []
+}

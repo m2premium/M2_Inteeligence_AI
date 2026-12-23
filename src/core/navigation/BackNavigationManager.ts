@@ -295,8 +295,12 @@ export class BackNavigationManager {
   private seqCounter = 0;
   private historyDepth = 0;
   private silentPopQueue = 0;
+  private silentPopResetTimer: ReturnType<typeof setTimeout> | null = null;
   private syncScheduled = false;
   private isHandlingPop = false;
+  private rootExitGuardEnabled = false;
+  private rootExitArmedUntil = 0;
+  private onRootBackHint: (() => void) | null = null;
   private pendingConfirmation: PendingBackConfirmation | null = null;
   private listeners = new Set<Listener>();
   private screenStateListeners = new Map<string, Set<(val: unknown) => void>>();
@@ -318,6 +322,10 @@ export class BackNavigationManager {
   }
 
   destroy(): void {
+    if (this.silentPopResetTimer) {
+      clearTimeout(this.silentPopResetTimer);
+      this.silentPopResetTimer = null;
+    }
     for (const cleanup of this.cleanups) {
       try {
         cleanup();
@@ -327,6 +335,38 @@ export class BackNavigationManager {
     }
     this.cleanups = [];
     this.listeners.clear();
+  }
+
+  /**
+   * Enables Android/PWA-style double-back-to-exit protection at the root screen.
+   * First Back press shows a subtle toast hint and stays inside the app;
+   * a second Back press within `windowMs` lets the browser/OS exit naturally.
+   */
+  enableRootExitGuard(onHint: () => void): () => void {
+    this.rootExitGuardEnabled = true;
+    this.onRootBackHint = onHint;
+    if (this.adapter && this.totalLogicalDepth === 0 && this.historyDepth === 0) {
+      this.adapter.pushState(
+        { __m2Nav: true, depth: 0, entryId: 'root_guard' } satisfies HistoryMarker,
+        ''
+      );
+    }
+    return () => {
+      this.rootExitGuardEnabled = false;
+      this.onRootBackHint = null;
+      this.rootExitArmedUntil = 0;
+    };
+  }
+
+  /** Clears stale silent pop counters if a browser coalesces or drops a programmatic history.back() */
+  private scheduleSilentPopSafetyReset(): void {
+    if (this.silentPopResetTimer) {
+      clearTimeout(this.silentPopResetTimer);
+    }
+    this.silentPopResetTimer = setTimeout(() => {
+      this.silentPopQueue = 0;
+      this.silentPopResetTimer = null;
+    }, 450);
   }
 
   private attachAdapterListeners(): void {
@@ -449,6 +489,7 @@ export class BackNavigationManager {
       const delta = this.historyDepth - targetDepth;
       this.silentPopQueue += delta;
       this.historyDepth = targetDepth;
+      this.scheduleSilentPopSafetyReset();
       for (let i = 0; i < delta; i += 1) {
         this.adapter.back();
       }
@@ -811,12 +852,50 @@ export class BackNavigationManager {
   }
 
   private handlePopState(state: unknown): void {
+    const incomingDepth = isHistoryMarker(state) ? state.depth : 0;
+
     if (this.silentPopQueue > 0) {
-      this.silentPopQueue -= 1;
-      return;
+      // Only swallow popstate events that match our programmatic back() target depth.
+      // If the user genuinely navigated deeper backward, never eat their gesture.
+      if (incomingDepth >= this.historyDepth) {
+        this.silentPopQueue -= 1;
+        if (this.silentPopQueue === 0 && this.silentPopResetTimer) {
+          clearTimeout(this.silentPopResetTimer);
+          this.silentPopResetTimer = null;
+        }
+        return;
+      }
+      this.silentPopQueue = 0;
+      if (this.silentPopResetTimer) {
+        clearTimeout(this.silentPopResetTimer);
+        this.silentPopResetTimer = null;
+      }
     }
 
-    const incomingDepth = isHistoryMarker(state) ? state.depth : 0;
+    // Root double-back-to-exit guard for phones & installed PWAs
+    if (
+      this.rootExitGuardEnabled &&
+      this.totalLogicalDepth === 0 &&
+      !this.pendingConfirmation &&
+      incomingDepth <= 0
+    ) {
+      const now = Date.now();
+      if (now < this.rootExitArmedUntil) {
+        // Second press within window: allow natural exit
+        this.rootExitArmedUntil = 0;
+        this.adapter?.back();
+        return;
+      }
+      this.rootExitArmedUntil = now + 2200;
+      this.adapter?.pushState(
+        { __m2Nav: true, depth: 0, entryId: 'root_guard' } satisfies HistoryMarker,
+        ''
+      );
+      this.historyDepth = 0;
+      this.onRootBackHint?.();
+      this.notify();
+      return;
+    }
 
     // Detect Forward navigation
     if (incomingDepth > this.historyDepth && this.forwardStack.length > 0) {

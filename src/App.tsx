@@ -122,6 +122,21 @@ export default function App() {
   const [authState, setAuthState] = useState<AuthClientState>(() =>
     AuthClient.getInstance().getState()
   );
+  const [showExitHint, setShowExitHint] = useState(false);
+
+  // Android/PWA-style double-back-to-exit protection on root screen
+  useEffect(() => {
+    let hintTimer: ReturnType<typeof setTimeout> | null = null;
+    const disableGuard = navManager.enableRootExitGuard(() => {
+      setShowExitHint(true);
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => setShowExitHint(false), 2100);
+    });
+    return () => {
+      disableGuard();
+      if (hintTimer) clearTimeout(hintTimer);
+    };
+  }, [navManager]);
 
   // Detect large screens (>= 1024px) so the left nav appears automatically unless the user closed it
   useEffect(() => {
@@ -606,6 +621,18 @@ export default function App() {
 
       {/* Live Offline Connectivity Notice */}
       <OfflineIndicator />
+
+      {/* Mobile Double-Back-to-Exit Toast */}
+      {showExitHint && (
+        <div
+          id="m2-double-back-exit-toast"
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[9998] px-4 py-2 rounded-full bg-stone-900/92 dark:bg-stone-100/95 text-white dark:text-stone-950 text-xs font-semibold shadow-xl pointer-events-none whitespace-nowrap animate-in fade-in slide-in-from-bottom-2 duration-150"
+        >
+          Sake danna Back don fita
+        </div>
+      )}
     </div>
   );
 }

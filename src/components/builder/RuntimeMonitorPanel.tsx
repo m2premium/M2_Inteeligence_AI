@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { M2_ECOSYSTEM_APPS } from '@m2/core-contracts';
 import { RuntimeMonitor, type RuntimeMonitorSnapshot } from '../../core/observability/RuntimeMonitor.js';
+import { useHistoryOverlay } from '../../core/navigation/useBackNavigation.js';
 
 interface RuntimeMonitorPanelProps {
   isOpen: boolean;
@@ -32,6 +33,14 @@ export const RuntimeMonitorPanel: React.FC<RuntimeMonitorPanelProps> = ({ isOpen
   const [snapshot, setSnapshot] = useState<RuntimeMonitorSnapshot>(() => RuntimeMonitor.getSnapshot());
   const [activeTab, setActiveTab] = useState<'telemetry' | 'platform'>('telemetry');
   const [filter, setFilter] = useState<FilterMode>('all');
+
+  useHistoryOverlay({
+    id: 'modal:runtime_monitor',
+    isOpen,
+    tier: 'modal',
+    label: 'Live Runtime Monitor',
+    onClose,
+  });
 
   useEffect(() => {
     if (!isOpen) return;

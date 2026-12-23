@@ -497,9 +497,11 @@ export class ConversationStore {
     return null;
   }
 
-  public updateActiveMessages(messages: ChatMessage[]): void {
-    const active = this.getActiveConversation();
-    if (active.id === DEV_ENVIRONMENT_CONV_ID) return;
+  public updateConversationMessages(targetId: string, messages: ChatMessage[]): void {
+    if (!targetId || targetId === DEV_ENVIRONMENT_CONV_ID) return;
+    const target = this.conversations.get(targetId);
+    if (!target) return;
+
     const seen = new Set<string>();
     const deduped: ChatMessage[] = [];
     for (const m of messages) {
@@ -510,21 +512,22 @@ export class ConversationStore {
     }
 
     // Check if the messages are effectively unchanged to prevent redundant notification cycles
-    const current = active.messages;
+    const current = target.messages;
     if (
       current.length === deduped.length &&
       current.every(
         (m, idx) =>
           m.id === deduped[idx].id &&
           m.content === deduped[idx].content &&
-          m.role === deduped[idx].role
+          m.role === deduped[idx].role &&
+          Boolean(m.metadata?.streaming) === Boolean(deduped[idx].metadata?.streaming)
       )
     ) {
       return;
     }
 
     const updatedConv: SavedConversation = {
-      ...active,
+      ...target,
       messages: deduped,
       updatedAt: Date.now(),
     };
@@ -545,6 +548,20 @@ export class ConversationStore {
 
     this.conversations.set(updatedConv.id, updatedConv);
     this.saveToStorage();
+  }
+
+  public updateActiveMessages(messages: ChatMessage[]): void {
+    const active = this.getActiveConversation();
+    if (active.id === DEV_ENVIRONMENT_CONV_ID) {
+      const returnId = this.getReturnChatId();
+      if (!returnId || returnId === DEV_ENVIRONMENT_CONV_ID) return;
+      const returnConv = this.conversations.get(returnId);
+      // Safety guard: never wipe an existing return chat with an empty dev snapshot
+      if (returnConv && returnConv.messages.length > 0 && messages.length === 0) return;
+      this.updateConversationMessages(returnId, messages);
+      return;
+    }
+    this.updateConversationMessages(active.id, messages);
   }
 
   public renameConversation(id: string, newTitle: string): void {

@@ -17,9 +17,6 @@ import {
   Terminal,
   CheckCircle2,
   AlertTriangle,
-  Monitor,
-  Smartphone,
-  RefreshCw,
   ChevronDown,
   ChevronRight,
   Trash2,
@@ -28,6 +25,7 @@ import {
   ShieldCheck,
   Archive,
   ArrowUpCircle,
+  MessageSquare,
   MessageSquarePlus,
   Activity,
 } from 'lucide-react';
@@ -59,10 +57,13 @@ import {
 } from '../core/builder/TaskContinuityEngine.js';
 import type { EditorLifecycleContext } from '../core/builder/LifecycleEngine.js';
 import { UnifiedWorkspaceEditor } from './builder/UnifiedWorkspaceEditor.js';
+import { GeminiPreviewWorkspace } from './builder/GeminiPreviewWorkspace.js';
+import { DevEmbeddedChatPanel } from './builder/DevEmbeddedChatPanel.js';
 import { RuntimeMonitorPanel } from './builder/RuntimeMonitorPanel.js';
 import { RuntimeMonitor } from '../core/observability/RuntimeMonitor.js';
 import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
 import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
+import { resolveLiveAppPreviewHtml } from '../utils/appPrototypeRenderer.js';
 
 export type AppPlatformId =
   | 'web_pwa'
@@ -122,6 +123,12 @@ interface InChatAppBuilderProps {
   onGoBackToChat?: () => void;
   onClose: () => void;
   chatMessages: readonly ChatMessage[];
+  isChatProcessing?: boolean;
+  chatPipelineProgress?: string | null;
+  onSendChatMessage?: (text: string) => void;
+  onStopChat?: () => void;
+  onRegenerateChatMessage?: (msg: ChatMessage) => void;
+  onUseCodeInDev?: (code: string, language: string) => void;
   pendingCodeImport?: { code: string; language: string } | null;
   onConsumePendingCodeImport?: () => void;
   onPostSummaryToChat?: (summaryText: string) => void;
@@ -169,6 +176,12 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
   onGoBackToChat,
   onClose,
   chatMessages,
+  isChatProcessing = false,
+  chatPipelineProgress = null,
+  onSendChatMessage,
+  onStopChat,
+  onRegenerateChatMessage,
+  onUseCodeInDev,
   pendingCodeImport,
   onConsumePendingCodeImport,
   onPostSummaryToChat,
@@ -241,6 +254,7 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
   const [showExecAppEditor, setShowExecAppEditor] = useState(false);
   const [confirmDeleteApp, setConfirmDeleteApp] = useState(false);
   const [showRuntimeMonitor, setShowRuntimeMonitor] = useState(false);
+  const [showDevChat, setShowDevChat] = useState(false);
   const [monitorErrorCount, setMonitorErrorCount] = useState<number>(
     () => RuntimeMonitor.getSnapshot().totalErrors
   );
@@ -581,13 +595,25 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
     onClose: () => setIsDiagnosticsOpen(false),
   });
 
+  useHistoryOverlay({
+    id: 'drawer_panel:dev_embedded_chat',
+    isOpen: builderActive && showDevChat,
+    tier: 'drawer_panel',
+    label: 'Live Dev Chat',
+    onClose: () => setShowDevChat(false),
+  });
+
   if (!builderActive) return null;
 
-  const handleBackAction = () => {
-    const handled = BackNavigationManager.getInstance().requestBack();
-    if (!handled) {
-      exitBuilderCallback();
+  const handleBackToChatDirect = () => {
+    const nav = BackNavigationManager.getInstance();
+    if (nav.requestBack('drawer_panel:inchat_builder')) {
+      return;
     }
+    exitBuilderCallback();
+  };
+  const handleBackAction = () => {
+    handleBackToChatDirect();
   };
   const requiresMasterUnlock = masterAuth.configured && !masterAuth.authorized;
 
@@ -1547,12 +1573,31 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
 
           <button
             type="button"
+            id="btn-open-dev-chat"
+            onClick={() => setShowDevChat((v) => !v)}
+            title={`Open live chat synced with ${returnChatTitle}`}
+            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
+              showDevChat
+                ? 'bg-sky-600 text-white border-sky-600'
+                : 'border-[#bfd0e6] dark:border-[#32435c] bg-white/75 dark:bg-[#1b2434] hover:bg-white dark:hover:bg-[#232f44]'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">Chat</span>
+            {isChatProcessing && (
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            )}
+          </button>
+
+          <button
+            type="button"
             id="btn-close-inchat-builder"
             onClick={handleBackAction}
+            title={`Back to ${returnChatTitle}`}
             className="px-3.5 py-1.5 rounded-lg bg-stone-950 dark:bg-white text-white dark:text-stone-950 text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 transition cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-            <span>Back</span>
+            <span>Back to Chat</span>
           </button>
         </div>
       </header>
@@ -2091,113 +2136,128 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
         )}
 
         {/* ============================================================
-            STAGE 3 — PREVIEW (Reused Live Sandbox + Error Detection)
+            STAGE 3 — GEMINI-STYLE FULL-SCREEN PROTOTYPE PREVIEW
            ============================================================ */}
         {!isShowingEntryGate && activeProject && activeStage === 'preview' && (
-          <div className="max-w-4xl mx-auto space-y-3 h-full flex flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPreviewViewport('desktop');
-                    UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
-                      ...cur,
-                      previewState: { ...cur.previewState, viewport: 'desktop' },
-                    }));
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                    previewViewport === 'desktop'
-                      ? 'bg-stone-950 text-white dark:bg-white dark:text-stone-950'
-                      : 'bg-white dark:bg-[#1a2230] border border-[#bfd0e6] dark:border-[#2a384d]'
-                  }`}
-                >
-                  <Monitor className="w-3.5 h-3.5" />
-                  <span>Desktop</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPreviewViewport('mobile');
-                    UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
-                      ...cur,
-                      previewState: { ...cur.previewState, viewport: 'mobile' },
-                    }));
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                    previewViewport === 'mobile'
-                      ? 'bg-stone-950 text-white dark:bg-white dark:text-stone-950'
-                      : 'bg-white dark:bg-[#1a2230] border border-[#bfd0e6] dark:border-[#2a384d]'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span>Mobile</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPreviewErrors([]);
-                    setPreviewKey((k) => k + 1);
-                    UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
-                      ...cur,
-                      previewState: {
-                        ...cur.previewState,
-                        lastReloadAt: Date.now(),
-                        detectedErrors: [],
-                        lastVerifiedOk: true,
-                      },
-                    }));
-                    const activeTask = TaskContinuityEngine.getActiveTaskForProject(activeProject.id);
-                    if (activeTask) {
-                      TaskContinuityEngine.recordTaskActivity(activeTask.taskId, {
-                        action: 'Preview Verified Clean',
-                        actor: 'user',
-                        status: 'ok',
-                        detail: 'Reloaded sandboxed preview with 0 runtime errors.',
-                        lifecycleStage: 'TEST',
-                        markStepsCompleted: ['step_test_verify'],
-                      });
-                    }
-                  }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#1a2230] border border-[#bfd0e6] dark:border-[#2a384d] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Reload</span>
-                </button>
-              </div>
-
-              {onGoBackToChat && (
-                <button
-                  type="button"
-                  id="btn-preview-go-back-chat"
-                  onClick={onGoBackToChat}
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-stone-950 dark:bg-white text-white dark:text-stone-950 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span className="truncate max-w-[180px]">Go Back to {returnChatTitle}</span>
-                </button>
-              )}
-            </div>
-
-            {previewErrors.length > 0 && (
-              <div className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>Preview runtime error detected: {previewErrors[0]}</span>
-              </div>
-            )}
-
-            <div className="flex-1 min-h-[420px] flex justify-center bg-[#dfe5ee] dark:bg-[#0e131c] rounded-xl border border-[#bfd0e6] dark:border-[#2a384d] p-3">
-              <iframe
-                key={`${activeProject.id}-${previewKey}`}
-                title={`${activeProject.name} Preview`}
-                sandbox="allow-scripts"
-                srcDoc={buildSandboxedPreviewHtml(activeProject.previewHtml, activeProject.name)}
-                className={`bg-white rounded-lg border border-stone-300 shadow-sm h-[430px] transition-all ${
-                  previewViewport === 'mobile' ? 'w-[375px] max-w-full' : 'w-full'
-                }`}
-              />
-            </div>
-          </div>
+          <GeminiPreviewWorkspace
+            project={activeProject}
+            previewHtml={buildSandboxedPreviewHtml(resolveLiveAppPreviewHtml(activeProject), activeProject.name)}
+            previewKey={previewKey}
+            previewViewport={previewViewport}
+            previewErrors={previewErrors}
+            chatMessages={chatMessages}
+            returnChatTitle={returnChatTitle}
+            onChangeViewport={(viewport) => {
+              setPreviewViewport(viewport);
+              UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
+                ...cur,
+                previewState: { ...cur.previewState, viewport },
+              }));
+            }}
+            onReload={() => {
+              setPreviewErrors([]);
+              setPreviewKey((k) => k + 1);
+              UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
+                ...cur,
+                previewState: {
+                  ...cur.previewState,
+                  lastReloadAt: Date.now(),
+                  detectedErrors: [],
+                  lastVerifiedOk: true,
+                },
+              }));
+              const activeTask = TaskContinuityEngine.getActiveTaskForProject(activeProject.id);
+              if (activeTask) {
+                TaskContinuityEngine.recordTaskActivity(activeTask.taskId, {
+                  action: 'Preview Verified Clean',
+                  actor: 'user',
+                  status: 'ok',
+                  detail: 'Reloaded sandboxed preview with 0 runtime errors.',
+                  lifecycleStage: 'TEST',
+                  markStepsCompleted: ['step_test_verify'],
+                });
+              }
+            }}
+            onUpdatePreviewHtml={(nextHtml) => {
+              const updated = UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
+                ...cur,
+                previewHtml: nextHtml,
+                updatedAt: Date.now(),
+              }));
+              if (updated) {
+                setActiveProject(updated);
+              }
+            }}
+            onUpdateProjectFile={(filePath, nextContent) => {
+              const digest = computeIntegrityDigest(nextContent);
+              const updated = UnifiedStudioEngine.updateProject(activeProject.id, (cur) => ({
+                ...cur,
+                updatedAt: Date.now(),
+                files: cur.files.map((f) =>
+                  f.path === filePath
+                    ? {
+                        ...f,
+                        content: nextContent,
+                        version: (f.version || 1) + 1,
+                        updatedAt: Date.now(),
+                        modifiedBy: 'user',
+                        checksum: digest,
+                      }
+                    : f
+                ),
+              }));
+              if (updated) {
+                setActiveProject(updated);
+                EditorWorkspaceStore.setCodeDraft(updated, filePath, nextContent);
+                setEditorRevision((v) => v + 1);
+              }
+            }}
+            onSendPromptToChat={onSendChatMessage || onPostSummaryToChat}
+            isChatProcessing={isChatProcessing}
+            chatPipelineProgress={chatPipelineProgress}
+            onStopChat={onStopChat}
+            onRegenerateChatMessage={onRegenerateChatMessage}
+            onUseCodeInDev={(code, language) => {
+              if (onUseCodeInDev) {
+                onUseCodeInDev(code, language);
+              } else if (activeProject) {
+                const target =
+                  EditorWorkspaceStore.ensureProjectState(activeProject).codeState.selectedFilePath ||
+                  'modules/001_domain_features/chat_import.ts';
+                if (!activeProject.files.some((f) => f.path === target)) {
+                  EditorWorkspaceStore.createProjectFile(activeProject, target, code);
+                } else {
+                  EditorWorkspaceStore.setCodeDraft(activeProject, target, code);
+                }
+                EditorWorkspaceStore.setActiveMode(activeProject, 'code');
+                setEditorRevision((v) => v + 1);
+                setActiveStage('execute');
+                setNoticeBanner(`Loaded ${language || 'code'} snippet into Stage 2 Execution.`);
+              }
+            }}
+            onBackToChat={onGoBackToChat ? handleBackToChatDirect : undefined}
+            onExitFullscreen={() => {
+              const prev = [...stageHistory].reverse().find((s) => s !== 'preview');
+              setActiveStage(prev || 'execute');
+            }}
+            onProceedToCompile={() => {
+              const activeTask = TaskContinuityEngine.getActiveTaskForProject(activeProject.id);
+              if (activeTask) {
+                TaskContinuityEngine.recordTaskActivity(activeTask.taskId, {
+                  action: 'Preview Verified — Proceeding to Compile & Package',
+                  actor: 'user',
+                  status: previewErrors.length === 0 ? 'ok' : 'paused',
+                  detail:
+                    previewErrors.length === 0
+                      ? 'Passed fullscreen preview check and moved to compilation & packaging.'
+                      : `Moved to compilation with ${previewErrors.length} preview error(s) noted.`,
+                  lifecycleStage: 'TEST',
+                  markStepsCompleted: previewErrors.length === 0 ? ['step_test_verify'] : [],
+                });
+              }
+              setActiveStage('finalize');
+            }}
+          />
         )}
 
         {/* ============================================================
@@ -2511,6 +2571,61 @@ Apply files cleanly over existing installation directory and verify \`M2_MASTER_
                 </pre>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Slide-Over Live Synced Chat Drawer (accessible from any Development Environment stage) */}
+      {showDevChat && (
+        <div
+          id="dev-embedded-chat-drawer"
+          className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-[#eef2f8] dark:bg-[#111722] border-l border-[#bfd0e6] dark:border-[#2a384d] shadow-2xl flex flex-col p-4 animate-in slide-in-from-right-4 duration-150"
+        >
+          <div className="flex items-center justify-between gap-2 pb-2 shrink-0">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+              Live App Chat
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowDevChat(false)}
+              aria-label="Close live dev chat"
+              className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 min-h-0">
+            <DevEmbeddedChatPanel
+              messages={chatMessages}
+              chatTitle={returnChatTitle}
+              projectName={activeProject?.name}
+              isProcessing={isChatProcessing}
+              pipelineProgressText={chatPipelineProgress}
+              theme="auto"
+              onSendMessage={onSendChatMessage || onPostSummaryToChat}
+              onStop={onStopChat}
+              onBackToChat={onGoBackToChat ? handleBackToChatDirect : undefined}
+              onRegenerateMessage={onRegenerateChatMessage}
+              onUseCodeInDev={(code, language) => {
+                if (onUseCodeInDev) {
+                  onUseCodeInDev(code, language);
+                } else if (activeProject) {
+                  const target =
+                    EditorWorkspaceStore.ensureProjectState(activeProject).codeState.selectedFilePath ||
+                    'modules/001_domain_features/chat_import.ts';
+                  if (!activeProject.files.some((f) => f.path === target)) {
+                    EditorWorkspaceStore.createProjectFile(activeProject, target, code);
+                  } else {
+                    EditorWorkspaceStore.setCodeDraft(activeProject, target, code);
+                  }
+                  EditorWorkspaceStore.setActiveMode(activeProject, 'code');
+                  setEditorRevision((v) => v + 1);
+                  setActiveStage('execute');
+                  setNoticeBanner(`Loaded ${language || 'code'} snippet into Stage 2 Execution.`);
+                }
+                setShowDevChat(false);
+              }}
+            />
           </div>
         </div>
       )}

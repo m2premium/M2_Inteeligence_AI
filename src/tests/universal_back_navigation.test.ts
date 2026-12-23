@@ -512,6 +512,62 @@ function runUniversalBackNavigationSuite(): void {
     mgr.destroy();
   });
 
+  runTest('9. Root double-back-to-exit guard shows hint on first Back & allows exit on second', () => {
+    const adapter = new MemoryHistoryAdapter();
+    const mgr = BackNavigationManager.createTestInstance(adapter);
+    mgr.setImmediateSync(true);
+
+    let hints = 0;
+    const disable = mgr.enableRootExitGuard(() => {
+      hints += 1;
+    });
+
+    // First Back at root shows hint and stays inside app
+    adapter.back();
+    assert.equal(hints, 1);
+    assert.equal(mgr.getSnapshot().historyDepth, 0);
+
+    // Second Back within 2.2s exits naturally without firing hint again
+    adapter.back();
+    assert.equal(hints, 1);
+
+    disable();
+    mgr.destroy();
+  });
+
+  runTest('10. Closing modal via X still lets the next real phone Back gesture unwind cleanly', () => {
+    const adapter = new MemoryHistoryAdapter();
+    const mgr = BackNavigationManager.createTestInstance(adapter);
+    mgr.setImmediateSync(true);
+
+    let drawerClosed = false;
+    mgr.registerOverlay({
+      id: 'drawer:nav',
+      tier: 'drawer',
+      label: 'Nav Drawer',
+      onBack: () => {
+        drawerClosed = true;
+      },
+    });
+    mgr.registerOverlay({
+      id: 'modal:hotel_online_hub',
+      tier: 'modal',
+      label: 'Hotel Hub',
+      onBack: () => {},
+    });
+    assert.equal(mgr.getSnapshot().historyDepth, 2);
+
+    // Programmatic close of modal (like tapping X)
+    mgr.unregisterOverlay('modal:hotel_online_hub');
+    assert.equal(mgr.getSnapshot().historyDepth, 1);
+
+    // Next real phone Back press must close the drawer cleanly
+    adapter.back();
+    assert.equal(drawerClosed, true);
+    assert.equal(mgr.getSnapshot().overlays.length, 0);
+    mgr.destroy();
+  });
+
   const passed = results.filter((r) => r.passed).length;
   const failed = results.filter((r) => !r.passed).length;
   console.log(`\nUniversal Back Navigation Summary: ${passed} passed, ${failed} failed (total ${results.length})`);

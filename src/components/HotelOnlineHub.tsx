@@ -42,6 +42,7 @@ import {
   signOutFirebase,
 } from '../lib/firebase.js';
 import { AuthClient } from '../core/auth/AuthClient.js';
+import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
 
 interface HotelBookingRecord {
   id: string;
@@ -104,6 +105,14 @@ export const HotelOnlineHub: React.FC<HotelOnlineHubProps> = ({ isOpen, onClose 
   });
   const [amount, setAmount] = useState('45000');
   const [currency, setCurrency] = useState<'NGN' | 'USD' | 'GBP' | 'EUR'>('NGN');
+
+  useHistoryOverlay({
+    id: 'modal:hotel_online_hub',
+    isOpen,
+    tier: 'modal',
+    label: 'M2 Hotel Online Hub',
+    onClose,
+  });
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (user) => {

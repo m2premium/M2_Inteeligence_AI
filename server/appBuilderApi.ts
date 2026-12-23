@@ -240,80 +240,103 @@ function buildInteractivePreviewHtml(params: {
   domain: string;
   apiBaseUrl: string;
 }): string {
-  const { appName, platform, summary, masterInstructions, domain, apiBaseUrl } = params;
+  const { appName, platform, summary, masterInstructions, domain } = params;
   const safeName = appName.replace(/[<>&"]/g, '');
-  const safeSummary = (summary || masterInstructions).replace(/[<>&"]/g, '').slice(0, 260);
-  const safeDomain = (domain || 'pending-domain.local').replace(/[<>&"]/g, '');
-  const safeApi = (apiBaseUrl || 'https://api.example.com/v1 (pending wire)').replace(/[<>&"]/g, '');
+  const initial = (safeName.trim().slice(0, 1) || 'A').toUpperCase();
+  const rawDesc = (summary || masterInstructions || '')
+    .replace(/\*\*/g, '')
+    .replace(/`/g, '')
+    .replace(/^#+\s*/gm, '')
+    .replace(/[<>&"]/g, '')
+    .trim();
+  const safeTagline = rawDesc && !/^M2[-_ ]CMD/i.test(rawDesc)
+    ? rawDesc.slice(0, 140)
+    : `${safeName} live application workspace`;
+  const safePlatform = platform.replace(/_/g, ' ').toUpperCase();
+  const safeDomain = domain ? domain.replace(/[<>&"]/g, '') : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${safeName} — Live M2 Preview</title>
+  <title>${safeName}</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #e5ebf3 0%, #d4e1f4 100%); color: #0f172a; padding: 20px; }
-    .shell { max-width: 720px; margin: 0 auto; background: #ffffff; border: 1px solid #bfd0e6; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08); }
-    .topbar { padding: 16px 20px; background: linear-gradient(120deg, #dfe4ec 0%, #d0def2 55%, #d4e1f4 100%); border-bottom: 2px solid #0f172a; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .title { font-size: 17px; font-weight: 800; margin: 0; }
-    .badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #0f172a; color: #ffffff; }
-    .body { padding: 20px; display: grid; gap: 14px; }
-    .card { border: 1px solid #d4dfee; border-radius: 14px; padding: 14px; background: #f8fafc; }
-    .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #475569; font-weight: 700; margin-bottom: 6px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-    .btn { border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 13px; background: #0f172a; color: #ffffff; cursor: pointer; }
-    .btn:active { transform: scale(0.98); }
-    .log { font-family: ui-monospace, monospace; font-size: 12px; background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 12px; white-space: pre-wrap; }
+    :root { --bg:#f1f5f9; --surface:#ffffff; --surface2:#f8fafc; --border:#e2e8f0; --text:#0f172a; --muted:#64748b; --accent:#0284c7; --soft:#e0f2fe; }
+    body.dark { --bg:#0b1120; --surface:#131c2e; --surface2:#0f172a; --border:#243247; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --soft:rgba(56,189,248,.16); }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); display:flex; flex-direction:column; }
+    header { position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--border); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; z-index:10; }
+    .brand { display:flex; align-items:center; gap:10px; min-width:0; }
+    .logo { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .btn-pill { border:1px solid var(--border); background:var(--surface2); color:var(--text); border-radius:999px; padding:6px 11px; font-size:11px; font-weight:700; cursor:pointer; }
+    main { flex:1; width:100%; max-width:920px; margin:0 auto; padding:16px 16px 80px; display:flex; flex-direction:column; gap:12px; }
+    .hero { background:linear-gradient(135deg,#0f172a,#0369a1); color:#fff; border-radius:18px; padding:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+    .hero h1 { margin:0; font-size:20px; font-weight:800; }
+    .hero p { margin:4px 0 0; font-size:12px; opacity:.88; max-width:480px; }
+    .hero button { border:0; background:#fff; color:#0f172a; border-radius:12px; padding:9px 14px; font-size:12px; font-weight:800; cursor:pointer; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; }
+    .label { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; }
+    .val { font-size:18px; font-weight:800; margin-top:4px; }
+    nav { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(3,1fr); padding:6px; gap:4px; }
+    nav button { border:0; background:transparent; color:var(--muted); padding:8px 4px; border-radius:10px; font-size:11px; font-weight:700; cursor:pointer; }
+    nav button.active { background:var(--soft); color:var(--accent); }
+    .hidden { display:none !important; }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="topbar">
-      <div>
-        <h1 class="title">${safeName}</h1>
-        <div style="font-size:12px;color:#334155;font-weight:600;">Platform: ${platform} · Module 000 Ready</div>
+  <header>
+    <div class="brand">
+      <div class="logo">${initial}</div>
+      <div style="min-width:0;">
+        <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeName}</div>
+        <div style="font-size:11px;color:var(--muted);">${safePlatform}${safeDomain ? ` · ${safeDomain}` : ''}</div>
       </div>
-      <span class="badge">M2 Master Build</span>
     </div>
-    <div class="body">
+    <button type="button" class="btn-pill" onclick="toggleTheme()" id="tBtn">Dark</button>
+  </header>
+  <main>
+    <section id="v-home">
+      <div class="hero">
+        <div>
+          <h1>${safeName}</h1>
+          <p>${safeTagline}</p>
+        </div>
+        <button type="button" onclick="addWidget()">+ Add Card</button>
+      </div>
+      <div class="grid" id="cards" style="margin-top:12px;"></div>
+    </section>
+    <section id="v-settings" class="hidden">
       <div class="card">
-        <div class="label">Application Blueprint</div>
-        <div style="font-size:14px;line-height:1.5;font-weight:600;">${safeSummary}</div>
+        <div class="label">Appearance</div>
+        <div style="margin-top:10px;"><button type="button" class="btn-pill" onclick="toggleTheme()">Toggle Light / Dark</button></div>
       </div>
-      <div class="grid">
-        <div class="card">
-          <div class="label">Module 000 Core</div>
-          <div style="font-size:13px;font-weight:700;">Bootstrapped &amp; Active</div>
-          <div style="font-size:12px;color:#475569;margin-top:4px;">Config, state guard, error boundary &amp; routing wired.</div>
-        </div>
-        <div class="card">
-          <div class="label">Deploy Connection</div>
-          <div style="font-size:12px;font-weight:700;word-break:break-all;">Domain: ${safeDomain}</div>
-          <div style="font-size:12px;color:#475569;margin-top:4px;word-break:break-all;">API: ${safeApi}</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn" onclick="runSelfTest()">Run Module 000 Health Check</button>
-        <button class="btn" style="background:#1d4ed8;" onclick="simulateAction()">Test Core Feature Flow</button>
-      </div>
-      <div id="preview-log" class="log">[M2 Preview] Module 000 initialized under M2 Master authority.</div>
-    </div>
-  </div>
+    </section>
+  </main>
+  <nav>
+    <button type="button" class="active" data-v="home" onclick="go('home')">Home</button>
+    <button type="button" data-v="home" onclick="addWidget()">+ New</button>
+    <button type="button" data-v="settings" onclick="go('settings')">Settings</button>
+  </nav>
   <script>
-    function runSelfTest() {
-      document.getElementById('preview-log').textContent =
-        '[Module 000 Check] OK\\n' +
-        'Platform: ${platform}\\n' +
-        'Domain: ${safeDomain}\\n' +
-        'API Base: ${safeApi}\\n' +
-        'Timestamp: ' + new Date().toISOString();
+    var items = [{t:'Overview',v:'Active'},{t:'Workspace',v:'Ready'},{t:'Performance',v:'Fast'}];
+    function draw(){
+      document.getElementById('cards').innerHTML = items.map(function(x){
+        return '<div class="card"><div class="label">'+x.t+'</div><div class="val">'+x.v+'</div></div>';
+      }).join('');
     }
-    function simulateAction() {
-      document.getElementById('preview-log').textContent =
-        '[Module 001 Action] Executed interactive feature test cleanly inside Chat Area sandbox.';
+    function addWidget(){ items.unshift({t:'Card '+(items.length+1),v:'Live'}); go('home'); draw(); }
+    function go(id){
+      document.getElementById('v-home').classList.toggle('hidden', id!=='home');
+      document.getElementById('v-settings').classList.toggle('hidden', id!=='settings');
+      document.querySelectorAll('nav button[data-v]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-v')===id); });
     }
+    function toggleTheme(){
+      document.body.classList.toggle('dark');
+      document.getElementById('tBtn').textContent = document.body.classList.contains('dark') ? 'Light' : 'Dark';
+    }
+    draw();
   </script>
 </body>
 </html>`;
@@ -1405,14 +1428,19 @@ export const PRODUCTION_ENVIRONMENT = {
       slug,
       envVariables: updatedEnv,
       files: Array.from(fileMap.values()),
-      previewHtml: buildInteractivePreviewHtml({
-        appName: baseProject.name,
-        platform: baseProject.platform,
-        summary: baseProject.masterInstructions || baseProject.summary,
-        masterInstructions: baseProject.masterInstructions,
-        domain: domainCheck.value,
-        apiBaseUrl: apiCheck.value,
-      }),
+      previewHtml:
+        baseProject.previewHtml &&
+        /<html|<body|<!doctype/i.test(baseProject.previewHtml) &&
+        !/Application Blueprint/i.test(baseProject.previewHtml)
+          ? baseProject.previewHtml
+          : buildInteractivePreviewHtml({
+              appName: baseProject.name,
+              platform: baseProject.platform,
+              summary: baseProject.masterInstructions || baseProject.summary,
+              masterInstructions: baseProject.masterInstructions,
+              domain: domainCheck.value,
+              apiBaseUrl: apiCheck.value,
+            }),
       deployConfig: {
         domain: domainCheck.value,
         apiBaseUrl: apiCheck.value,
