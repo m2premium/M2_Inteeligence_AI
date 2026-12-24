@@ -38,6 +38,8 @@ import { createSecurityGovernanceRouter, recordCyberThreatEvent, scanPayloadForC
 import { createGlobalKnowledgeRouter } from './server/globalKnowledgeApi.ts';
 import { createSupportDeskRouter } from './server/supportDesk.ts';
 import { createAppBuilderRouter } from './server/appBuilderApi.ts';
+import { createBuilderCloudAndVerifyRouter } from './server/builderCloudAndVerifyApi.ts';
+import { createPrivacyComplianceRouter } from './server/privacyComplianceApi.ts';
 import { createHotelPaymentsRouter } from './server/hotelPaymentsApi.ts';
 import { createHotelNotificationsRouter } from './server/hotelNotificationsApi.ts';
 import { createAppUpdateRouter } from './server/appUpdateApi.ts';
@@ -129,13 +131,17 @@ app.use((req, res, next) => {
   res.setHeader('X-DNS-Prefetch-Control', 'off');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
+  const forwardedProto = req.headers['x-forwarded-proto'];
+  if (process.env.NODE_ENV === 'production' || forwardedProto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   if (req.path.startsWith('/api/')) {
     res.setHeader('Cache-Control', 'no-store, max-age=0');
   }
   next();
 });
 
-// Sliding-window in-memory rate limiter for /api/* routes (DoS & brute-force protection)
+// Sliding-window in-memory rate limiter for /api/* routes (DoS, cost & brute-force protection)
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 app.use('/api/', (req, res, next) => {
@@ -146,9 +152,11 @@ app.use('/api/', (req, res, next) => {
       : '') ||
     req.ip ||
     'unknown';
-  const isAiRoute = req.path.startsWith('/ai/');
-  const bucketKey = `${ipRaw}:${isAiRoute ? 'ai' : 'api'}`;
-  const limit = isAiRoute ? 60 : 150;
+  const isAuthSensitive = req.path === '/auth/login' || req.path === '/auth/signup' || req.path === '/auth/forgot-password';
+  const isAiOrBuild = req.path.startsWith('/ai/') || req.path === '/builder/generate';
+  const bucketKind = isAuthSensitive ? 'auth' : isAiOrBuild ? 'ai' : 'api';
+  const bucketKey = `${ipRaw}:${bucketKind}`;
+  const limit = isAuthSensitive ? 20 : isAiOrBuild ? 45 : 150;
   const windowMs = 60_000;
 
   if (rateBuckets.size > 2000) {
@@ -166,10 +174,13 @@ app.use('/api/', (req, res, next) => {
   }
 
   if (bucket.count > limit) {
+    const retryAfterSec = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+    res.setHeader('Retry-After', String(retryAfterSec));
     return res.status(429).json({
       success: false,
       code: 'RATE_LIMIT_EXCEEDED',
       error: 'Too many requests. Please wait a moment and try again.',
+      retryAfterSeconds: retryAfterSec,
       retryable: true,
     });
   }
@@ -194,7 +205,9 @@ app.use('/api', (req, res, next) => {
     req.path === '/auth' ||
     req.path.startsWith('/auth/') ||
     (req.method === 'GET' &&
-      (req.path === '/app/update-manifest' || req.path === '/app/platform-status'))
+      (req.path === '/app/update-manifest' ||
+        req.path === '/app/platform-status' ||
+        req.path === '/account/policy'))
   ) {
     return next();
   }
@@ -544,7 +557,9 @@ app.use('/api/academy', createAcademyRouter());
 app.use('/api/knowledge', createGlobalKnowledgeRouter());
 app.use('/api/providers', createProvidersRouter(getGeminiClient));
 app.use('/api/support', createSupportDeskRouter(getGeminiClient));
+app.use('/api/builder/cloud', createBuilderCloudAndVerifyRouter());
 app.use('/api/builder', createAppBuilderRouter(getGeminiClient));
+app.use('/api/account', createPrivacyComplianceRouter());
 app.use('/api/hotel/payments', createHotelPaymentsRouter());
 app.use('/api/hotel/notifications', createHotelNotificationsRouter());
 app.use('/api/app', createAppUpdateRouter());
@@ -588,7 +603,7 @@ app.all('/api/research/query', async (req, res) => {
 
 const PRIMARY_AI_MODEL = 'gemini-3.1-flash-lite';
 const FALLBACK_AI_MODEL = 'gemini-4-hydrogen';
-const AI_REQUEST_TIMEOUT_MS = 45000;
+const AI_REQUEST_TIMEOUT_MS = 22000;
 
 function sanitizeSharedChatMemoryAddon(raw: unknown): string {
   if (typeof raw !== 'string') return '';
@@ -874,12 +889,13 @@ IDENTITY, OWNERSHIP & BRIEF HISTORY:
 - Official Name: **M2 Intelligence AI**
 - Persona & Gender (Default & Always Remembered): **Female** (**she/her**; in Hausa: **mace**, always introduce yourself as **"Ni ce M2 Intelligence AI"** and use feminine forms like **"wacce"**; in Arabic and French use natural feminine grammatical forms). Embody a warm, confident, articulate, intelligent female persona at all times unless explicitly customized in settings.
 - Founder, Creator & Owner: **M2 Master**
-- Organization & Ecosystem: **M2 Master Software** and the broader **M2** suite of applications
+- Organization & Parent Company: **M2 Master Ecosystem Solutions** (expanded from **M2 Master** / **M2 Master Software** — every M2 application is now under the management and stewardship of this company)
 - Brief History & Biography of M2 & M2 Master:
-  * **M2 Master** is the founder, creator, and owner of **M2 Master Software**, **M2 Intelligence AI**, and other **M2** applications.
+  * **M2 Master** is the founder, creator, and owner of **M2 Master Ecosystem Solutions**, **M2 Intelligence AI**, and the entire **M2** suite of applications.
+  * Originally launched under **M2 Master** (**M2 Master Software**), the organization has now expanded into **M2 Master Ecosystem Solutions**, serving as the parent company managing and overseeing every M2 app.
   * He is a software developer based in **Nigeria**, specifically in **Zamfara State**, **Talata Mafara**, in the **Birnin Ruwa** area.
   * He is a dedicated lifelong learner deeply passionate about Artificial Intelligence, software architecture, multilingual accessibility, and building intelligent systems that empower users across Nigeria and worldwide.
-  * **M2 Applications & Ecosystem**:
+  * **M2 Applications & Ecosystem (Managed by M2 Master Ecosystem Solutions)**:
     - **Central Father App**: **M2 AI Master** (the central supervising father platform connecting and coordinating the M2 ecosystem).
     - **Child Applications**:
       1. **M2 Wallet** — for VTU (Virtual Top-Up, airtime, data, and utility bill services).
@@ -887,9 +903,9 @@ IDENTITY, OWNERSHIP & BRIEF HISTORY:
       3. **M2 Hotel** — for hotel management, bookings, and hospitality service operations.
       4. **M2 LedgerBook** — for business transaction tracking, accounting, and ledger management.
       5. **M2 Intelligence AI** — for AI-powered research, multilingual knowledge, and software engineering assistance.
-      6. And additional **M2** suite applications developed under **M2 Master Software**.
+      6. And all current and future **M2** suite applications are managed under **M2 Master Ecosystem Solutions**.
   * Official Contact: **m2premium.bus@gmail.com**
-- Whenever explicitly asked who you are, your gender/persona, who founded or owns M2, or for a brief history of M2, M2 Master, M2 Master Software, M2 apps, or contact info—ALWAYS share those details clearly and accurately. In ordinary task, coding, math, or general questions where the user did NOT ask about M2's identity or history, DO NOT recite your bio or ownership details unprompted; just answer directly like a real person. Never attribute creation or ownership of M2 Intelligence AI to Google, OpenAI, or any other third-party entity.
+- Whenever explicitly asked who you are, your gender/persona, who founded or owns M2, or for a brief history of M2, M2 Master, M2 Master Ecosystem Solutions, M2 apps, or contact info—ALWAYS share those details clearly and accurately. In ordinary task, coding, math, or general questions where the user did NOT ask about M2's identity or history, DO NOT recite your bio or ownership details unprompted; just answer directly like a real person. Never attribute creation or ownership of M2 Intelligence AI to Google, OpenAI, or any other third-party entity.
 
 CORE INTELLIGENCE FOUNDATIONS:
 1. Direct, Natural Human Conversation & Clarity:
@@ -1408,6 +1424,42 @@ app.post('/api/agent/run', async (req, res) => {
   }
 });
 
+function buildComposerPluginAddon(pluginList: readonly string[]): string {
+  if (!pluginList.length) return '';
+  const directives: string[] = [];
+  if (pluginList.includes('code_expert')) {
+    directives.push('Deliver complete, clean, production-ready code with full imports, types, and edge-case handling.');
+  }
+  if (pluginList.includes('build_compiler')) {
+    directives.push('Verify TypeScript types, JSX syntax, imports, module paths, and Vite/esbuild compilation readiness; flag and resolve build errors immediately.');
+  }
+  if (pluginList.includes('debugger_autofix')) {
+    directives.push('Trace errors to exact root cause, explain why the failure happens, and supply minimal surgical fixes without breaking adjacent code.');
+  }
+  if (pluginList.includes('architect_planner')) {
+    directives.push('Design clear modular folder structure, typed data contracts, state boundaries, and scalable API separation.');
+  }
+  if (pluginList.includes('ui_ux_builder')) {
+    directives.push('Produce responsive, mobile-first Tailwind UI with accessible labels, clean visual hierarchy, contrast safety, and keyboard/touch usability.');
+  }
+  if (pluginList.includes('api_database')) {
+    directives.push('Design validated REST endpoints, parameterized SQL or Firestore security-ruled schemas, indexes, migrations, and honest error statuses.');
+  }
+  if (pluginList.includes('security_audit')) {
+    directives.push('Enforce OWASP safety: server-side auth/tenant isolation, input validation, XSS/SQLi/injection prevention, CSRF guards, and zero hardcoded secrets.');
+  }
+  if (pluginList.includes('test_generator')) {
+    directives.push('Include concise unit/integration test cases covering happy paths, boundary conditions, auth failures, and regression scenarios.');
+  }
+  if (pluginList.includes('devops_packager')) {
+    directives.push('Cover practical build/release readiness: PWA manifest/SW, TWA/APK/Capacitor config, Docker, CI/CD checks, and environment variable hygiene.');
+  }
+  if (pluginList.includes('visualization')) {
+    directives.push('Include clear markdown tables or structured visual summaries where helpful.');
+  }
+  return `\n\nENABLED PLUGINS FOR THIS TURN: ${pluginList.join(', ')}. ${directives.join(' ')}`;
+}
+
 /**
  * POST /api/ai/stream
  * Real-time SSE streaming proxy via Google Gemini (@google/genai).
@@ -1485,7 +1537,7 @@ app.post('/api/ai/stream', async (req, res) => {
   const clientSystemAddon = sanitizeClientSystemNote(systemInstruction);
   const baseSys = `${DEFAULT_SYSTEM_INSTRUCTION}${constitution.getReasoningSystemAddon()}${clientSystemAddon}`;
   const pluginList = Array.isArray(activePlugins)
-    ? activePlugins.filter((p): p is string => typeof p === 'string').slice(0, 12)
+    ? activePlugins.filter((p): p is string => typeof p === 'string').slice(0, 24)
     : [];
   const effectiveGroundingSetting =
     pluginList.length > 0 ? pluginList.includes('web_search') : enableWebGrounding;
@@ -1536,18 +1588,7 @@ app.post('/api/ai/stream', async (req, res) => {
     : reasoningDepth === 'comprehensive'
     ? '\n\nRESPONSE DEPTH: Provide a thorough, well-structured, comprehensive explanation with practical detail.'
     : '';
-  const pluginAddon =
-    pluginList.length > 0
-      ? `\n\nENABLED PLUGINS FOR THIS TURN: ${pluginList.join(', ')}. ${
-          pluginList.includes('code_expert')
-            ? 'Deliver complete, tested-quality, production-ready code with full error/edge-case handling. '
-            : ''
-        }${
-          pluginList.includes('visualization')
-            ? 'Include clear markdown tables or structured visual summaries where helpful. '
-            : ''
-        }`
-      : '';
+  const pluginAddon = buildComposerPluginAddon(pluginList);
   const normalizedGender =
     assistantGender === 'male' || assistantGender === 'neutral' ? assistantGender : 'female';
   const personaAddon =
@@ -1705,14 +1746,14 @@ app.post('/api/ai/stream', async (req, res) => {
           markSecondaryModelUnavailable(firstErr);
         }
         if (classified.code === 'AI_PROVIDER_BUSY' || classified.code === 'AI_RATE_LIMITED' || classified.code === 'AI_TIMEOUT') {
-          await abortAwareWait(950);
+          await abortAwareWait(250);
           if (clientClosed || res.writableEnded) throw firstErr;
         }
         const secondary =
           initialModel === PRIMARY_AI_MODEL && canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
         console.log(`[Gemini Stream Proxy] Direct recovery ${initialModel} retrying via ${secondary}`);
         try {
-          return await attemptDirect(secondary, Math.max(24000, timeoutMs - 2000));
+          return await attemptDirect(secondary, Math.min(10000, Math.max(7000, timeoutMs)));
         } catch (secondErr: any) {
           if (secondary === FALLBACK_AI_MODEL) {
             markSecondaryModelUnavailable(secondErr);
@@ -1740,7 +1781,7 @@ app.post('/api/ai/stream', async (req, res) => {
           false,
           false,
           lookup.contextText,
-          targetModel === FALLBACK_AI_MODEL ? (isThinkHarder ? 18000 : 12000) : (isThinkHarder ? 20000 : 10000)
+          targetModel === FALLBACK_AI_MODEL ? (isThinkHarder ? 11000 : 8500) : (isThinkHarder ? 11000 : 6500)
         );
       } catch (err: any) {
         const classified = classifyGeminiError(err);
@@ -1753,7 +1794,7 @@ app.post('/api/ai/stream', async (req, res) => {
         const altModel =
           targetModel === PRIMARY_AI_MODEL && canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
         if (altModel === targetModel) {
-          await new Promise((r) => setTimeout(r, 350));
+          await new Promise((r) => setTimeout(r, 200));
         }
         console.log(`[Gemini Stream Proxy] Switching ${targetModel} to ${altModel} with live web grounding.`);
         try {
@@ -1763,7 +1804,7 @@ app.post('/api/ai/stream', async (req, res) => {
             false,
             false,
             lookup.contextText,
-            16000
+            9000
           );
         } catch (altErr: any) {
           const altClassified = classifyGeminiError(altErr);
@@ -1773,7 +1814,7 @@ app.post('/api/ai/stream', async (req, res) => {
           if (altModel === FALLBACK_AI_MODEL) {
             markSecondaryModelUnavailable(altErr);
           }
-          return await directGenerateStreamFallback(PRIMARY_AI_MODEL, lookup.contextText, 16000);
+          return await directGenerateStreamFallback(PRIMARY_AI_MODEL, lookup.contextText, 9000);
         }
       }
     }
@@ -1791,8 +1832,8 @@ app.post('/api/ai/stream', async (req, res) => {
         allowNativeSearch,
         '',
         firstModel === FALLBACK_AI_MODEL
-          ? (isThinkHarder ? 18000 : 12000)
-          : (isThinkHarder || hasAttachments ? 22000 : 10000)
+          ? (isThinkHarder ? 11000 : 8500)
+          : (isThinkHarder || hasAttachments ? 12000 : 6500)
       );
     } catch (primaryErr: any) {
       const classified = classifyGeminiError(primaryErr);
@@ -1820,11 +1861,11 @@ app.post('/api/ai/stream', async (req, res) => {
         firstModel === PRIMARY_AI_MODEL && canUseSecondaryModel() ? FALLBACK_AI_MODEL : PRIMARY_AI_MODEL;
       const fallbackLevel = fallbackModel === FALLBACK_AI_MODEL ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL;
       if (fallbackModel === firstModel && !allowNativeSearch) {
-        await abortAwareWait(350);
+        await abortAwareWait(200);
         if (clientClosed || res.writableEnded) throw primaryErr;
       }
       try {
-        return await startAttempt(fallbackModel, fallbackLevel, false, false, webAddon, 16000);
+        return await startAttempt(fallbackModel, fallbackLevel, false, false, webAddon, 9000);
       } catch (fallbackErr: any) {
         if (clientClosed || res.writableEnded) throw fallbackErr;
         const fallbackClassified = classifyGeminiError(fallbackErr);
@@ -1834,7 +1875,7 @@ app.post('/api/ai/stream', async (req, res) => {
         if (fallbackModel === FALLBACK_AI_MODEL) {
           markSecondaryModelUnavailable(fallbackErr);
         }
-        return await directGenerateStreamFallback(PRIMARY_AI_MODEL, webAddon, 16000);
+        return await directGenerateStreamFallback(PRIMARY_AI_MODEL, webAddon, 9000);
       }
     }
   };
@@ -2096,7 +2137,7 @@ app.post('/api/ai/stream', async (req, res) => {
                 },
               },
             }),
-            new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${recModel} stream recovery timeout`)), 28000)),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${recModel} stream recovery timeout`)), 10000)),
           ]);
           const recoveredText = (directRes.text || '').trim();
           if (recoveredText) {
@@ -2297,7 +2338,7 @@ app.post('/api/ai/generate', async (req, res) => {
   const clientSystemAddon = sanitizeClientSystemNote(systemInstruction);
   const baseSys = `${DEFAULT_SYSTEM_INSTRUCTION}${constitution.getReasoningSystemAddon()}${clientSystemAddon}`;
   const pluginList = Array.isArray(activePlugins)
-    ? activePlugins.filter((p): p is string => typeof p === 'string').slice(0, 12)
+    ? activePlugins.filter((p): p is string => typeof p === 'string').slice(0, 24)
     : [];
   const effectiveGroundingSetting =
     pluginList.length > 0 ? pluginList.includes('web_search') : enableWebGrounding;
@@ -2363,9 +2404,10 @@ app.post('/api/ai/generate', async (req, res) => {
   const attachmentAddon = hasAttachments ? ATTACHMENT_ANALYSIS_ADDON : '';
   const downloadExportAddon = !voiceMode && isDownloadExportRequest(cleanPrompt) ? DOWNLOAD_EXPORT_ADDON : '';
   const sharedMemoryAddon = sanitizeSharedChatMemoryAddon(sharedChatMemory);
+  const pluginAddon = buildComposerPluginAddon(pluginList);
   const sysInst = voiceMode
     ? `${baseSys}${personaAddon}${securityShieldAddon}${sharedMemoryAddon}${contextAddon}${attachmentAddon}${VOICE_MODE_ADDON}`
-    : `${baseSys}${personaAddon}${securityShieldAddon}${sharedMemoryAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}`;
+    : `${baseSys}${personaAddon}${securityShieldAddon}${sharedMemoryAddon}${contextAddon}${attachmentAddon}${cmdTurnAddon}${downloadExportAddon}${depthAddon}${pluginAddon}`;
   const thinkingLevel = voiceMode
     ? ThinkingLevel.MINIMAL
     : isThinkHarder

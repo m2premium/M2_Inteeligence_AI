@@ -43,6 +43,7 @@ import { MasterAuthClient, type SettingsAuthState } from '../core/security/Maste
 import type { ActiveTab } from './Header.js';
 import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
 import { useHistoryOverlay } from '../core/navigation/useBackNavigation.js';
+import { useUiLocale } from '../core/i18n/UiLocale.js';
 
 interface NavigationDrawerProps {
   isOpen: boolean;
@@ -68,6 +69,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
   onTabChange,
 }) => {
   const convStore = ConversationStore.getInstance();
+  const { t } = useUiLocale();
 
   const [conversations, setConversations] = useState<SavedConversation[]>(
     convStore.getAllConversations()
@@ -382,7 +384,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
             >
               <span className="flex items-center gap-1.5">
                 <Archive className="w-3.5 h-3.5" />
-                Archived ({archivedList.length})
+                {t.archived} ({archivedList.length})
               </span>
               <ChevronRight
                 className={`w-3.5 h-3.5 transition-transform ${showArchived ? 'rotate-90' : ''}`}
@@ -438,7 +440,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               title="Start a new chat"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span>New Chat</span>
+              <span>{t.newChat}</span>
             </button>
 
             <button
@@ -449,7 +451,7 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
               aria-label="Open Settings"
             >
               <Settings className="w-3.5 h-3.5 text-stone-700 dark:text-stone-300 shrink-0" />
-              <span>Settings</span>
+              <span>{t.settings}</span>
               {!settingsAuth.authorized && (
                 <Lock className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400 shrink-0" />
               )}

@@ -29,12 +29,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
         ? 'settings-pwa-install-btn'
         : 'header-pwa-install-btn';
 
-  // Exact visual label states from M2-UNIVERSAL-INSTALL-023
+  // Prioritize Update first whenever a newer unacknowledged version is ready, then fall back to Installed / Install App
   const labelText = hook.isUpdating
     ? 'Updating...'
-    : hook.isInstalled && !hook.visibleUpdate
-      ? 'Installed'
-      : 'Install App';
+    : hook.visibleUpdate
+      ? `Update v${hook.latestVersion}`
+      : hook.isInstalled
+        ? 'Installed'
+        : 'Install App';
 
   const baseClassName =
     variant === 'nav'
@@ -94,14 +96,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
         onClick={() => setIsModalOpen(true)}
         title={
           hook.visibleUpdate
-            ? `Update Available (v${hook.latestVersion})`
+            ? `Update Available (v${hook.latestVersion}) — tap to update first or install`
             : hook.isInstalled
               ? 'Installed — tap to check updates or download for another device'
               : 'Install App for Android, iPhone/iPad, or Computer'
         }
         aria-label={
           hook.visibleUpdate
-            ? `Install App - Update Available v${hook.latestVersion}`
+            ? `Update Available v${hook.latestVersion} — open update and install menu`
             : labelText
         }
         className={baseClassName}
@@ -109,7 +111,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
         {hook.isUpdating ? (
           <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
         ) : hook.visibleUpdate ? (
-          <ArrowUpCircle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-300" />
+          <ArrowUpCircle
+            className={`w-3.5 h-3.5 shrink-0 ${
+              variant === 'nav' ? 'text-amber-600 dark:text-amber-300' : 'text-white'
+            }`}
+          />
         ) : hook.isInstalled && variant === 'nav' ? (
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
         ) : (
@@ -118,9 +124,19 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
         <span className={variant === 'compact' ? 'hidden md:inline' : ''}>{labelText}</span>
 
         {hook.visibleUpdate && variant !== 'compact' && (
-          <span className="ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-600 text-white text-[9px] font-bold uppercase tracking-wide shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            Update Available
+          <span
+            className={`ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wide shrink-0 ${
+              variant === 'nav'
+                ? 'bg-amber-600 text-white'
+                : 'bg-white text-amber-700'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full animate-pulse ${
+                variant === 'nav' ? 'bg-white' : 'bg-amber-600'
+              }`}
+            />
+            {hook.isInstalled ? 'Update' : 'Update / Install'}
           </span>
         )}
         {hook.visibleUpdate && variant === 'compact' && (

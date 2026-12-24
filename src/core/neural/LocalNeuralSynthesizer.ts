@@ -258,10 +258,10 @@ export class LocalNeuralSynthesizer {
 
     if (!looksLikeCmdDraft) {
       const isBriefHistoryOrBioQuery =
-        /\b(brief\s+history|history\s+of|biography|backstory|story\s+of|tarihi|tarihin|labarin|contact|email|where\s+(?:does|is)\s+m2|birnin\s+ruwa|talata\s+mafara|zamfara|m2\s+master\s+software)\b/i.test(
+        /\b(brief\s+history|history\s+of|biography|backstory|story\s+of|tarihi|tarihin|labarin|contact|email|where\s+(?:does|is)\s+m2|birnin\s+ruwa|talata\s+mafara|zamfara|m2\s+master\s+software|ecosystem\s+solutions|m2\s+master\s+ecosystem(?:\s+solutions)?)\b/i.test(
           lower
         ) &&
-        /\b(m2|m2\s+master|m2\s+intelligence|m2\s+software|m2\s+apps|founder|creator|owner)\b/i.test(lower);
+        /\b(m2|m2\s+master|m2\s+intelligence|m2\s+software|m2\s+apps|ecosystem|founder|creator|owner)\b/i.test(lower);
 
       if (isBriefHistoryOrBioQuery) {
         return UniversalKnowledgeBase.query('brief history of m2', lang)!;
@@ -527,7 +527,8 @@ export class LocalNeuralSynthesizer {
         lastContext.includes('brief history') ||
         lastContext.includes('talata mafara') ||
         lastContext.includes('birnin ruwa') ||
-        lastContext.includes('m2 master software')
+        lastContext.includes('m2 master software') ||
+        lastContext.includes('m2 master ecosystem')
       ) {
         return UniversalKnowledgeBase.query('brief history of m2', 'ha')!;
       }

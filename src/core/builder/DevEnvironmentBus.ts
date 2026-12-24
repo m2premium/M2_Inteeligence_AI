@@ -181,19 +181,21 @@ class DevEnvironmentBusImpl {
     if (lang === 'cmd' || lang === 'm2cmd' || lang === 'command' || /\bM2-CMD-/i.test(body)) {
       return 'cmd';
     }
-    if (
-      lang === 'json' ||
-      ((body.startsWith('{') || body.startsWith('[')) &&
-        (() => {
-          try {
-            JSON.parse(body);
-            return true;
-          } catch {
-            return false;
-          }
-        })())
-    ) {
+    const isValidJsonBody = (() => {
+      if (!(body.startsWith('{') || body.startsWith('['))) return false;
+      try {
+        JSON.parse(body);
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    if (isValidJsonBody) {
       return 'json';
+    }
+    if (lang === 'json' && body.length > 0) {
+      // Labeled json but not valid JSON (often prose/CMD instructions wrapped in a ```json fence)
+      return 'cmd';
     }
     if (lang && lang !== 'text' && lang !== 'markdown') {
       return 'code';

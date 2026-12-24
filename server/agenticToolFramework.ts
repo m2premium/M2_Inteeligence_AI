@@ -26,7 +26,7 @@ import {
 
 export type CallerRole = 'USER' | 'OPERATOR' | 'MASTER' | 'ADMIN' | 'GUEST';
 
-export const MAX_AGENT_STEPS = 6;
+export const MAX_AGENT_STEPS = 4;
 export const MAX_TOOL_OUTPUT_CHARS = 12000;
 export const DEFAULT_TOOL_TIMEOUT_MS = 15000;
 export const DEFAULT_AGENT_MODEL = 'gemini-4-hydrogen';
@@ -1782,7 +1782,13 @@ export function shouldRunAgenticToolLoop(params: {
   if (params.voiceMode) return false;
   if (params.enableAgenticTools === false) return false;
   const plugins = Array.isArray(params.activePlugins) ? params.activePlugins : [];
-  if (plugins.length > 0 && !plugins.includes('agentic_tools') && !plugins.includes('reasoning_engine')) {
+  if (
+    plugins.length > 0 &&
+    !plugins.includes('agentic_tools') &&
+    !plugins.includes('reasoning_engine') &&
+    !plugins.includes('build_compiler') &&
+    !plugins.includes('debugger_autofix')
+  ) {
     return false;
   }
 
@@ -1806,7 +1812,7 @@ export function shouldRunAgenticToolLoop(params: {
       trimmed
     );
   const needsCodeValidation =
-    /\b(lint|syntax\s+check|parse\s+json|validate\s+(?:code|json|typescript|javascript))\b/i.test(
+    /\b(lint|syntax\s+check|parse\s+json|typecheck|type\s+check|compile\s+check|verify\s+build|validate\s+(?:code|json|typescript|javascript|ts|tsx|js|jsx|html))\b/i.test(
       trimmed
     );
   const needsClockOnly =
@@ -1887,7 +1893,7 @@ export async function runAgenticToolLoop(
     modelId,
   });
   const isDeepReasoning = reasoningProfileBase.mode === 'deep_reasoning';
-  const stepTimeoutMs = isDeepReasoning ? 28000 : 12000;
+  const stepTimeoutMs = isDeepReasoning ? 14000 : 8000;
 
   // Constitution input screening
   const constitution = HumanityConstitutionEngine.getInstance();

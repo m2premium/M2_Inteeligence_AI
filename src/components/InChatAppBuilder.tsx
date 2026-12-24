@@ -945,7 +945,30 @@ export const InChatAppBuilder: React.FC<InChatAppBuilderProps> = ({
           masterConfirmed: true,
         }),
       });
-      const data = await res.json();
+      const rawResText = await res.text();
+      let data: { success?: boolean; project?: AppBuilderProject; error?: string } | null = null;
+      try {
+        data = rawResText ? JSON.parse(rawResText) : null;
+      } catch {
+        data = null;
+      }
+      if (!data) {
+        const errMsg =
+          res.status === 401 || res.status === 403
+            ? 'Session expired or unauthorized. Please sign in again and retry.'
+            : res.status >= 500
+              ? `Server timed out or was busy (HTTP ${res.status}). Please retry your CMD.`
+              : `Server returned an unexpected non-JSON response (HTTP ${res.status}).`;
+        EditorWorkspaceStore.recordCmdExecutionStatus(activeProject, {
+          command: payload,
+          title: activeCmdTitle,
+          status: 'failed',
+          linkedTaskId: activeTask?.taskId,
+          error: errMsg,
+        });
+        setErrorBanner(errMsg);
+        return;
+      }
       if (!res.ok || !data.success || !data.project) {
         const errMsg = data.error || 'Execution failed.';
         EditorWorkspaceStore.recordCmdExecutionStatus(activeProject, {

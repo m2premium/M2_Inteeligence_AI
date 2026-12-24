@@ -217,9 +217,9 @@ export class GeminiModelAdapter implements IModelAdapter {
           throw err;
         }
 
-        const baseDelay = code === 'AI_RATE_LIMITED' ? 1400 : 700;
-        const jitter = Math.floor(Math.random() * 250);
-        const backoffMs = Math.min(4500, baseDelay * Math.pow(2, attempt) + jitter);
+        const baseDelay = code === 'AI_RATE_LIMITED' ? 800 : 400;
+        const jitter = Math.floor(Math.random() * 150);
+        const backoffMs = Math.min(2000, baseDelay * Math.pow(2, attempt) + jitter);
         await this.waitAbortAware(backoffMs, request.abortSignal);
       }
     }
@@ -330,7 +330,10 @@ export class GeminiModelAdapter implements IModelAdapter {
         request.enableAgenticTools !== undefined
           ? request.enableAgenticTools
           : activePlugins
-          ? activePlugins.includes('agentic_tools') || activePlugins.includes('reasoning_engine')
+          ? activePlugins.includes('agentic_tools') ||
+            activePlugins.includes('reasoning_engine') ||
+            activePlugins.includes('build_compiler') ||
+            activePlugins.includes('debugger_autofix')
           : true;
       const effectiveThinkHarder =
         Boolean(request.thinkHarder) || Boolean(activePlugins?.includes('reasoning_engine'));

@@ -241,13 +241,20 @@ html:is(.theme-solar-amber, .theme-electric-cobalt, .theme-neon-violet) .m2-skin
 
 /* Cards, Modals, Panels, Popovers, Tables & Inputs */
 html:is(.theme-solar-amber, .theme-electric-cobalt, .theme-neon-violet) .m2-skin-modal,
-html:is(.theme-solar-amber, .theme-electric-cobalt, .theme-neon-violet) .m2-attach-popover,
 html:is(.theme-solar-amber, .theme-electric-cobalt, .theme-neon-violet) .m2-cmd-card,
 html:is(.theme-solar-amber, .theme-electric-cobalt, .theme-neon-violet) .m2-download-card {
   background: var(--m2-skin-surface) !important;
   border: 1.5px solid var(--m2-skin-border) !important;
   color: var(--m2-skin-fg) !important;
   box-shadow: var(--m2-skin-glow), 0 22px 54px rgba(0, 0, 0, 0.7) !important;
+}
+
+html:is(.theme-solar-amber, .theme-electric-cobalt, .theme-neon-violet) .m2-attach-popover {
+  background: var(--m2-skin-panel, #051029) !important;
+  border: 1.5px solid var(--m2-skin-border) !important;
+  color: var(--m2-skin-fg) !important;
+  backdrop-filter: blur(20px);
+  box-shadow: var(--m2-skin-glow), 0 22px 54px rgba(0, 0, 0, 0.78) !important;
 }
 
 html:is(.theme-solar-amber, .theme-electric-cobalt, .theme-neon-violet) .m2-skin-modal-bar {

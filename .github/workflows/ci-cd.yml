@@ -60,7 +60,7 @@ jobs:
         run: node scripts/smoke-test.mjs
 
       - name: Security dependency audit (high/critical)
-        run: npm audit --audit-level=high || true
+        run: npm audit --audit-level=high
 
   build:
     name: Build Production Bundle

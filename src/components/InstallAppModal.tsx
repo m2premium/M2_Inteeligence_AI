@@ -311,13 +311,17 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm font-extrabold tracking-tight">INSTALL YOUR APP</h3>
+                <h3 className="text-sm font-extrabold tracking-tight">
+                  {visibleUpdate ? 'UPDATE & INSTALL APP' : 'INSTALL YOUR APP'}
+                </h3>
                 <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${stateBadge.className}`}>
                   {stateBadge.label}
                 </span>
               </div>
               <p className="text-[11px] text-stone-600 dark:text-stone-400 truncate">
-                Choose your device platform to install or download this application.
+                {visibleUpdate
+                  ? 'Apply the latest update above first, or choose a platform below to install.'
+                  : 'Choose your device platform to install or download this application.'}
               </p>
             </div>
           </div>

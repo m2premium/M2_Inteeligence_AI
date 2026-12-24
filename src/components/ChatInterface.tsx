@@ -42,6 +42,16 @@ import {
   Clock,
   Play,
   Pencil,
+  TerminalSquare,
+  Bug,
+  Layers,
+  LayoutTemplate,
+  Database,
+  ShieldCheck,
+  FlaskConical,
+  Rocket,
+  Menu,
+  RefreshCw,
 } from 'lucide-react';
 import { M2BrandEmblem } from './M2BrandEmblem.js';
 import { InChatAppBuilder } from './InChatAppBuilder.js';
@@ -105,49 +115,125 @@ interface M2PluginOption {
   id: string;
   label: string;
   description: string;
+  category: 'core' | 'dev';
   icon: React.ComponentType<{ className?: string }>;
 }
+
+const ACTIVE_PLUGINS_STORAGE_KEY = 'm2_active_plugins_v1';
 
 const M2_COMPOSER_PLUGINS: readonly M2PluginOption[] = [
   {
     id: 'web_search',
     label: 'Web Search',
     description: 'Live web & multilingual grounding',
+    category: 'core',
     icon: Globe,
   },
   {
     id: 'code_expert',
     label: 'Code Expert',
     description: 'Multi-language coding & debugging',
+    category: 'core',
     icon: Code2,
   },
   {
     id: 'knowledge_base',
     label: 'Knowledge Base',
     description: 'Hybrid encyclopedia & memory recall',
+    category: 'core',
     icon: BookOpen,
   },
   {
     id: 'agentic_tools',
     label: 'Agentic Tools',
     description: 'Autonomous math, code check, URL & memory tools',
+    category: 'core',
     icon: Cpu,
   },
   {
     id: 'reasoning_engine',
     label: 'Reasoning Engine',
     description: 'Deep multi-pass planning & self-critique',
+    category: 'core',
     icon: Brain,
   },
   {
     id: 'visualization',
     label: 'Charts & Visuals',
     description: 'Structured tables & chart generation',
+    category: 'core',
     icon: BarChart3,
+  },
+  // Development Environment, Code Creation & Compile Plugins
+  {
+    id: 'build_compiler',
+    label: 'Build & Compiler',
+    description: 'TypeScript/esbuild checks, build errors & bundle fixes',
+    category: 'dev',
+    icon: TerminalSquare,
+  },
+  {
+    id: 'debugger_autofix',
+    label: 'Debugger & Auto-Fix',
+    description: 'Root-cause stack trace analysis & surgical patches',
+    category: 'dev',
+    icon: Bug,
+  },
+  {
+    id: 'architect_planner',
+    label: 'App Architect',
+    description: 'Folder structure, API contracts & state architecture',
+    category: 'dev',
+    icon: Layers,
+  },
+  {
+    id: 'ui_ux_builder',
+    label: 'UI/UX Builder',
+    description: 'Mobile-first Tailwind layouts & accessibility',
+    category: 'dev',
+    icon: LayoutTemplate,
+  },
+  {
+    id: 'api_database',
+    label: 'API & Database',
+    description: 'REST routes, SQL/Firestore schemas & validation',
+    category: 'dev',
+    icon: Database,
+  },
+  {
+    id: 'security_audit',
+    label: 'Security Auditor',
+    description: 'Auth checks, XSS/SQLi guards & secret leak audits',
+    category: 'dev',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'test_generator',
+    label: 'Test Generator',
+    description: 'Unit/integration tests, edge cases & CI checks',
+    category: 'dev',
+    icon: FlaskConical,
+  },
+  {
+    id: 'devops_packager',
+    label: 'DevOps & Packager',
+    description: 'PWA, APK/TWA, Docker, CI/CD & release setup',
+    category: 'dev',
+    icon: Rocket,
   },
 ];
 
-const DEFAULT_ACTIVE_PLUGINS = ['web_search', 'code_expert', 'knowledge_base', 'agentic_tools'];
+const DEV_PLUGIN_IDS = M2_COMPOSER_PLUGINS.filter((p) => p.category === 'dev').map((p) => p.id);
+const VALID_PLUGIN_IDS = new Set(M2_COMPOSER_PLUGINS.map((p) => p.id));
+
+const DEFAULT_ACTIVE_PLUGINS = [
+  'web_search',
+  'code_expert',
+  'knowledge_base',
+  'agentic_tools',
+  'build_compiler',
+  'debugger_autofix',
+];
 
 export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   chatEngine,
@@ -234,7 +320,18 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const [isAttachMenuOpen, setIsAttachMenuOpen] = useState(false);
   const [attachMenuView, setAttachMenuView] = useState<'main' | 'plugins'>('main');
   const [thinkHarder, setThinkHarder] = useState(false);
-  const [activePlugins, setActivePlugins] = useState<string[]>(DEFAULT_ACTIVE_PLUGINS);
+  const [activePlugins, setActivePlugins] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(ACTIVE_PLUGINS_STORAGE_KEY);
+      if (!raw) return DEFAULT_ACTIVE_PLUGINS;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return DEFAULT_ACTIVE_PLUGINS;
+      const cleaned = parsed.filter((id): id is string => typeof id === 'string' && VALID_PLUGIN_IDS.has(id));
+      return cleaned.length > 0 ? cleaned : DEFAULT_ACTIVE_PLUGINS;
+    } catch {
+      return DEFAULT_ACTIVE_PLUGINS;
+    }
+  });
 
   // Voice dictation & natural speech playback
   const [isRecording, setIsRecording] = useState(false);
@@ -272,6 +369,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const [isComposerCompact, setIsComposerCompact] = useState(true);
+  const [isRefreshingApp, setIsRefreshingApp] = useState(false);
   const effectiveComposerCompact =
     isComposerCompact &&
     input.trim().length === 0 &&
@@ -291,6 +389,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   }, [onComposerCompactChange]);
 
   const attachMenuRef = useRef<HTMLDivElement>(null);
+  const attachMenuScrollRef = useRef<HTMLDivElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -344,6 +443,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       document.removeEventListener('touchstart', handlePointerDown);
     };
   }, [isAttachMenuOpen]);
+
+  // Reset popover internal scroll only when switching menu views or reopening (never on plugin toggle)
+  useEffect(() => {
+    if (isAttachMenuOpen && attachMenuScrollRef.current) {
+      attachMenuScrollRef.current.scrollTop = 0;
+    }
+  }, [isAttachMenuOpen, attachMenuView]);
 
   useHistoryOverlay({
     id: 'popover:chat_attach_menu',
@@ -795,10 +901,33 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     textareaRef.current?.focus();
   };
 
+  const persistActivePlugins = (next: string[]) => {
+    try {
+      window.localStorage.setItem(ACTIVE_PLUGINS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
   const handleTogglePlugin = (pluginId: string) => {
-    setActivePlugins((prev) =>
-      prev.includes(pluginId) ? prev.filter((id) => id !== pluginId) : [...prev, pluginId]
-    );
+    setActivePlugins((prev) => {
+      const next = prev.includes(pluginId)
+        ? prev.filter((id) => id !== pluginId)
+        : [...prev, pluginId];
+      persistActivePlugins(next);
+      return next;
+    });
+  };
+
+  const handleToggleAllDevPlugins = () => {
+    setActivePlugins((prev) => {
+      const allDevEnabled = DEV_PLUGIN_IDS.every((id) => prev.includes(id));
+      const next = allDevEnabled
+        ? prev.filter((id) => !DEV_PLUGIN_IDS.includes(id))
+        : Array.from(new Set([...prev, ...DEV_PLUGIN_IDS]));
+      persistActivePlugins(next);
+      return next;
+    });
   };
 
   const handleRemoveStaged = (id: string) => {
@@ -1084,7 +1213,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
     try {
       const agenticEnabled =
-        activePlugins.includes('agentic_tools') || activePlugins.includes('reasoning_engine');
+        activePlugins.includes('agentic_tools') ||
+        activePlugins.includes('reasoning_engine') ||
+        activePlugins.includes('build_compiler') ||
+        activePlugins.includes('debugger_autofix');
       const deepReasoningEnabled = thinkHarder || activePlugins.includes('reasoning_engine');
       await chatEngine.postUserMessage(
         textToSend,
@@ -1283,7 +1415,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           {
             thinkHarder: thinkHarder || activePlugins.includes('reasoning_engine'),
             enableAgenticTools:
-              activePlugins.includes('agentic_tools') || activePlugins.includes('reasoning_engine'),
+              activePlugins.includes('agentic_tools') ||
+              activePlugins.includes('reasoning_engine') ||
+              activePlugins.includes('build_compiler') ||
+              activePlugins.includes('debugger_autofix'),
             activePlugins,
           }
         );
@@ -1329,7 +1464,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           {
             thinkHarder: thinkHarder || activePlugins.includes('reasoning_engine'),
             enableAgenticTools:
-              activePlugins.includes('agentic_tools') || activePlugins.includes('reasoning_engine'),
+              activePlugins.includes('agentic_tools') ||
+              activePlugins.includes('reasoning_engine') ||
+              activePlugins.includes('build_compiler') ||
+              activePlugins.includes('debugger_autofix'),
             activePlugins,
           }
         );
@@ -2209,7 +2347,20 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </div>
           )}
 
-          <div className={`relative ${showCompactComposer ? 'flex justify-center' : ''}`}>
+          <div className={`relative ${showCompactComposer ? 'flex items-center justify-center gap-2 sm:gap-2.5' : ''}`}>
+            {showCompactComposer && onOpenNav && (
+              <button
+                type="button"
+                id="btn-compact-open-nav"
+                onClick={onOpenNav}
+                aria-label="Open navigation bar"
+                title="Open navigation bar"
+                className="m2-skin-card relative z-10 w-10 h-10 rounded-full border border-[#bfd0e6] dark:border-[#2a384d] bg-[#e8edf5]/95 dark:bg-[#1b2434] hover:bg-[#dce5f2] dark:hover:bg-[#253147] text-stone-800 dark:text-stone-100 shadow-sm inline-flex items-center justify-center shrink-0 cursor-pointer transition active:scale-95"
+              >
+                <Menu className="w-4 h-4 shrink-0" />
+              </button>
+            )}
+
             <div
               aria-hidden="true"
               className={`m2-composer-color-shadow ${
@@ -2222,7 +2373,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               data-composer-mode={showCompactComposer ? 'compact' : 'expanded'}
               className={`m2-composer-surface relative z-10 border border-[#bfd0e6] dark:border-[#2a384d] bg-[linear-gradient(120deg,#dfe4ec_0%,#d0def2_38%,#dde3ec_68%,#d4e1f4_100%)] dark:bg-[linear-gradient(120deg,#181c23_0%,#172336_38%,#191d25_68%,#182438_100%)] focus-within:border-[#7ca2d6] dark:focus-within:border-[#4b6b94] transition-all duration-200 ${
                 showCompactComposer
-                  ? 'w-fit min-w-[260px] max-w-[92vw] sm:max-w-[360px] rounded-full px-2 py-1.5 shadow-sm'
+                  ? 'flex-1 min-w-0 max-w-[300px] sm:max-w-[360px] rounded-full px-2 py-1.5 shadow-sm'
                   : 'w-full rounded-2xl sm:rounded-3xl px-3 py-2'
               } ${isSearchingAtmosphere ? 'm2-composer-searching' : ''}`}
             >
@@ -2379,15 +2530,18 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   </button>
                 )}
 
-                {/* ChatGPT-Style Floating Vertical Popover Menu */}
+                {/* ChatGPT-Style Floating Vertical Popover Menu (scrollable, viewport-capped, solid surface) */}
                 {isAttachMenuOpen && (
                   <div
                     role="menu"
                     aria-label="Attachment and capability options"
-                    className="m2-attach-popover absolute bottom-full left-0 mb-3 w-64 rounded-2xl border border-stone-300 dark:border-stone-700/80 bg-stone-200/95 dark:bg-[#1b1b1b] backdrop-blur-md shadow-2xl p-1.5 z-40 text-stone-900 dark:text-stone-100"
+                    className="m2-attach-popover absolute bottom-full left-0 mb-3 w-[min(16.5rem,calc(100vw-2rem))] max-h-[min(56dvh,calc(100dvh-200px),410px)] flex flex-col overflow-hidden rounded-2xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-[#161b24] shadow-2xl p-1.5 z-50 text-stone-900 dark:text-stone-100"
                   >
                     {attachMenuView === 'main' ? (
-                      <div className="space-y-0.5">
+                      <div
+                        ref={attachMenuScrollRef}
+                        className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y m2-scroll-clean space-y-0.5 pr-0.5"
+                      >
                         <button
                           type="button"
                           role="menuitem"
@@ -2395,10 +2549,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                             setIsAttachMenuOpen(false);
                             cameraInputRef.current?.click();
                           }}
-                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-200/80 dark:hover:bg-[#242c3b] transition cursor-pointer text-left"
                         >
-                          <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
-                            <Camera className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                          <span className="w-8 h-8 rounded-full bg-stone-200 dark:bg-[#252e3f] flex items-center justify-center shrink-0">
+                            <Camera className="w-4 h-4 text-stone-800 dark:text-stone-100" />
                           </span>
                           <span className="text-[14px] font-medium">Camera</span>
                         </button>
@@ -2410,10 +2564,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                             setIsAttachMenuOpen(false);
                             photoInputRef.current?.click();
                           }}
-                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-200/80 dark:hover:bg-[#242c3b] transition cursor-pointer text-left"
                         >
-                          <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
-                            <ImageIcon className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                          <span className="w-8 h-8 rounded-full bg-stone-200 dark:bg-[#252e3f] flex items-center justify-center shrink-0">
+                            <ImageIcon className="w-4 h-4 text-stone-800 dark:text-stone-100" />
                           </span>
                           <span className="text-[14px] font-medium">Photos</span>
                         </button>
@@ -2425,10 +2579,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                             setIsAttachMenuOpen(false);
                             fileInputRef.current?.click();
                           }}
-                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-200/80 dark:hover:bg-[#242c3b] transition cursor-pointer text-left"
                         >
-                          <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
-                            <Paperclip className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                          <span className="w-8 h-8 rounded-full bg-stone-200 dark:bg-[#252e3f] flex items-center justify-center shrink-0">
+                            <Paperclip className="w-4 h-4 text-stone-800 dark:text-stone-100" />
                           </span>
                           <div className="min-w-0 flex-1">
                             <span className="text-[14px] font-medium block">Files</span>
@@ -2442,16 +2596,16 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                           type="button"
                           role="menuitem"
                           onClick={() => setAttachMenuView('plugins')}
-                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-200/80 dark:hover:bg-[#242c3b] transition cursor-pointer text-left"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
-                              <AtSign className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                            <span className="w-8 h-8 rounded-full bg-stone-200 dark:bg-[#252e3f] flex items-center justify-center shrink-0">
+                              <AtSign className="w-4 h-4 text-stone-800 dark:text-stone-100" />
                             </span>
                             <span className="text-[14px] font-medium">Plugins</span>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-stone-300 dark:bg-[#2d2d2d] text-stone-700 dark:text-stone-300">
+                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-stone-200 dark:bg-[#2b3548] text-stone-700 dark:text-stone-200">
                               {activePlugins.length}
                             </span>
                             <ChevronRight className="w-4 h-4 text-stone-500 dark:text-stone-400" />
@@ -2467,17 +2621,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                           }}
                           className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl transition cursor-pointer text-left ${
                             thinkHarder
-                              ? 'bg-stone-300/90 dark:bg-[#2a2a2a]'
-                              : 'hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a]'
+                              ? 'bg-stone-200/90 dark:bg-[#242c3b]'
+                              : 'hover:bg-stone-200/80 dark:hover:bg-[#242c3b]'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
+                            <span className="w-8 h-8 rounded-full bg-stone-200 dark:bg-[#252e3f] flex items-center justify-center shrink-0">
                               <Gauge
                                 className={`w-4 h-4 ${
                                   thinkHarder
                                     ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-stone-800 dark:text-stone-200'
+                                    : 'text-stone-800 dark:text-stone-100'
                                 }`}
                               />
                             </span>
@@ -2498,10 +2652,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                             setIsAttachMenuOpen(false);
                             openNotesWorkspace(input.trim() ? input : undefined);
                           }}
-                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-200/80 dark:hover:bg-[#242c3b] transition cursor-pointer text-left"
                         >
-                          <span className="w-8 h-8 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
-                            <StickyNote className="w-4 h-4 text-stone-800 dark:text-stone-200" />
+                          <span className="w-8 h-8 rounded-full bg-stone-200 dark:bg-[#252e3f] flex items-center justify-center shrink-0">
+                            <StickyNote className="w-4 h-4 text-stone-800 dark:text-stone-100" />
                           </span>
                           <div className="min-w-0 flex-1">
                             <span className="text-[14px] font-medium block">Notes &amp; Search</span>
@@ -2514,107 +2668,152 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                         <button
                           type="button"
                           role="menuitem"
-                          id="btn-menu-app-builder"
-                          onClick={handleOpenDevEnvironment}
-                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
-                        >
-                          <span className="w-8 h-8 rounded-full bg-stone-900 dark:bg-stone-100 flex items-center justify-center shrink-0">
-                            <Hammer className="w-4 h-4 text-white dark:text-stone-900" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <span className="text-[14px] font-medium block">Development Environment</span>
-                            <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
-                              CMD, JSON, Code Execution &amp; Preview
-                            </span>
-                          </div>
-                        </button>
-
-                        {messages.length > 0 && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            id="btn-menu-push-chat-dev-env"
-                            onClick={() => {
+                          id="btn-menu-push-chat-dev-env"
+                          onClick={() => {
+                            if (messages.length > 0) {
                               pushToDevelopmentEnvironment({
                                 title: activeConv.title,
                                 content: '',
                                 language: 'markdown',
                               });
-                            }}
-                            className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
-                          >
-                            <span className="w-8 h-8 rounded-full bg-sky-700 text-white flex items-center justify-center shrink-0">
-                              <Hammer className="w-4 h-4" />
+                            } else {
+                              handleOpenDevEnvironment();
+                            }
+                          }}
+                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-stone-200/80 dark:hover:bg-[#242c3b] transition cursor-pointer text-left"
+                        >
+                          <span className="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0">
+                            <Hammer className="w-4 h-4" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="text-[14px] font-medium block">Push Chat to Dev Env</span>
+                            <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
+                              {messages.length > 0
+                                ? 'Send this conversation to develop & preview'
+                                : 'Open dev workspace & preview'}
                             </span>
-                            <div className="min-w-0 flex-1">
-                              <span className="text-[14px] font-medium block">Push Chat to Dev Env</span>
-                              <span className="text-[11px] text-stone-500 dark:text-stone-400 block truncate">
-                                Send this conversation to develop &amp; preview
-                              </span>
-                            </div>
-                          </button>
-                        )}
+                          </div>
+                        </button>
                       </div>
                     ) : (
-                      <div className="space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => setAttachMenuView('main')}
-                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-stone-300/70 dark:hover:bg-[#2a2a2a] text-xs font-semibold text-stone-700 dark:text-stone-300 cursor-pointer"
-                        >
-                          <ChevronLeft className="w-4 h-4 shrink-0" />
-                          <span>Plugins</span>
-                        </button>
+                      <div className="flex flex-col flex-1 min-h-0">
+                        <div className="shrink-0 flex items-center justify-between gap-2 pb-1.5 border-b border-stone-200 dark:border-stone-800">
+                          <button
+                            type="button"
+                            onClick={() => setAttachMenuView('main')}
+                            className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl hover:bg-stone-200/70 dark:hover:bg-[#242c3b] text-xs font-semibold text-stone-700 dark:text-stone-200 cursor-pointer"
+                          >
+                            <ChevronLeft className="w-4 h-4 shrink-0" />
+                            <span>Plugins</span>
+                          </button>
+                          <span className="px-2 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                            {activePlugins.length} active
+                          </span>
+                        </div>
 
-                        <div className="border-t border-stone-300 dark:border-stone-800 pt-1 space-y-0.5">
-                          {M2_COMPOSER_PLUGINS.map((plugin) => {
-                            const Icon = plugin.icon;
-                            const isEnabled = activePlugins.includes(plugin.id);
+                        <div
+                          ref={attachMenuScrollRef}
+                          className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y m2-scroll-clean py-1 space-y-1.5 pr-0.5"
+                        >
+                          {(['dev', 'core'] as const).map((groupKey) => {
+                            const items = M2_COMPOSER_PLUGINS.filter((p) => p.category === groupKey);
+                            const allDevEnabled =
+                              groupKey === 'dev' &&
+                              DEV_PLUGIN_IDS.every((id) => activePlugins.includes(id));
                             return (
-                              <button
-                                key={plugin.id}
-                                type="button"
-                                onClick={() => handleTogglePlugin(plugin.id)}
-                                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] transition cursor-pointer text-left"
-                              >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <span className="w-7 h-7 rounded-full bg-stone-300/90 dark:bg-[#2a2a2a] flex items-center justify-center shrink-0">
-                                    <Icon className="w-3.5 h-3.5 text-stone-800 dark:text-stone-200" />
+                              <div key={groupKey} className="space-y-0.5">
+                                <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-0.5">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                    {groupKey === 'dev' ? 'Dev, Code & Compile' : 'Core Intelligence'}
                                   </span>
-                                  <div className="min-w-0">
-                                    <span className="text-[13px] font-medium block truncate">
-                                      {plugin.label}
-                                    </span>
-                                    <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate">
-                                      {plugin.description}
-                                    </span>
-                                  </div>
+                                  {groupKey === 'dev' && (
+                                    <button
+                                      type="button"
+                                      id="btn-toggle-all-dev-plugins"
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        handleToggleAllDevPlugins();
+                                      }}
+                                      className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold transition cursor-pointer ${
+                                        allDevEnabled
+                                          ? 'bg-emerald-600/20 text-emerald-700 dark:text-emerald-300'
+                                          : 'bg-sky-600/15 text-sky-700 dark:text-sky-300 hover:bg-sky-600/25'
+                                      }`}
+                                    >
+                                      {allDevEnabled ? 'All On' : 'Enable All'}
+                                    </button>
+                                  )}
                                 </div>
-                                <span
-                                  className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
-                                    isEnabled
-                                      ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-500 text-white'
-                                      : 'border-stone-400 dark:border-stone-600'
-                                  }`}
-                                >
-                                  {isEnabled && <Check className="w-3 h-3" />}
-                                </span>
-                              </button>
+                                {items.map((plugin) => {
+                                  const Icon = plugin.icon;
+                                  const isEnabled = activePlugins.includes(plugin.id);
+                                  return (
+                                    <button
+                                      key={plugin.id}
+                                      type="button"
+                                      id={`btn-plugin-${plugin.id}`}
+                                      aria-pressed={isEnabled}
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        handleTogglePlugin(plugin.id);
+                                      }}
+                                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl transition cursor-pointer text-left ${
+                                        isEnabled
+                                          ? 'bg-emerald-500/10 dark:bg-emerald-500/15'
+                                          : 'hover:bg-stone-200/80 dark:hover:bg-[#242c3b]'
+                                      }`}
+                                    >
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <span className="w-7 h-7 rounded-full bg-stone-200 dark:bg-[#252e3f] flex items-center justify-center shrink-0">
+                                          <Icon className="w-3.5 h-3.5 text-stone-800 dark:text-stone-100" />
+                                        </span>
+                                        <div className="min-w-0">
+                                          <span className="text-[13px] font-medium block truncate">
+                                            {plugin.label}
+                                          </span>
+                                          <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate">
+                                            {plugin.description}
+                                          </span>
+                                        </div>
+                                      </div>
+                                      <span
+                                        className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition ${
+                                          isEnabled
+                                            ? 'bg-emerald-600 dark:bg-emerald-500 border-emerald-600 dark:border-emerald-500 text-white'
+                                            : 'border-stone-400 dark:border-stone-600'
+                                        }`}
+                                      >
+                                        {isEnabled && <Check className="w-3 h-3" />}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             );
                           })}
                         </div>
 
-                        <div className="border-t border-stone-300 dark:border-stone-800 pt-1">
+                        <div className="shrink-0 border-t border-stone-200 dark:border-stone-800 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setAttachMenuView('main')}
+                            className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone-200/70 dark:bg-[#242c3b] hover:bg-stone-300/80 dark:hover:bg-[#2d3749] text-xs font-semibold text-stone-800 dark:text-stone-100 cursor-pointer transition"
+                          >
+                            <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <span>Done ({activePlugins.length})</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
                               setIsAttachMenuOpen(false);
                               onTabChange('tool');
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-stone-300/80 dark:hover:bg-[#2a2a2a] text-xs font-medium text-stone-700 dark:text-stone-300 cursor-pointer"
+                            className="w-full flex items-center justify-center gap-1.5 mt-1 px-2.5 py-1 rounded-xl hover:bg-stone-200/60 dark:hover:bg-[#242c3b] text-[11px] font-medium text-stone-500 dark:text-stone-400 cursor-pointer transition"
                           >
-                            <Wrench className="w-3.5 h-3.5 shrink-0" />
-                            <span>Manage in Tool Studio</span>
+                            <Wrench className="w-3 h-3 shrink-0" />
+                            <span>Open Tool Studio</span>
                           </button>
                         </div>
                       </div>
@@ -2737,6 +2936,23 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
               </div>
             </div>
           </form>
+
+            {showCompactComposer && (
+              <button
+                type="button"
+                id="btn-compact-refresh-app"
+                onClick={() => {
+                  setIsRefreshingApp(true);
+                  window.location.reload();
+                }}
+                disabled={isRefreshingApp}
+                aria-label="Refresh app"
+                title="Refresh app"
+                className="m2-skin-card relative z-10 w-10 h-10 rounded-full border border-[#bfd0e6] dark:border-[#2a384d] bg-[#e8edf5]/95 dark:bg-[#1b2434] hover:bg-[#dce5f2] dark:hover:bg-[#253147] text-stone-800 dark:text-stone-100 shadow-sm inline-flex items-center justify-center shrink-0 cursor-pointer transition active:scale-95 disabled:opacity-60"
+              >
+                <RefreshCw className={`w-4 h-4 shrink-0 ${isRefreshingApp ? 'animate-spin' : ''}`} />
+              </button>
+            )}
           </div>
         </div>
       </div>

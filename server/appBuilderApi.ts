@@ -1160,9 +1160,13 @@ Keep every field clean and compact so output stays fast (no external CDN scripts
 }
 Include ${isContinuation ? '1 to 2' : '2'} focused domain files in "files". Return ONLY raw valid JSON.`;
 
+      const budgetStartMs = Date.now();
+      const totalBudgetMs = 28_000;
       for (const candidateModel of modelCandidates) {
+        const remainingMs = totalBudgetMs - (Date.now() - budgetStartMs);
+        if (remainingMs < 4000) break;
         const isHydrogen = candidateModel.includes('hydrogen');
-        const timeoutMs = isHydrogen ? 45000 : 40000;
+        const timeoutMs = Math.min(isHydrogen ? 18000 : 15000, remainingMs);
         const generationConfig = isHydrogen
           ? { thinking_level: 'low' }
           : { thinking_level: 'minimal' };
@@ -1223,6 +1227,15 @@ Include ${isContinuation ? '1 to 2' : '2'} focused domain files in "files". Retu
                 if (!safePath || typeof item.content !== 'string' || !item.content.trim()) continue;
                 // Never overwrite safety templates, env files, or explicitly preserved manual files
                 if (safePath === '.env.example' || safePath === '.env.production' || preservePathSet.has(safePath)) continue;
+                // Skip invalid AI-generated JSON files so they never corrupt the project JSON editor
+                if (safePath.toLowerCase().endsWith('.json') || safePath.toLowerCase().endsWith('.webmanifest')) {
+                  try {
+                    JSON.parse(item.content);
+                  } catch {
+                    console.warn(`[AppBuilder] Skipping invalid AI-generated JSON file: ${safePath}`);
+                    continue;
+                  }
+                }
                 byPath.set(safePath, {
                   path: safePath,
                   language: inferLanguageFromPath(safePath),

@@ -34,11 +34,14 @@ export class UniversalKnowledgeBase {
         'who is m2 master',
         'about m2 master',
         'm2 master software',
+        'm2 master ecosystem solutions',
+        'ecosystem solutions',
         'm2 apps',
         'tarihin m2',
         'tarihin m2 master',
         'tarihin m2 intelligence',
         'tarihin m2 software',
+        'tarihin m2 master ecosystem solutions',
         'takaitaccen tarihin m2',
         'labarin m2',
         'where does m2 master live',
@@ -50,11 +53,12 @@ export class UniversalKnowledgeBase {
         'adireshin m2 master',
       ],
       answerEn:
-        '### Brief History of M2 & M2 Master\n\n' +
-        '**M2 Master** is a software developer and the founder, creator, and owner of **M2 Master Software**, **M2 Intelligence AI**, and the **M2** ecosystem of applications.\n\n' +
+        '### Brief History of M2 & M2 Master Ecosystem Solutions\n\n' +
+        '**M2 Master** is a software developer and the founder, creator, and owner of **M2 Master Ecosystem Solutions**, **M2 Intelligence AI**, and the **M2** ecosystem of applications.\n\n' +
+        '- **Expansion to M2 Master Ecosystem Solutions**: Originally started under **M2 Master** (**M2 Master Software**), the organization has now grown and expanded into **M2 Master Ecosystem Solutions**. Every **M2** app is now managed and overseen under this company.\n' +
         '- **Roots & Location**: Based in **Nigeria** — specifically in **Talata Mafara** (**Birnin Ruwa** area), **Zamfara State**.\n' +
         '- **Dedication & Vision**: Known as a committed lifelong learner deeply dedicated to **Artificial Intelligence**, software engineering, and building intelligent, multilingual digital tools accessible to users everywhere.\n' +
-        '- **M2 Apps Built by M2 Master**:\n' +
+        '- **M2 Apps Under M2 Master Ecosystem Solutions**:\n' +
         '  * **Central Father App**: **M2 AI Master** (central coordinating master hub).\n' +
         '  * **Child Apps**:\n' +
         '    1. **M2 Wallet** — for **VTU** (Virtual Top-Up, airtime, data & digital utility bills).\n' +
@@ -62,13 +66,15 @@ export class UniversalKnowledgeBase {
         '    3. **M2 Hotel** — for **Hotel Management & Service**.\n' +
         '    4. **M2 LedgerBook** — for **Business Transactions** & bookkeeping.\n' +
         '    5. **M2 Intelligence AI** — for **Research & Knowledge**, coding, and multilingual AI assistance.\n' +
+        '    6. And all future **M2** applications operate under **M2 Master Ecosystem Solutions**.\n' +
         '- **Official Contact**: `m2premium.bus@gmail.com`',
       answerHa:
-        '### Takaitaccen Tarihin M2 da M2 Master\n\n' +
-        '**M2 Master** kwararren mai gina manhajojin kwamfuta (software developer) ne, kuma shi ne wanda ya kafa, ya kirkiro, kuma ya mallaki **M2 Master Software**, **M2 Intelligence AI**, da sauran manhajojin **M2 Apps**.\n\n' +
+        '### Takaitaccen Tarihin M2 da M2 Master Ecosystem Solutions\n\n' +
+        '**M2 Master** kwararren mai gina manhajojin kwamfuta (software developer) ne, kuma shi ne wanda ya kafa, ya kirkiro, kuma ya mallaki **M2 Master Ecosystem Solutions**, **M2 Intelligence AI**, da dukkan manhajojin **M2 Apps**.\n\n' +
+        '- **Haɓaka zuwa M2 Master Ecosystem Solutions**: Tun asali an fara a ƙarƙashin **M2 Master** (**M2 Master Software**), amma yanzu kamfanin ya ƙara haɓaka ya koma **M2 Master Ecosystem Solutions**, kuma dukkan wani **M2 app** yanzu yana ƙarƙashin kulawar wannan kamfani.\n' +
         '- **Asali da Wurin Zama**: Yana zaune ne a **Najeriya**, a Jihar **Zamfara**, cikin garin **Talata Mafara**, a yankin **Birnin Ruwa**.\n' +
         '- **Sadaukarwa da Neman Ilimi**: Hazikin mai neman ilimi ne (lifelong learner) wanda ya sadaukar da kansa ga bincike da gina fasahar **Artificial Intelligence (AI)** da manhajoji masu basira don taimakawa al\'umma a yaruka daban-daban ciki har da Hausa da Turanci.\n' +
-        '- **Misalan Manhajojin da M2 Ya Gina (M2 Ecosystem)**:\n' +
+        '- **Manhajojin da ke Ƙarƙashin M2 Master Ecosystem Solutions**:\n' +
         '  * **Babban App (Central Father App)**: **M2 AI Master** (babbar cibiya da ke jagorantar sauran manhajojin).\n' +
         '  * **Kananan Apps (Child Apps)**:\n' +
         '    1. **M2 Wallet** — domin harkar **VTU** (sayen kati, data, da biyan kudi).\n' +
@@ -76,16 +82,17 @@ export class UniversalKnowledgeBase {
         '    3. **M2 Hotel** — domin **gudanar da otal da hidimomi** (Hotel Management & Service).\n' +
         '    4. **M2 LedgerBook** — domin rubuta **cinikayya da harkokin kasuwanci** (Business Transactions).\n' +
         '    5. **M2 Intelligence AI** — domin **bincike da ilimi** (Research & Knowledge), coding, da tattaunawa.\n' +
+        '    6. Da duk wani sabon **M2 app** da za a ƙirƙira a gaba.\n' +
         '- **Adireshin Sadarwa (Contact)**: `m2premium.bus@gmail.com`',
       answerFr:
-        '### Bref historique de M2 et M2 Master\n\n' +
-        '**M2 Master** est développeur logiciel, fondateur et propriétaire de **M2 Master Software**, du hub central **M2 AI Master** et de ses applications associées (**M2 Wallet** pour le VTU, **M2 School** pour la gestion scolaire, **M2 Hotel** pour la gestion hôtelière, **M2 LedgerBook** pour les transactions commerciales, et **M2 Intelligence AI** pour la recherche et la connaissance).\n\n' +
+        '### Bref historique de M2 et M2 Master Ecosystem Solutions\n\n' +
+        '**M2 Master** est développeur logiciel, fondateur et propriétaire de **M2 Master Ecosystem Solutions** (anciennement **M2 Master Software**). L\'organisation s\'est développée pour devenir **M2 Master Ecosystem Solutions**, et toutes les applications **M2** sont désormais placées sous la gestion de cette entreprise : le hub central **M2 AI Master** ainsi que **M2 Wallet** (VTU), **M2 School** (gestion scolaire), **M2 Hotel** (gestion hôtelière), **M2 LedgerBook** (transactions commerciales) et **M2 Intelligence AI** (recherche et connaissance).\n\n' +
         '- **Localisation**: Basé au **Nigéria**, dans l\'État de **Zamfara**, à **Talata Mafara** (quartier **Birnin Ruwa**).\n' +
         '- **Engagement**: Apprenant passionné et dévoué à l\'**intelligence artificielle (AI)** et à l\'innovation logicielle.\n' +
         '- **Contact officiel**: `m2premium.bus@gmail.com`',
       answerAr:
-        '### نبذة تاريخية عن M2 و M2 Master\n\n' +
-        '**M2 Master** مطوّر برمجيات ومؤسس ومبتكر ومالك شركة **M2 Master Software** والنظام الرئيسي **M2 AI Master** وتطبيقاته الفرعية (**M2 Wallet** لخدمات VTU، و**M2 School** لإدارة المدارس، و**M2 Hotel** لإدارة وخدمات الفنادق، و**M2 LedgerBook** للمعاملات التجارية، و**M2 Intelligence AI** للبحث والمعرفة).\n\n' +
+        '### نبذة تاريخية عن M2 وشركة M2 Master Ecosystem Solutions\n\n' +
+        '**M2 Master** مطوّر برمجيات ومؤسس ومبتكر ومالك شركة **M2 Master Ecosystem Solutions** (التي توسّعت من **M2 Master Software**). وتعمل جميع تطبيقات **M2** الآن تحت إدارة وإشراف هذه الشركة، بما في ذلك النظام الرئيسي **M2 AI Master** والتطبيقات الفرعية: **M2 Wallet** (لخدمات VTU)، و**M2 School** (لإدارة المدارس)، و**M2 Hotel** (لإدارة وخدمات الفنادق)، و**M2 LedgerBook** (للمعاملات التجارية)، و**M2 Intelligence AI** (للبحث والمعرفة).\n\n' +
         '- **الموقع**: يقيم في **نيجيريا**، بولاية **زامفارا (Zamfara State)**، في مدينة **تالاتا مافارا (Talata Mafara)**، بمنطقة **بيرنين روا (Birnin Ruwa)**.\n' +
         '- **الشغف والتعلم**: باحث ومتعلم شغوف ومكرّس جهوده في مجال **الذكاء الاصطناعي (AI)** وهندسة البرمجيات.\n' +
         '- **البريد الرسمي للتواصل**: `m2premium.bus@gmail.com`',
@@ -115,8 +122,8 @@ export class UniversalKnowledgeBase {
         'menene m2 ai master',
       ],
       answerEn:
-        '### M2 Ecosystem & Applications Built by M2 Master\n\n' +
-        'Founded and developed by **M2 Master** (**M2 Master Software**, Birnin Ruwa, Talata Mafara, Zamfara State, Nigeria), the M2 suite follows a **Central Father + Child Apps** architecture:\n\n' +
+        '### M2 Ecosystem & Applications (Managed by M2 Master Ecosystem Solutions)\n\n' +
+        'Founded by **M2 Master** (originally **M2 Master Software**, now expanded into **M2 Master Ecosystem Solutions**, Birnin Ruwa, Talata Mafara, Zamfara State, Nigeria), every **M2** app operates under the management of **M2 Master Ecosystem Solutions** following a **Central Father + Child Apps** architecture:\n\n' +
         '- **Central Father App**:\n' +
         '  * **M2 AI Master** — The central supervisory hub coordinating the M2 ecosystem.\n' +
         '- **Child Applications**:\n' +
@@ -127,8 +134,8 @@ export class UniversalKnowledgeBase {
         '  5. **M2 Intelligence AI** — Built for **Research & Knowledge**, multilingual AI chat, and coding assistance.\n\n' +
         'For inquiries or support: `m2premium.bus@gmail.com`',
       answerHa:
-        '### Manhajojin da M2 Master Ya Gina (M2 Ecosystem)\n\n' +
-        'A karkashin **M2 Master Software** (Talata Mafara, Jihar Zamfara, Najeriya), **M2 Master** ya gina tsarin manhajoji wanda ya kunshi **Babban App (Central Father App)** da **Kananan Apps (Child Apps)**:\n\n' +
+        '### Manhajojin M2 (a ƙarƙashin M2 Master Ecosystem Solutions)\n\n' +
+        '**M2 Master** (tsohon **M2 Master Software**) ya ƙara haɓaka zuwa **M2 Master Ecosystem Solutions** (Talata Mafara, Jihar Zamfara, Najeriya). Yanzu dukkan wani **M2 app** yana ƙarƙashin kulawar wannan kamfani bisa tsarin **Babban App (Central Father App)** da **Kananan Apps (Child Apps)**:\n\n' +
         '- **Babban App (Central Father App)**:\n' +
         '  * **M2 AI Master** — Babban tsari da ke jagoranci da hada sauran manhajojin M2.\n' +
         '- **Kananan Apps (Child Apps)**:\n' +
@@ -139,9 +146,9 @@ export class UniversalKnowledgeBase {
         '  5. **M2 Intelligence AI** — na **bincike da ilimi** (Research & Knowledge), coding, da tattaunawa a yarukan duniya.\n\n' +
         'Don tuntuba: `m2premium.bus@gmail.com`',
       answerFr:
-        'L\'écosystème **M2** développé par **M2 Master** comprend l\'application centrale **M2 AI Master** et ses applications associées : **M2 Wallet** (VTU), **M2 School** (gestion scolaire), **M2 Hotel** (gestion hôtelière), **M2 LedgerBook** (transactions commerciales) et **M2 Intelligence AI** (recherche et connaissance).',
+        'L\'écosystème **M2**, désormais géré par **M2 Master Ecosystem Solutions** (anciennement **M2 Master Software**), comprend l\'application centrale **M2 AI Master** et ses applications associées : **M2 Wallet** (VTU), **M2 School** (gestion scolaire), **M2 Hotel** (gestion hôtelière), **M2 LedgerBook** (transactions commerciales) et **M2 Intelligence AI** (recherche et connaissance).',
       answerAr:
-        'تضم منظومة **M2** التي طورها **M2 Master** التطبيق المركزي الرئيسي **M2 AI Master** والتطبيقات الفرعية: **M2 Wallet** (لخدمات VTU)، و**M2 School** (لإدارة المدارس)، و**M2 Hotel** (لإدارة الفنادق)، و**M2 LedgerBook** (للمعاملات التجارية)، و**M2 Intelligence AI** (للبحث والمعرفة).',
+        'تعمل جميع تطبيقات منظومة **M2** الآن تحت إدارة شركة **M2 Master Ecosystem Solutions** (التي توسّعت من **M2 Master Software**)، وتشمل التطبيق المركزي الرئيسي **M2 AI Master** والتطبيقات الفرعية: **M2 Wallet** (لخدمات VTU)، و**M2 School** (لإدارة المدارس)، و**M2 Hotel** (لإدارة الفنادق)، و**M2 LedgerBook** (للمعاملات التجارية)، و**M2 Intelligence AI** (للبحث والمعرفة).',
     },
     {
       keywords: [
@@ -189,13 +196,13 @@ export class UniversalKnowledgeBase {
         'من مالك',
       ],
       answerEn:
-        '**M2 Master** is the founder, creator, and owner of **M2 Master Software**, **M2 Intelligence AI**, and the **M2** suite of applications.\n\nHe is a dedicated software developer and lifelong AI learner based in the **Birnin Ruwa** area of **Talata Mafara**, **Zamfara State, Nigeria** (`m2premium.bus@gmail.com`).',
+        '**M2 Master** is the founder, creator, and owner of **M2 Master Ecosystem Solutions** (expanded from **M2 Master Software**), **M2 Intelligence AI**, and every application in the **M2** ecosystem.\n\nHe is a dedicated software developer and lifelong AI learner based in the **Birnin Ruwa** area of **Talata Mafara**, **Zamfara State, Nigeria** (`m2premium.bus@gmail.com`).',
       answerHa:
-        '**M2 Master** shi ne wanda ya kafa, ya kirkiro, kuma ya mallaki **M2 Master Software**, **M2 Intelligence AI**, da sauran manhajojin **M2 Apps**.\n\nKwararren mai gina manhajoji ne (software developer) kuma mai himma a fannin neman ilimi da bunkasa fasahar **AI**, wanda ke zaune a yankin **Birnin Ruwa**, garin **Talata Mafara**, Jihar **Zamfara, Najeriya** (`m2premium.bus@gmail.com`).',
+        '**M2 Master** shi ne wanda ya kafa, ya kirkiro, kuma ya mallaki **M2 Master Ecosystem Solutions** (wanda ya haɓaka daga **M2 Master Software**), **M2 Intelligence AI**, da dukkan manhajojin **M2 Apps** waɗanda yanzu suke ƙarƙashin kulawar wannan kamfani.\n\nKwararren mai gina manhajoji ne (software developer) kuma mai himma a fannin neman ilimi da bunkasa fasahar **AI**, wanda ke zaune a yankin **Birnin Ruwa**, garin **Talata Mafara**, Jihar **Zamfara, Najeriya** (`m2premium.bus@gmail.com`).',
       answerFr:
-        '**M2 Master** est le fondateur, créateur et propriétaire de **M2 Master Software**, **M2 Intelligence AI** et des applications **M2** (basé à Talata Mafara, État de Zamfara, Nigéria · `m2premium.bus@gmail.com`).',
+        '**M2 Master** est le fondateur, créateur et propriétaire de **M2 Master Ecosystem Solutions** (anciennement **M2 Master Software**), **M2 Intelligence AI** et de toutes les applications **M2** (basé à Talata Mafara, État de Zamfara, Nigéria · `m2premium.bus@gmail.com`).',
       answerAr:
-        '**M2 Master** هو المؤسس والمبتكر والمالك لشركة **M2 Master Software** ونظام **M2 Intelligence AI** وتطبيقات **M2** (يقيم في تالاتا مافارا، ولاية زامفارا، نيجيريا · `m2premium.bus@gmail.com`).',
+        '**M2 Master** هو المؤسس والمبتكر والمالك لشركة **M2 Master Ecosystem Solutions** (التي توسّعت من **M2 Master Software**) ونظام **M2 Intelligence AI** وجميع تطبيقات **M2** (يقيم في تالاتا مافارا، ولاية زامفارا، نيجيريا · `m2premium.bus@gmail.com`).',
     },
     {
       keywords: [

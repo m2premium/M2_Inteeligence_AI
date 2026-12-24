@@ -93,6 +93,7 @@ import { M2ChildTrackingConnectorPanel } from './settings/M2ChildTrackingConnect
 import { SupportCenterPanel } from './SupportCenterPanel.js';
 import { PWAInstallButton } from './PWAInstallButton.js';
 import { HotelOnlineHub } from './HotelOnlineHub.js';
+import { LegalPrivacyPanel } from './settings/LegalPrivacyPanel.js';
 import {
   reloadAndOptimizeSystem,
   clearAllSystemCaches,
@@ -2329,6 +2330,7 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
         {activeSection === 'about' && (
           <div className="space-y-4">
             <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm">About M2 Intelligence AI</h3>
+            <LegalPrivacyPanel />
             <div className="p-3 bg-stone-300/60 dark:bg-[#181818] rounded-xl space-y-2 border border-stone-400/60 dark:border-stone-700">
               <div className="flex justify-between">
                 <span className="text-stone-600 dark:text-stone-400">Default Persona</span>
@@ -2350,8 +2352,8 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
               </div>
               <div className="flex justify-between">
                 <span className="text-stone-600 dark:text-stone-400">Organization</span>
-                <span className="font-semibold text-stone-900 dark:text-stone-100">
-                  M2 Master Software
+                <span className="font-semibold text-stone-900 dark:text-stone-100 text-right">
+                  M2 Master Ecosystem Solutions
                 </span>
               </div>
               <div className="flex justify-between">

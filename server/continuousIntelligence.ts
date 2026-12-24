@@ -211,6 +211,7 @@ function saveState(state: IntelligenceState): void {
 
 const CORE_FEMALE_PERSONA_INSIGHT_ID = 'core-m2-female-persona';
 const CORE_PILLARS_SECURITY_INSIGHT_ID = 'core-m2-pillars-security';
+const CORE_ECOSYSTEM_COMPANY_INSIGHT_ID = 'core-m2-ecosystem-solutions';
 
 function createCoreFemalePersonaInsight(): LearnedInsight {
   const now = Date.now();
@@ -244,11 +245,40 @@ function createCorePillarsSecurityInsight(): LearnedInsight {
   };
 }
 
+function createCoreEcosystemCompanyInsight(): LearnedInsight {
+  const now = Date.now();
+  return {
+    id: CORE_ECOSYSTEM_COMPANY_INSIGHT_ID,
+    userKey: 'default',
+    category: 'fact',
+    content:
+      'M2 Brief History Update: M2 Master (originally M2 Master Software, founded in Birnin Ruwa, Talata Mafara, Zamfara State, Nigeria; contact: m2premium.bus@gmail.com) has expanded into **M2 Master Ecosystem Solutions**. Every M2 app — including Central Father App **M2 AI Master** and Child Apps **M2 Wallet** (VTU), **M2 School**, **M2 Hotel**, **M2 LedgerBook**, **M2 Intelligence AI**, and all future M2 applications — is now managed and overseen under **M2 Master Ecosystem Solutions**.',
+    confidence: 1.0,
+    hitCount: 1,
+    source: 'user_taught',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 function ensureCoreInsights(insights: LearnedInsight[]): { list: LearnedInsight[]; changed: boolean } {
   let list = [...insights];
   let changed = false;
   if (!list.some((i) => i.id === CORE_PILLARS_SECURITY_INSIGHT_ID)) {
     list = [createCorePillarsSecurityInsight(), ...list];
+    changed = true;
+  }
+  const latestCompanyInsight = createCoreEcosystemCompanyInsight();
+  const existingCompanyIdx = list.findIndex((i) => i.id === CORE_ECOSYSTEM_COMPANY_INSIGHT_ID);
+  if (existingCompanyIdx === -1) {
+    list = [latestCompanyInsight, ...list];
+    changed = true;
+  } else if (list[existingCompanyIdx].content !== latestCompanyInsight.content) {
+    list[existingCompanyIdx] = {
+      ...list[existingCompanyIdx],
+      content: latestCompanyInsight.content,
+      updatedAt: latestCompanyInsight.updatedAt,
+    };
     changed = true;
   }
   const latestFemaleInsight = createCoreFemalePersonaInsight();
@@ -507,7 +537,7 @@ export function buildContextualIntelligenceAddon(options: {
   });
 
   const sections: string[] = [
-    `\n\nCURRENT TEMPORAL & RUNTIME CONTEXT:\n- Current Date: ${dateFormatted} (${now.toISOString()})\n- Runtime Version: M2 Intelligence ${state.runtimeVersion} (Knowledge Pack ${state.knowledgePackVersion})\n- Pinned Identity Memory: M2 Intelligence AI is female by default (she/her; Hausa: "Ni ce M2 Intelligence AI"; female voice Kore/Zephyr always). In EVERY chat, open/acknowledge with "Ok Master" (or "Ok M2 my Master" when something special or important comes up) and NEVER start with or say "To madalla". Always embody the 4 Core Pillars: Transparency & Reliability, Empathy & Cultural Context, Fortress-Grade Privacy & Security by Design, and Human Empowerment.`,
+    `\n\nCURRENT TEMPORAL & RUNTIME CONTEXT:\n- Current Date: ${dateFormatted} (${now.toISOString()})\n- Runtime Version: M2 Intelligence ${state.runtimeVersion} (Knowledge Pack ${state.knowledgePackVersion})\n- Pinned Identity Memory: M2 Intelligence AI is female by default (she/her; Hausa: "Ni ce M2 Intelligence AI"; female voice Kore/Zephyr always). Organization: **M2 Master Ecosystem Solutions** (expanded from M2 Master / M2 Master Software; every M2 app is now managed under this company). In EVERY chat, open/acknowledge with "Ok Master" (or "Ok M2 my Master" when something special or important comes up) and NEVER start with or say "To madalla". Always embody the 4 Core Pillars: Transparency & Reliability, Empathy & Cultural Context, Fortress-Grade Privacy & Security by Design, and Human Empowerment.`,
   ];
 
   const promptTokens = tokenizeWords(options.prompt);

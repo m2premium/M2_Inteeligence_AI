@@ -56,6 +56,7 @@ import { M2MasterGate } from './components/security/M2MasterGate.js';
 import { SupportCenterPanel } from './components/SupportCenterPanel.js';
 import { BackNavigationManager } from './core/navigation/BackNavigationManager.js';
 import { BackSafetyDialog } from './components/navigation/BackSafetyDialog.js';
+import { useUiLocale } from './core/i18n/UiLocale.js';
 import { Loader2, AlertCircle } from 'lucide-react';
 
 const DESKTOP_NAV_QUERY = '(min-width: 1024px)';
@@ -88,6 +89,7 @@ function writeDesktopNavClosedPref(closed: boolean): void {
 }
 
 export default function App() {
+  useUiLocale();
   const navManager = BackNavigationManager.getInstance();
   const mainScrollRef = useRef<HTMLElement>(null);
   const [activeTab, setActiveTabState] = useState<ActiveTab>('chat');

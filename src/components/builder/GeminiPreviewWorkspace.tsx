@@ -33,6 +33,7 @@ import type { ChatMessage } from '../../core/contracts/layers.js';
 import type { UnifiedStudioProject } from '../../core/builder/UnifiedStudioEngine.js';
 import { useHistoryOverlay } from '../../core/navigation/useBackNavigation.js';
 import { DevEmbeddedChatPanel } from './DevEmbeddedChatPanel.js';
+import { BuilderCloudSync, type RemoteBuildReport } from '../../core/builder/BuilderCloudSync.js';
 
 type DockMode = 'preview' | 'chat' | 'code' | 'files' | 'database' | 'analysis';
 
@@ -127,6 +128,44 @@ export const GeminiPreviewWorkspace: React.FC<GeminiPreviewWorkspaceProps> = ({
   const [cmdText, setCmdText] = useState('');
   const [fileSearch, setFileSearch] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [buildReport, setBuildReport] = useState<RemoteBuildReport | null>(null);
+  const [isVerifyingBuild, setIsVerifyingBuild] = useState(false);
+  const [isCloudSyncing, setIsCloudSyncing] = useState(false);
+
+  const handleRunBuildVerify = async () => {
+    setIsVerifyingBuild(true);
+    try {
+      const res = await BuilderCloudSync.verifyProjectBuild(project);
+      if (res.ok && res.report) {
+        setBuildReport(res.report);
+        setFeedback(
+          res.report.passed
+            ? `Build verified: 0 errors (${res.report.warningCount} warnings).`
+            : `Build check found ${res.report.errorCount} error(s).`
+        );
+      } else {
+        setFeedback(res.error || 'Build verification failed.');
+      }
+    } finally {
+      setIsVerifyingBuild(false);
+      window.setTimeout(() => setFeedback(null), 2800);
+    }
+  };
+
+  const handlePushCloudSync = async () => {
+    setIsCloudSyncing(true);
+    try {
+      const res = await BuilderCloudSync.pushProject(project);
+      setFeedback(
+        res.ok
+          ? 'Project synced to cloud account.'
+          : res.reason || 'Cloud sync unavailable.'
+      );
+    } finally {
+      setIsCloudSyncing(false);
+      window.setTimeout(() => setFeedback(null), 2800);
+    }
+  };
 
   // Phone Back closes any open bottom panel back to pure fullscreen Preview first
   useHistoryOverlay({
@@ -626,18 +665,68 @@ export const GeminiPreviewWorkspace: React.FC<GeminiPreviewWorkspaceProps> = ({
                     </div>
                   )}
 
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2">
-                    <div className="text-xs font-bold text-white">Compilation &amp; Release Readiness</div>
-                    {analysis.checks.map((chk) => (
-                      <div key={chk.label} className="flex items-center gap-2 text-xs">
-                        {chk.ok ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        ) : (
-                          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-                        )}
-                        <span className={chk.ok ? 'text-stone-200' : 'text-amber-200'}>{chk.label}</span>
+                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-bold text-white">Compilation &amp; Release Readiness</div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          id="btn-analysis-verify-build"
+                          onClick={() => void handleRunBuildVerify()}
+                          disabled={isVerifyingBuild}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          {isVerifyingBuild ? 'Checking…' : 'Verify Build (esbuild)'}
+                        </button>
+                        <button
+                          type="button"
+                          id="btn-analysis-cloud-sync"
+                          onClick={() => void handlePushCloudSync()}
+                          disabled={isCloudSyncing}
+                          className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          {isCloudSyncing ? 'Syncing…' : 'Cloud Sync'}
+                        </button>
                       </div>
-                    ))}
+                    </div>
+
+                    {buildReport && (
+                      <div
+                        className={`p-3 rounded-lg border text-[11px] space-y-1.5 ${
+                          buildReport.passed
+                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100'
+                            : 'border-rose-500/40 bg-rose-500/10 text-rose-100'
+                        }`}
+                      >
+                        <div className="font-bold">
+                          {buildReport.passed
+                            ? `Real esbuild Check PASSED — ${buildReport.totalFiles} files (${formatSizeKb(buildReport.totalBytes)})`
+                            : `Real esbuild Check FAILED — ${buildReport.errorCount} error(s), ${buildReport.warningCount} warning(s)`}
+                        </div>
+                        {buildReport.diagnostics.length > 0 && (
+                          <div className="space-y-1 font-mono text-[10px] max-h-36 overflow-y-auto">
+                            {buildReport.diagnostics.map((d, idx) => (
+                              <div key={idx} className={d.severity === 'error' ? 'text-rose-200' : 'text-amber-200'}>
+                                [{d.severity.toUpperCase()}] {d.file}:{d.line}:{d.column} — {d.message}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      {analysis.checks.map((chk) => (
+                        <div key={chk.label} className="flex items-center gap-2 text-xs">
+                          {chk.ok ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                          ) : (
+                            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                          )}
+                          <span className={chk.ok ? 'text-stone-200' : 'text-amber-200'}>{chk.label}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}
