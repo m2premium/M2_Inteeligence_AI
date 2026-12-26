@@ -2,7 +2,7 @@
  * M2 Intelligence AI - ChatGPT-Style Conversational & Voice Interface
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import {
   ArrowUp,
   ArrowDown,
@@ -54,7 +54,9 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { M2BrandEmblem } from './M2BrandEmblem.js';
-import { InChatAppBuilder } from './InChatAppBuilder.js';
+const InChatAppBuilder = lazy(() =>
+  import('./InChatAppBuilder.js').then((m) => ({ default: m.InChatAppBuilder }))
+);
 import type { ChatMessage, IChatUIEngine } from '../core/contracts/layers.js';
 import type {
   MultimodalAttachment,
@@ -83,11 +85,19 @@ import {
 import { UnifiedStudioEngine } from '../core/builder/UnifiedStudioEngine.js';
 import { CloudSyncManager } from '../core/sync/CloudSyncManager.js';
 import { NavigationDrawer } from './NavigationDrawer.js';
-import { VisualizationViewerModal } from './VisualizationViewerModal.js';
 import { MessageRenderer } from './MessageRenderer.js';
-import { AccountModal } from './AccountModal.js';
-import { VoiceModeOverlay } from './VoiceModeOverlay.js';
-import { NotesSearchDrawer } from './NotesSearchDrawer.js';
+const VisualizationViewerModal = lazy(() =>
+  import('./VisualizationViewerModal.js').then((m) => ({ default: m.VisualizationViewerModal }))
+);
+const AccountModal = lazy(() =>
+  import('./AccountModal.js').then((m) => ({ default: m.AccountModal }))
+);
+const VoiceModeOverlay = lazy(() =>
+  import('./VoiceModeOverlay.js').then((m) => ({ default: m.VoiceModeOverlay }))
+);
+const NotesSearchDrawer = lazy(() =>
+  import('./NotesSearchDrawer.js').then((m) => ({ default: m.NotesSearchDrawer }))
+);
 import { NotesSearchStore, MAX_NOTE_CHARS } from '../core/knowledge/NotesSearchStore.js';
 import { AccountManager } from '../core/auth/AccountManager.js';
 import { SettingsManager } from '../core/settings/SettingsManager.js';
@@ -1628,31 +1638,40 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   if (isDevEnvWorkspace) {
     return (
       <div className="m2-chat-root flex flex-col flex-1 h-full min-h-0 w-full bg-[#e9edf3] dark:bg-[#141923] overflow-hidden transition-colors relative">
-        <InChatAppBuilder
-          isOpen
-          embeddedAsWorkspace
-          returnChatTitle={convStore.getReturnChatTitle()}
-          onGoBackToChat={handleGoBackFromDevEnvironment}
-          onClose={handleGoBackFromDevEnvironment}
-          chatMessages={messages}
-          isChatProcessing={isProcessing}
-          chatPipelineProgress={pipelineProgress?.stageDescription || null}
-          onSendChatMessage={(text) => {
-            void sendPrompt(text);
-          }}
-          onStopChat={handleCancelProcessing}
-          onRegenerateChatMessage={(msg) => {
-            void handleRegenerateMessage(msg);
-          }}
-          pendingCodeImport={pendingCodeImport}
-          onConsumePendingCodeImport={() => setPendingCodeImport(null)}
-          onPostSummaryToChat={(summaryText) => {
-            handleGoBackFromDevEnvironment();
-            setTimeout(() => {
-              void sendPrompt(summaryText);
-            }, 60);
-          }}
-        />
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center gap-2 text-xs text-stone-600 dark:text-stone-400">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>Loading Dev Environment...</span>
+            </div>
+          }
+        >
+          <InChatAppBuilder
+            isOpen
+            embeddedAsWorkspace
+            returnChatTitle={convStore.getReturnChatTitle()}
+            onGoBackToChat={handleGoBackFromDevEnvironment}
+            onClose={handleGoBackFromDevEnvironment}
+            chatMessages={messages}
+            isChatProcessing={isProcessing}
+            chatPipelineProgress={pipelineProgress?.stageDescription || null}
+            onSendChatMessage={(text) => {
+              void sendPrompt(text);
+            }}
+            onStopChat={handleCancelProcessing}
+            onRegenerateChatMessage={(msg) => {
+              void handleRegenerateMessage(msg);
+            }}
+            pendingCodeImport={pendingCodeImport}
+            onConsumePendingCodeImport={() => setPendingCodeImport(null)}
+            onPostSummaryToChat={(summaryText) => {
+              handleGoBackFromDevEnvironment();
+              setTimeout(() => {
+                void sendPrompt(summaryText);
+              }, 60);
+            }}
+          />
+        </Suspense>
 
         {!onOpenNav && (
           <NavigationDrawer
@@ -2974,13 +2993,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       )}
 
       {/* Fullscreen Visualization Viewer Modal */}
-      <VisualizationViewerModal
-        isOpen={zoomModal.isOpen}
-        onClose={() => setZoomModal({ ...zoomModal, isOpen: false })}
-        title={zoomModal.title}
-        type={zoomModal.type}
-        content={zoomModal.content}
-      />
+      {zoomModal.isOpen && (
+        <Suspense fallback={null}>
+          <VisualizationViewerModal
+            isOpen={zoomModal.isOpen}
+            onClose={() => setZoomModal({ ...zoomModal, isOpen: false })}
+            title={zoomModal.title}
+            type={zoomModal.type}
+            content={zoomModal.content}
+          />
+        </Suspense>
+      )}
 
       {/* Package Inspection Modal */}
       {selectedInspection && selectedInspection.packageInspection && (
@@ -3053,66 +3076,82 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
       )}
 
       {/* Optional Passwordless Email & Public Access Identity Modal */}
-      <AccountModal
-        isOpen={isAccountModalOpen}
-        onClose={() => setIsAccountModalOpen(false)}
-        initialMode={accountModalMode}
-      />
+      {isAccountModalOpen && (
+        <Suspense fallback={null}>
+          <AccountModal
+            isOpen={isAccountModalOpen}
+            onClose={() => setIsAccountModalOpen(false)}
+            initialMode={accountModalMode}
+          />
+        </Suspense>
+      )}
 
       {/* Interactive ChatGPT-style Voice Conversation Overlay */}
-      <VoiceModeOverlay
-        isOpen={voiceOverlayOpen}
-        onClose={() => {
-          setLocalVoiceModeOpen(false);
-          onCloseVoiceMode?.();
-        }}
-        chatEngine={chatEngine}
-        voiceName={selectedVoice}
-        onChangeVoice={(voice) => {
-          const femaleVoice: GeminiVoiceName = voice === 'Zephyr' ? 'Zephyr' : 'Kore';
-          setSelectedVoice(femaleVoice);
-          SettingsManager.getInstance().updateSettings({ defaultVoiceName: femaleVoice });
-        }}
-      />
+      {voiceOverlayOpen && (
+        <Suspense fallback={null}>
+          <VoiceModeOverlay
+            isOpen={voiceOverlayOpen}
+            onClose={() => {
+              setLocalVoiceModeOpen(false);
+              onCloseVoiceMode?.();
+            }}
+            chatEngine={chatEngine}
+            voiceName={selectedVoice}
+            onChangeVoice={(voice) => {
+              const femaleVoice: GeminiVoiceName = voice === 'Zephyr' ? 'Zephyr' : 'Kore';
+              setSelectedVoice(femaleVoice);
+              SettingsManager.getInstance().updateSettings({ defaultVoiceName: femaleVoice });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Notes & Universal Search Drawer */}
-      <NotesSearchDrawer
-        isOpen={notesOpen}
-        onClose={closeNotesWorkspace}
-        initialDraftContent={notesInitialDraft}
-        initialSearchQuery={notesInitialQuery}
-        onSendToAI={(text) => {
-          void sendPrompt(text);
-        }}
-        onInsertToComposer={(text) => {
-          setInput((prev) => (prev.trim() ? `${prev}\n\n${text}` : text));
-          setTimeout(() => textareaRef.current?.focus(), 40);
-        }}
-      />
+      {notesOpen && (
+        <Suspense fallback={null}>
+          <NotesSearchDrawer
+            isOpen={notesOpen}
+            onClose={closeNotesWorkspace}
+            initialDraftContent={notesInitialDraft}
+            initialSearchQuery={notesInitialQuery}
+            onSendToAI={(text) => {
+              void sendPrompt(text);
+            }}
+            onInsertToComposer={(text) => {
+              setInput((prev) => (prev.trim() ? `${prev}\n\n${text}` : text));
+              setTimeout(() => textareaRef.current?.focus(), 40);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Full-Spectrum In-Chat App Development Environment (Never Leaves Chat Area) */}
-      <InChatAppBuilder
-        isOpen={isAppBuilderOpen}
-        returnChatTitle={activeConv.title}
-        onGoBackToChat={() => setIsAppBuilderOpen(false)}
-        onClose={() => setIsAppBuilderOpen(false)}
-        chatMessages={messages}
-        isChatProcessing={isProcessing}
-        chatPipelineProgress={pipelineProgress?.stageDescription || null}
-        onSendChatMessage={(text) => {
-          void sendPrompt(text);
-        }}
-        onStopChat={handleCancelProcessing}
-        onRegenerateChatMessage={(msg) => {
-          void handleRegenerateMessage(msg);
-        }}
-        pendingCodeImport={pendingCodeImport}
-        onConsumePendingCodeImport={() => setPendingCodeImport(null)}
-        onPostSummaryToChat={(summaryText) => {
-          setIsAppBuilderOpen(false);
-          void sendPrompt(summaryText);
-        }}
-      />
+      {isAppBuilderOpen && (
+        <Suspense fallback={null}>
+          <InChatAppBuilder
+            isOpen={isAppBuilderOpen}
+            returnChatTitle={activeConv.title}
+            onGoBackToChat={() => setIsAppBuilderOpen(false)}
+            onClose={() => setIsAppBuilderOpen(false)}
+            chatMessages={messages}
+            isChatProcessing={isProcessing}
+            chatPipelineProgress={pipelineProgress?.stageDescription || null}
+            onSendChatMessage={(text) => {
+              void sendPrompt(text);
+            }}
+            onStopChat={handleCancelProcessing}
+            onRegenerateChatMessage={(msg) => {
+              void handleRegenerateMessage(msg);
+            }}
+            pendingCodeImport={pendingCodeImport}
+            onConsumePendingCodeImport={() => setPendingCodeImport(null)}
+            onPostSummaryToChat={(summaryText) => {
+              setIsAppBuilderOpen(false);
+              void sendPrompt(summaryText);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -29,12 +29,14 @@ import { useHistoryOverlay } from '../../core/navigation/useBackNavigation.js';
 
 interface AuthGateScreenProps {
   onAuthenticated: () => void;
+  onBackToWelcome?: () => void;
 }
 
 type AuthMode = 'login' | 'signup' | 'forgot';
 
 export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
   onAuthenticated,
+  onBackToWelcome,
 }) => {
   const authClient = AuthClient.getInstance();
   const credentialGroupRef = useRef<HTMLDivElement | null>(null);
@@ -318,6 +320,19 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
         transition={{ duration: 0.28, ease: 'easeOut' }}
         className="m2-auth-card relative z-10 w-full max-w-[400px] sm:max-w-[420px] rounded-[28px] bg-white/70 hover:bg-white/84 backdrop-blur-2xl border-2 border-white/90 hover:border-white shadow-[0_40px_100px_-10px_rgba(15,23,42,0.48),0_22px_50px_-10px_rgba(15,23,42,0.32),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_58px_135px_-6px_rgba(15,23,42,0.62),0_30px_65px_-6px_rgba(15,23,42,0.42),inset_0_1px_0_rgba(255,255,255,1)] transition-[background-color,border-color,box-shadow] duration-300 p-6 sm:p-8"
       >
+        {onBackToWelcome && !isSuccessTransition && (
+          <button
+            id="auth-back-to-welcome-btn"
+            type="button"
+            onClick={onBackToWelcome}
+            aria-label="Back to Welcome screen"
+            className="absolute top-4 left-4 inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-medium text-stone-500 hover:text-stone-900 hover:bg-white/75 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Welcome</span>
+          </button>
+        )}
+
         {/* Brand Identity */}
         <div className="flex flex-col items-center text-center mb-6">
           <div className="m2-auth-badge w-11 h-11 rounded-2xl bg-[#1c1c1e] text-white flex items-center justify-center font-black text-sm tracking-tight shadow-[0_14px_30px_-6px_rgba(15,23,42,0.58)] transition-all duration-300 hover:scale-110 hover:shadow-[0_18px_34px_-4px_rgba(15,23,42,0.72)] mb-3">

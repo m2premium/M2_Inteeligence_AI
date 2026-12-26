@@ -2350,9 +2350,27 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                   M2 Master
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-stone-600 dark:text-stone-400">Organization</span>
+              <div className="flex justify-between gap-3">
+                <span className="text-stone-600 dark:text-stone-400 shrink-0">Company</span>
                 <span className="font-semibold text-stone-900 dark:text-stone-100 text-right">
+                  M2 Master Software and Digital Solutions
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-stone-600 dark:text-stone-400 shrink-0">Tagline</span>
+                <span className="italic font-medium text-stone-900 dark:text-stone-100 text-right">
+                  Technology That Simplifies Life.
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-stone-600 dark:text-stone-400 shrink-0">Main Platform</span>
+                <span className="font-semibold text-stone-900 dark:text-stone-100 text-right">
+                  M2 Master Ecosystem
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-stone-600 dark:text-stone-400 shrink-0">Oversight Software</span>
+                <span className="font-medium text-stone-900 dark:text-stone-100 text-right">
                   M2 Master Ecosystem Solutions
                 </span>
               </div>
@@ -2363,9 +2381,9 @@ export const SettingsDrawerPanel: React.FC<SettingsDrawerPanelProps> = ({
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-stone-600 dark:text-stone-400 shrink-0">M2 Child Apps</span>
+                <span className="text-stone-600 dark:text-stone-400 shrink-0">Products</span>
                 <span className="font-medium text-stone-900 dark:text-stone-100 text-right">
-                  M2 Wallet (VTU) · M2 School · M2 Hotel · M2 LedgerBook · M2 Intelligence AI
+                  M2 Wallet · M2 Schools · M2 Report · M2 Hospital · M2 Hotel · M2 LedgerBook · M2 Intelligence AI
                 </span>
               </div>
               <div className="flex justify-between">

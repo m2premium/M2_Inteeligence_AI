@@ -258,17 +258,17 @@ export class LocalNeuralSynthesizer {
 
     if (!looksLikeCmdDraft) {
       const isBriefHistoryOrBioQuery =
-        /\b(brief\s+history|history\s+of|biography|backstory|story\s+of|tarihi|tarihin|labarin|contact|email|where\s+(?:does|is)\s+m2|birnin\s+ruwa|talata\s+mafara|zamfara|m2\s+master\s+software|ecosystem\s+solutions|m2\s+master\s+ecosystem(?:\s+solutions)?)\b/i.test(
+        /\b(brief\s+history|history\s+of|biography|backstory|story\s+of|tarihi|tarihin|labarin|contact|email|where\s+(?:does|is)\s+m2|birnin\s+ruwa|talata\s+mafara|zamfara|m2\s+master\s+software|digital\s+solutions|technology\s+that\s+simplifies|manufar\s+kamfani|tsarin\s+mallaka|ecosystem\s+solutions|m2\s+master\s+ecosystem(?:\s+(?:system\s+)?solutions)?)\b/i.test(
           lower
         ) &&
-        /\b(m2|m2\s+master|m2\s+intelligence|m2\s+software|m2\s+apps|ecosystem|founder|creator|owner)\b/i.test(lower);
+        /\b(m2|m2\s+master|m2\s+intelligence|m2\s+software|m2\s+apps|ecosystem|digital|technology|kamfani|mallaka|founder|creator|owner)\b/i.test(lower);
 
       if (isBriefHistoryOrBioQuery) {
         return UniversalKnowledgeBase.query('brief history of m2', lang)!;
       }
 
       const isM2AppsOrEcosystemQuery =
-        /\b(m2\s+ai\s+master|m2\s+wallet|m2\s+school|m2\s+hotel|m2\s+le?adger\s*book|m2\s+apps|father\s+app|child\s+apps?|manhajojin\s+m2|apps\s+(?:built|made|created|developed)\s+by\s+m2)\b/i.test(
+        /\b(m2\s+ai\s+master|m2\s+wallet|m2\s+schools?|m2\s+report|m2\s+hospital|m2\s+hotel|m2\s+le?adger\s*book|m2\s+apps|father\s+app|child\s+apps?|manhajojin\s+m2|apps\s+(?:built|made|created|developed)\s+by\s+m2)\b/i.test(
           lower
         ) ||
         (/\b(apps|applications|manhajoji|misalan)\b/i.test(lower) && /\bm2\b/i.test(lower));
@@ -528,6 +528,7 @@ export class LocalNeuralSynthesizer {
         lastContext.includes('talata mafara') ||
         lastContext.includes('birnin ruwa') ||
         lastContext.includes('m2 master software') ||
+        lastContext.includes('digital solutions') ||
         lastContext.includes('m2 master ecosystem')
       ) {
         return UniversalKnowledgeBase.query('brief history of m2', 'ha')!;

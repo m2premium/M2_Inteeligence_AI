@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { bootstrapM2System } from './core/bootstrap.js';
 import { EngineRegistry } from './core/registry/EngineRegistry.js';
 import type { IEngine } from './core/contracts/engine.js';
@@ -28,36 +28,87 @@ import type {
 import type { IOptimizationEngine } from './core/contracts/optimization.js';
 import { Header, type ActiveTab } from './components/Header.js';
 import { ChatInterface } from './components/ChatInterface.js';
-import { OrchestrationStudio } from './components/OrchestrationStudio.js';
-import { OptimizationStudio } from './components/OptimizationStudio.js';
-import { ArchitectureMatrix } from './components/ArchitectureMatrix.js';
-import { VerificationPanel } from './components/VerificationPanel.js';
-import { UpgradeSimulator } from './components/UpgradeSimulator.js';
-import { DocViewer } from './components/DocViewer.js';
-import { NeuralStudio } from './components/NeuralStudio.js';
-import { AgentStudio } from './components/AgentStudio.js';
-import { KnowledgeStudio } from './components/KnowledgeStudio.js';
-import { MemoryStudio } from './components/MemoryStudio.js';
-import { ToolStudio } from './components/ToolStudio.js';
-import { DeveloperStudio } from './components/DeveloperStudio.js';
-import { BuildStudio } from './components/BuildStudio.js';
-import { DeploymentStudio } from './components/DeploymentStudio.js';
-import { ErrorRecoveryStudio } from './components/ErrorRecoveryStudio.js';
 import { OfflineIndicator } from './components/OfflineIndicator.js';
-import { BackupRestoreStudio } from './components/BackupRestoreStudio.js';
-import { ApiStudio } from './components/ApiStudio.js';
 import { NavigationDrawer } from './components/NavigationDrawer.js';
 import { ConversationStore } from './core/chat/ConversationStore.js';
 import { CloudSyncManager } from './core/sync/CloudSyncManager.js';
 import { MasterAuthClient, type MasterAuthState } from './core/security/MasterAuthClient.js';
 import { AuthClient, type AuthClientState } from './core/auth/AuthClient.js';
 import { AuthGateScreen } from './components/auth/AuthGateScreen.js';
-import { M2MasterGate } from './components/security/M2MasterGate.js';
-import { SupportCenterPanel } from './components/SupportCenterPanel.js';
+import { UniversalSplashScreen } from './components/splash/UniversalSplashScreen.js';
+import { ACTIVE_M2_SPLASH_ID } from './components/splash/m2SplashRegistry.js';
 import { BackNavigationManager } from './core/navigation/BackNavigationManager.js';
 import { BackSafetyDialog } from './components/navigation/BackSafetyDialog.js';
 import { useUiLocale } from './core/i18n/UiLocale.js';
 import { Loader2, AlertCircle } from 'lucide-react';
+
+// Lazy-loaded studios, panels & gates to keep the initial chat bundle fast
+const OrchestrationStudio = lazy(() =>
+  import('./components/OrchestrationStudio.js').then((m) => ({ default: m.OrchestrationStudio }))
+);
+const OptimizationStudio = lazy(() =>
+  import('./components/OptimizationStudio.js').then((m) => ({ default: m.OptimizationStudio }))
+);
+const ArchitectureMatrix = lazy(() =>
+  import('./components/ArchitectureMatrix.js').then((m) => ({ default: m.ArchitectureMatrix }))
+);
+const VerificationPanel = lazy(() =>
+  import('./components/VerificationPanel.js').then((m) => ({ default: m.VerificationPanel }))
+);
+const UpgradeSimulator = lazy(() =>
+  import('./components/UpgradeSimulator.js').then((m) => ({ default: m.UpgradeSimulator }))
+);
+const DocViewer = lazy(() =>
+  import('./components/DocViewer.js').then((m) => ({ default: m.DocViewer }))
+);
+const NeuralStudio = lazy(() =>
+  import('./components/NeuralStudio.js').then((m) => ({ default: m.NeuralStudio }))
+);
+const AgentStudio = lazy(() =>
+  import('./components/AgentStudio.js').then((m) => ({ default: m.AgentStudio }))
+);
+const KnowledgeStudio = lazy(() =>
+  import('./components/KnowledgeStudio.js').then((m) => ({ default: m.KnowledgeStudio }))
+);
+const MemoryStudio = lazy(() =>
+  import('./components/MemoryStudio.js').then((m) => ({ default: m.MemoryStudio }))
+);
+const ToolStudio = lazy(() =>
+  import('./components/ToolStudio.js').then((m) => ({ default: m.ToolStudio }))
+);
+const DeveloperStudio = lazy(() =>
+  import('./components/DeveloperStudio.js').then((m) => ({ default: m.DeveloperStudio }))
+);
+const BuildStudio = lazy(() =>
+  import('./components/BuildStudio.js').then((m) => ({ default: m.BuildStudio }))
+);
+const DeploymentStudio = lazy(() =>
+  import('./components/DeploymentStudio.js').then((m) => ({ default: m.DeploymentStudio }))
+);
+const ErrorRecoveryStudio = lazy(() =>
+  import('./components/ErrorRecoveryStudio.js').then((m) => ({ default: m.ErrorRecoveryStudio }))
+);
+const BackupRestoreStudio = lazy(() =>
+  import('./components/BackupRestoreStudio.js').then((m) => ({ default: m.BackupRestoreStudio }))
+);
+const ApiStudio = lazy(() =>
+  import('./components/ApiStudio.js').then((m) => ({ default: m.ApiStudio }))
+);
+const SupportCenterPanel = lazy(() =>
+  import('./components/SupportCenterPanel.js').then((m) => ({ default: m.SupportCenterPanel }))
+);
+const M2MasterGate = lazy(() =>
+  import('./components/security/M2MasterGate.js').then((m) => ({ default: m.M2MasterGate }))
+);
+
+function StudioLoadingFallback() {
+  return (
+    <div className="w-full min-h-[240px] flex flex-col items-center justify-center gap-2 text-stone-600 dark:text-stone-400">
+      <Loader2 className="w-5 h-5 animate-spin text-stone-800 dark:text-stone-200" />
+      <span className="text-xs font-medium">Loading view...</span>
+    </div>
+  );
+}
 
 const DESKTOP_NAV_QUERY = '(min-width: 1024px)';
 const DESKTOP_NAV_CLOSED_KEY = 'm2_desktop_nav_closed_v1';
@@ -276,10 +327,12 @@ export default function App() {
 
   const isGateCleared = authState.authenticated;
   const [gateVisible, setGateVisible] = useState(false);
+  const [hasEnteredPortal, setHasEnteredPortal] = useState(false);
 
   useEffect(() => {
     if (!authState.loading && !isGateCleared) {
       setGateVisible(true);
+      setHasEnteredPortal(false);
       navManager.resetAll();
     }
   }, [authState.loading, isGateCleared, navManager]);
@@ -364,12 +417,26 @@ export default function App() {
   }
 
   if (!isGateCleared || gateVisible) {
+    if (!hasEnteredPortal) {
+      return (
+        <>
+          <UniversalSplashScreen
+            appId={ACTIVE_M2_SPLASH_ID}
+            onEnterPortal={() => setHasEnteredPortal(true)}
+          />
+          <BackSafetyDialog />
+        </>
+      );
+    }
+
     return (
       <>
         <AuthGateScreen
+          onBackToWelcome={() => setHasEnteredPortal(false)}
           onAuthenticated={() => {
             navManager.resetAll();
             setGateVisible(false);
+            setHasEnteredPortal(true);
             setIsMobileNavOpen(false);
             setIsDesktopNavOpen(!readDesktopNavClosedPref());
             setActiveTabState('chat');
@@ -531,89 +598,93 @@ export default function App() {
             />
           )}
 
-        {activeTab === 'support' && (
-          <SupportCenterPanel onBackToChat={handleUniversalBack} />
-        )}
+        {activeTab !== 'chat' && (
+          <Suspense fallback={<StudioLoadingFallback />}>
+            {activeTab === 'support' && (
+              <SupportCenterPanel onBackToChat={handleUniversalBack} />
+            )}
 
-        {activeTab !== 'chat' && activeTab !== 'support' && !masterAuth.authorized && (
-          <M2MasterGate
-            contextLabel="M2 Intelligence Core Brain & Architecture Studios"
-            onBackToChat={handleUniversalBack}
-          />
-        )}
+            {activeTab !== 'support' && !masterAuth.authorized && (
+              <M2MasterGate
+                contextLabel="M2 Intelligence Core Brain & Architecture Studios"
+                onBackToChat={handleUniversalBack}
+              />
+            )}
 
-        {activeTab === 'orchestrator' && masterAuth.authorized && orchestratorEngine && (
-          <OrchestrationStudio orchestrator={orchestratorEngine} />
-        )}
+            {activeTab === 'orchestrator' && masterAuth.authorized && orchestratorEngine && (
+              <OrchestrationStudio orchestrator={orchestratorEngine} />
+            )}
 
-        {activeTab === 'optimization' && masterAuth.authorized && (
-          <OptimizationStudio optimizationEngine={optimizationEngine} />
-        )}
+            {activeTab === 'optimization' && masterAuth.authorized && (
+              <OptimizationStudio optimizationEngine={optimizationEngine} />
+            )}
 
-        {activeTab === 'api_engine' && masterAuth.authorized && universalApiEngine && (
-          <ApiStudio apiEngine={universalApiEngine} />
-        )}
+            {activeTab === 'api_engine' && masterAuth.authorized && universalApiEngine && (
+              <ApiStudio apiEngine={universalApiEngine} />
+            )}
 
-        {activeTab === 'agent' && masterAuth.authorized && agentEngine && (
-          <AgentStudio agentEngine={agentEngine} />
-        )}
+            {activeTab === 'agent' && masterAuth.authorized && agentEngine && (
+              <AgentStudio agentEngine={agentEngine} />
+            )}
 
-        {activeTab === 'knowledge' && masterAuth.authorized && knowledgeEngine && (
-          <KnowledgeStudio knowledgeEngine={knowledgeEngine} />
-        )}
+            {activeTab === 'knowledge' && masterAuth.authorized && knowledgeEngine && (
+              <KnowledgeStudio knowledgeEngine={knowledgeEngine} />
+            )}
 
-        {activeTab === 'memory' && masterAuth.authorized && memoryEngine && (
-          <MemoryStudio memoryEngine={memoryEngine} />
-        )}
+            {activeTab === 'memory' && masterAuth.authorized && memoryEngine && (
+              <MemoryStudio memoryEngine={memoryEngine} />
+            )}
 
-        {activeTab === 'tool' && masterAuth.authorized && toolEngine && (
-          <ToolStudio toolEngine={toolEngine} onOpenNav={openNavDrawer} />
-        )}
+            {activeTab === 'tool' && masterAuth.authorized && toolEngine && (
+              <ToolStudio toolEngine={toolEngine} onOpenNav={openNavDrawer} />
+            )}
 
-        {activeTab === 'developer' && masterAuth.authorized && devEngine && (
-          <DeveloperStudio developerEngine={devEngine} />
-        )}
+            {activeTab === 'developer' && masterAuth.authorized && devEngine && (
+              <DeveloperStudio developerEngine={devEngine} />
+            )}
 
-        {activeTab === 'build' && masterAuth.authorized && buildEngine && (
-          <BuildStudio buildEngine={buildEngine} />
-        )}
+            {activeTab === 'build' && masterAuth.authorized && buildEngine && (
+              <BuildStudio buildEngine={buildEngine} />
+            )}
 
-        {activeTab === 'deployment' && masterAuth.authorized && (
-          <DeploymentStudio onOpenNav={openNavDrawer} />
-        )}
+            {activeTab === 'deployment' && masterAuth.authorized && (
+              <DeploymentStudio onOpenNav={openNavDrawer} />
+            )}
 
-        {activeTab === 'error_recovery' && masterAuth.authorized && (
-          <ErrorRecoveryStudio />
-        )}
+            {activeTab === 'error_recovery' && masterAuth.authorized && (
+              <ErrorRecoveryStudio />
+            )}
 
-        {activeTab === 'neural' && masterAuth.authorized && aiCore && neuralEngine && (
-          <NeuralStudio aiCore={aiCore} neuralEngine={neuralEngine} />
-        )}
+            {activeTab === 'neural' && masterAuth.authorized && aiCore && neuralEngine && (
+              <NeuralStudio aiCore={aiCore} neuralEngine={neuralEngine} />
+            )}
 
-        {activeTab === 'architecture' && masterAuth.authorized && (
-          <ArchitectureMatrix engines={engines} onSelectTab={navigateToTab} />
-        )}
+            {activeTab === 'architecture' && masterAuth.authorized && (
+              <ArchitectureMatrix engines={engines} onSelectTab={navigateToTab} />
+            )}
 
-        {activeTab === 'verification' && masterAuth.authorized && verificationEngine && (
-          <VerificationPanel
-            registry={registry}
-            verificationEngine={verificationEngine}
-          />
-        )}
+            {activeTab === 'verification' && masterAuth.authorized && verificationEngine && (
+              <VerificationPanel
+                registry={registry}
+                verificationEngine={verificationEngine}
+              />
+            )}
 
-        {activeTab === 'upgrade' && masterAuth.authorized && updateEngine && migrationManager && backupEngine && (
-          <UpgradeSimulator
-            updateEngine={updateEngine}
-            migrationManager={migrationManager}
-            backupEngine={backupEngine}
-          />
-        )}
+            {activeTab === 'upgrade' && masterAuth.authorized && updateEngine && migrationManager && backupEngine && (
+              <UpgradeSimulator
+                updateEngine={updateEngine}
+                migrationManager={migrationManager}
+                backupEngine={backupEngine}
+              />
+            )}
 
-        {activeTab === 'backup' && masterAuth.authorized && backupEngine && (
-          <BackupRestoreStudio backupEngine={backupEngine} />
-        )}
+            {activeTab === 'backup' && masterAuth.authorized && backupEngine && (
+              <BackupRestoreStudio backupEngine={backupEngine} />
+            )}
 
-          {activeTab === 'docs' && masterAuth.authorized && <DocViewer />}
+            {activeTab === 'docs' && masterAuth.authorized && <DocViewer />}
+          </Suspense>
+        )}
           </div>
         </main>
       </div>

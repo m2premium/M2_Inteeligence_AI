@@ -13,7 +13,7 @@
  * - Secondary Foundation Studio Switcher (keeps all Phase 1-21 studios accessible)
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import {
   Plus,
   Search,
@@ -36,9 +36,13 @@ import {
   type SavedConversation,
 } from '../core/chat/ConversationStore.js';
 import { CloudSyncManager } from '../core/sync/CloudSyncManager.js';
-import { SettingsDrawerPanel } from './SettingsDrawerPanel.js';
-import { AccountModal } from './AccountModal.js';
 import { PWAInstallButton } from './PWAInstallButton.js';
+const SettingsDrawerPanel = lazy(() =>
+  import('./SettingsDrawerPanel.js').then((m) => ({ default: m.SettingsDrawerPanel }))
+);
+const AccountModal = lazy(() =>
+  import('./AccountModal.js').then((m) => ({ default: m.AccountModal }))
+);
 import { MasterAuthClient, type SettingsAuthState } from '../core/security/MasterAuthClient.js';
 import type { ActiveTab } from './Header.js';
 import { BackNavigationManager } from '../core/navigation/BackNavigationManager.js';
@@ -249,16 +253,24 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       >
         {/* Drawer Inner Settings Subview (if active) */}
         {isSettingsOpen && (
-          <SettingsDrawerPanel
-            isOpen={isSettingsOpen}
-            onBack={() => setIsSettingsOpen(false)}
-            onOpenAccount={() => setIsAccountModalOpen(true)}
-            onSelectTab={(tab) => {
-              onTabChange(tab as ActiveTab);
-              setIsSettingsOpen(false);
-              closeOnMobileOnly();
-            }}
-          />
+          <Suspense
+            fallback={
+              <div className="absolute inset-0 z-50 bg-white/95 dark:bg-[#141923]/95 flex items-center justify-center text-xs text-stone-600 dark:text-stone-400">
+                Loading settings...
+              </div>
+            }
+          >
+            <SettingsDrawerPanel
+              isOpen={isSettingsOpen}
+              onBack={() => setIsSettingsOpen(false)}
+              onOpenAccount={() => setIsAccountModalOpen(true)}
+              onSelectTab={(tab) => {
+                onTabChange(tab as ActiveTab);
+                setIsSettingsOpen(false);
+                closeOnMobileOnly();
+              }}
+            />
+          </Suspense>
         )}
 
         {/* Top Header - compact to maximize chat list space */}
@@ -472,10 +484,14 @@ export const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       </aside>
 
       {/* Account & Synchronization Modal */}
-      <AccountModal
-        isOpen={isAccountModalOpen}
-        onClose={() => setIsAccountModalOpen(false)}
-      />
+      {isAccountModalOpen && (
+        <Suspense fallback={null}>
+          <AccountModal
+            isOpen={isAccountModalOpen}
+            onClose={() => setIsAccountModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </>
   );
 };
